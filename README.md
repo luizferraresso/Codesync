@@ -9,6 +9,8 @@
 
 **Próximas etapas:** [Mercado Pago permanece somente planejamento](docs/planos/PLANO_MERCADO_PAGO.md), sem SDK/checkout/webhook. A refatoração de logs por domínio foi implementada e publicada conforme [etapas e evidências](docs/auditoria/ETAPAS.md).
 
+**Android — 01/12/2026:** [APK, integração AWS e testes no Moto G60s](docs/mobile/VALIDACAO_ANDROID.md). Build reproduzível com JDK 21/SDK 35, API HTTPS incorporada, CORS nativo configurado e testes físicos/autenticados aprovados. Catálogo real ainda sem hotéis/quartos/guias cadastrados.
+
 **Registro histórico:** [entregas e pendências em 18/11/2026](docs/STATUS_E_PLANO_COMPLETO_2026-11-18.md), incluindo inventário das 40 tabelas. As afirmações datadas sobre frontend/deploy/testes não substituem o estado atual acima.
 
 **Atualização implantada em 16/11/2026:** CPF obrigatório e único, validação dos dígitos de CPF/CNPJ e nova coluna `tb_log.motivo` publicados na EC2/RDS existentes. API e banco conferidos por HTTPS, com 195 testes unitários/HTTP, 16 de integração local e 22 verificações operacionais aprovadas. [Alterações, backup, testes e migração](docs/ATUALIZACOES_2026-11-16.md). O frontend será desenvolvido em etapa posterior.

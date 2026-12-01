@@ -5,6 +5,10 @@ umask 077
 # sudo env AWS_REGION=us-east-1 CORS_ORIGINS=https://SEU_FRONTEND bash aws/deploy-ec2.sh
 AWS_REGION="${AWS_REGION:-us-east-1}"
 CORS_ORIGINS="${CORS_ORIGINS:-https://app.example.com}"
+# Origem HTTPS do WebView Capacitor Android (frontend/config/mobile.ts).
+if [[ ",$CORS_ORIGINS," != *",https://localhost,"* ]]; then
+  CORS_ORIGINS="$CORS_ORIGINS,https://localhost"
+fi
 SCOPE="/hospedja/prod"
 ENV_FILE="/etc/hospedja/api.env"
 APP="hospedja-api"

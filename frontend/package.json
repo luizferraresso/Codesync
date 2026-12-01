@@ -17,7 +17,8 @@
     "android:sync": "npm run build:android && cap sync android",
     "android:add": "cap add android",
     "android:open": "cap open android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:apk": "node scripts/android-build.mjs",
+    "android:test": "node scripts/android-build.mjs --test"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.10",

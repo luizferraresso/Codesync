@@ -1,0 +1,61 @@
+name: HospedJa - Android
+on:
+  push:
+    branches: [main, branch-Luiz]
+  pull_request:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      GRADLE_USER_HOME: /home/runner/.gradle
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci --no-audit --no-fund
+      - name: Compilar APK, testes locais e analise Android
+        run: |
+          npm run android:sync
+          chmod +x android/gradlew
+          cd android
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug --no-daemon --max-workers=2 --console=plain
+      - name: Habilitar KVM no runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: APK instalado no emulador com API AWS real
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 2048
+          script: cd frontend/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2 --console=plain
+      - name: Publicar APK e relatorios
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hospedja-android-debug
+          path: |
+            frontend/android/app/build/outputs/apk/debug/*.apk
+            frontend/android/app/build/outputs/apk/androidTest/debug/*.apk
+            frontend/android/app/build/reports/
+            frontend/android/app/build/outputs/androidTest-results/
+          if-no-files-found: warn

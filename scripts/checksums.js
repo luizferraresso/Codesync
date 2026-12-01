@@ -19,6 +19,8 @@ function walk(dir) {
   const relative=path.relative(root,dir).split(path.sep).join('/');
   if(/^docs\/(?:revisao|correcoes)-[^/]+\/evidencias(?:\/|$)/.test(relative)) return [];
   if(/^docs\/auditoria\/evidencias(?:\/|$)/.test(relative)) return [];
+  if(/^docs\/mobile\/evidencias(?:\/|$)/.test(relative)) return [];
+  if(/^frontend\/android\/(?:\.gradle|\.idea|build|app\/build|capacitor-cordova-android-plugins|app\/src\/main\/assets\/public)(?:\/|$)/.test(relative)) return [];
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     if(excluded.has(entry.name) || entry.isSymbolicLink()) return [];
     const full=path.join(dir,entry.name);
@@ -27,6 +29,9 @@ function walk(dir) {
     if(entry.isDirectory()) return walk(full);
     if(entry.name==='SHA256SUMS.txt' || entry.name.endsWith('.log') ||
       (entry.name.startsWith('.env') && !examples.has(entry.name))) return [];
+    if(relative==='frontend/android' && entry.name==='local.properties') return [];
+    if(relative==='frontend/android/app/src/main/res/xml' && entry.name==='config.xml') return [];
+    if(relative==='frontend/android/app/src/main/assets' && ['capacitor.config.json','capacitor.plugins.json'].includes(entry.name)) return [];
     return [path.relative(root,full).split(path.sep).join('/')];
   });
 }

@@ -1,0 +1,34 @@
+{
+  "checkedAtUtc": "2026-12-01T20:40:27.576Z",
+  "physicalDevice": true,
+  "model": "moto g(60)s",
+  "credentialsRead": false,
+  "productionBusinessWrites": false,
+  "checks": [
+    {
+      "name": "Conta ADMIN autenticada na WebView com API AWS",
+      "status": "PASS"
+    },
+    {
+      "name": "Logs por domínio: filtro, fuso e painel de detalhes reais",
+      "status": "PASS"
+    },
+    {
+      "name": "Arquivo legado: 303 registros, classificação, detalhe e paginação",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha de rede e recuperação no próprio aplicativo",
+      "status": "PASS"
+    },
+    {
+      "name": "Catálogo e navegação sem deslocamento horizontal",
+      "status": "PASS"
+    },
+    {
+      "name": "Sessão nativa preservada e revalidada após reiniciar o aplicativo",
+      "status": "PASS"
+    }
+  ],
+  "success": true
+}
