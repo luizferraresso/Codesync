@@ -55,4 +55,4 @@ function classify(row) {
       occurredAt:timestamp,safeChanges,metadata:canonical?{reason_code:'DUAL_COPY'}:{reason_code:'LEGACY_IMPORTED'},legacyId:audit.id(row.id_log)}};
   }catch{return skip('INVALID_HISTORICAL_FACT');}
 }
-module.exports={classify};
+module.exports={classify,routes:[...routes.keys()]};

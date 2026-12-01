@@ -15,6 +15,9 @@ import type {
   AuditFilters,
   AuditPage,
   AuditDetail,
+  LegacyAuditFilters,
+  LegacyAuditPage,
+  LegacyAuditEvent,
 } from './types';
 
 // Somente o token da aba é guardado;
@@ -84,6 +87,13 @@ async function listAll<T>(
 }
 
 export const api = {
+  legacyLogs: (filters: LegacyAuditFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
+    return request<LegacyAuditPage>('/admin/logs/legacy?' + query.toString(), { signal });
+  },
+  legacyLogDetail: (id: string, signal?: AbortSignal) =>
+    request<LegacyAuditEvent>('/admin/logs/legacy/' + encodeURIComponent(id), { signal }),
   logs: (filters: AuditFilters, signal?: AbortSignal) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));

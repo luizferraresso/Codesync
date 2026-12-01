@@ -43,3 +43,19 @@ test('gestor real recebe apenas o hotel vinculado, inclusive na correlação', a
   await region.getByRole('button', { name: 'Ver detalhes: Hotel atualizado' }).click();
   await expect(page.getByRole('dialog').locator('li')).toHaveCount(1);
 });
+
+test('ADMIN consulta arquivo legado real e gestor não recebe acesso', async ({ page }) => {
+  await login(page, demo.adminEmail);
+  await page.getByRole('link', { name: 'Arquivo legado', exact: true }).click();
+  const table = page.getByRole('region', { name: 'Tabela do arquivo legado' });
+  await expect(table.locator('tbody tr')).not.toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Resumo do arquivo legado' })).toContainText('Registros preservados');
+  const first = table.getByRole('button', { name: /Ver registro legado/ }).first();
+  await first.click();await expect(page.getByRole('dialog').getByText('Identidade do arquivo')).toBeVisible();
+  await expect(page.getByRole('dialog')).not.toContainText('52998224725');
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: 'test-results/arquivo-legado-real.png', fullPage: true });
+  await login(page, demo.managerEmail);
+  await expect(page.getByRole('link', { name: 'Arquivo legado', exact: true })).toHaveCount(0);
+  await page.goto('/#/app/admin/logs/legacy');await expect(page.getByRole('alert')).toContainText('apenas para ADMIN');
+});

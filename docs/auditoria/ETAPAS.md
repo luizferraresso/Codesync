@@ -13,3 +13,5 @@ Ordem obrigatória: L0 → L1 → L2 → L3 → L4 → L5 → L6. Alterações e
 | L4 | Concluída e publicada | [Resultado](L4_RESULTADO.md); 12 cenários MySQL por versão, cursor, timeout, sanitização e isolamento de gestores |
 | L5 | Concluída e publicada | [Resultado](L5_RESULTADO.md); build, 11 testes frontend e cinco cenários específicos Playwright; desktop/mobile e teclado |
 | L6 | Automatizada concluída; validação pessoal pendente | [Relatório final](L6_RESULTADO.md); [guia pessoal](GUIA_VALIDACAO.md); 380 backend, 11 frontend, 19 cenários Playwright, MySQL 8.0/8.4 e AWS verificados |
+
+Complemento solicitado em 01/12/2026: [Arquivo legado](ARQUIVO_LEGADO.md), consulta ADMIN de todos os registros preservados da `tb_log`, incluindo não mapeados; 395 testes backend, sete cenários MySQL específicos e 23 cenários Playwright. O responsável já confirmou acesso ADMIN real aos logs na AWS.

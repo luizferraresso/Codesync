@@ -1,5 +1,7 @@
 # Como validar a entrega
 
+**Complemento de 01/12/2026:** a conta ADMIN real foi criada pelo responsável (ID 6), e o acesso à AWS foi confirmado por ele. As instruções de primeiro cadastro abaixo ficam para referência operacional. Para apresentar todo o histórico, consultar [Arquivo legado](ARQUIVO_LEGADO.md): Perfil → Logs de auditoria → Arquivo legado.
+
 ## 1. Testar agora no ambiente local preparado
 
 Abra **http://127.0.0.1:3005/#/login**. O Docker deve permanecer aberto. Este ambiente é fictício e independente do RDS.

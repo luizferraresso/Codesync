@@ -11,6 +11,22 @@ export interface User {
 
 export type AuditDomain = 'REDE' | 'HOTEL' | 'GESTOR' | 'QUARTO' | 'RESERVA' | 'PAGAMENTO' | 'MENSAGEM' | 'PENALIDADE' | 'GUIA' | 'USUARIO' | 'SEGURANCA' | 'OCORRENCIA' | 'ATENDIMENTO';
 export type AuditResult = 'SUCESSO' | 'FALHA' | 'NEGADO';
+export interface LegacyAuditFilters {
+  id?: string; userId?: string; result?: AuditResult; classification?: 'IMPORTADO' | 'NAO_MAPEADO' | 'PENDENTE';
+  from?: string; to?: string; limit?: number; cursor?: string;
+}
+export interface LegacyAuditEvent {
+  id: string; legacyId: string; source: 'tb_log'; occurredAt: string | null; event: string | null;
+  originalEntity: string | null; operation: string | null; result: AuditResult | null;
+  actor: { id: string | null; profile: string | null }; entityId: string | null; origin: string | null;
+  requestId: string | null; operationId: string | null; classification: 'IMPORTADO' | 'NAO_MAPEADO' | 'PENDENTE';
+  classificationReason: string; mappedEvent: { domain: AuditDomain; eventId: string } | null; privacyNotice: string;
+}
+export interface LegacyAuditPage {
+  items: LegacyAuditEvent[]; nextCursor: string | null; filters: LegacyAuditFilters; limit: number;
+  summary: { total: number; classified: number; unmapped: number; pending: number; matching: number;
+    oldestAt: string | null; newestAt: string | null; highWatermark: string; readonly: boolean };
+}
 export interface AuditFilters {
   domain?: AuditDomain; entityId?: string; event?: string; result?: AuditResult; userId?: string;
   hotelId?: string; requestId?: string; from?: string; to?: string; limit?: number; cursor?: string;

@@ -102,7 +102,7 @@ export default function AuditLogsScreen() {
   return <Page title="Logs de auditoria" back="/app/profile">
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-semibold text-violet-700">Histórico de atividades</p><p className="text-sm text-gray-500 mt-1">Consulte eventos, resultados e alterações do sistema.</p>
       {user?.tipo_usuario === 'GESTOR_HOSPEDAGEM' && <p className="text-xs text-gray-500 mt-2">Exibindo apenas os hotéis aos quais você está vinculado.</p>}</div>
-      <button className="secondary-button" disabled={loading} onClick={() => apply()}>Atualizar</button></div>
+      <div className="flex flex-wrap gap-3">{user?.tipo_usuario === 'ADMIN' && <Link className="secondary-button" to="/app/admin/logs/legacy">Arquivo legado</Link>}<button className="secondary-button" disabled={loading} onClick={() => apply()}>Atualizar</button></div></div>
     <form onSubmit={event => { event.preventDefault(); apply(); }} className="card flex flex-col gap-5" aria-label="Filtros de auditoria">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <label className="field-label">De (UTC)<input required type="datetime-local" className="form-input mt-2" value={form.from} onChange={event => update('from', event.target.value)} /></label>

@@ -41,6 +41,7 @@ import {
 
 import UnavailableScreen from './screens/UnavailableScreen';
 import AuditLogsScreen from './screens/AuditLogsScreen';
+import LegacyAuditScreen from './screens/LegacyAuditScreen';
 
 function RequireAuth() {
   const { user, loading, unavailable, retry, logout } = useAuth();
@@ -257,6 +258,7 @@ export default function App() {
 
                     <Route element={<RequireAuth />}>
                       <Route path="admin/logs" element={<AuditLogsScreen />} />
+                      <Route path="admin/logs/legacy" element={<LegacyAuditScreen />} />
                       <Route
                         path="profile"
                         element={<AccountScreen />}

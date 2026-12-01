@@ -1,5 +1,7 @@
 # Relatório final — logs por domínio L0–L6
 
+**Atualização posterior:** o responsável criou sua conta ADMIN real (ID 6) e confirmou o acesso à tela na AWS. A funcionalidade complementar [Arquivo legado](ARQUIVO_LEGADO.md) permite consultar também os 303 registros originais preservados na `tb_log`. Os números e pendências do diagnóstico inicial abaixo são históricos.
+
 Data: **01/12/2026**. Implementação, testes automatizados e publicação concluídos na `branch-Luiz`. A validação pessoal do responsável permanece pendente, incluindo configurar a própria conta ADMIN na AWS: nenhum ADMIN ativo foi encontrado e nenhuma identidade fictícia foi criada em produção.
 
 ## Entrega publicada

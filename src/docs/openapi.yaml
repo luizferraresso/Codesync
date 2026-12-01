@@ -29,6 +29,27 @@ components:
       bearerFormat: JWT
       description: Token retornado por POST /api/v1/auth/login. Trocar a senha revoga tokens anteriores; autentique novamente.
   schemas:
+    LegacyAuditEvent:
+      type: object
+      description: Registro original preservado da tb_log. Textos livres e dados pessoais não são expostos; campos desconhecidos permanecem nulos.
+      properties:
+        id: {type: string, example: 'LEGADO:303'}
+        legacyId: {type: string}
+        source: {type: string, enum: [tb_log]}
+        occurredAt: {type: string, format: date-time, nullable: true}
+        event: {type: string, nullable: true, description: Apenas nomes de produtores conhecidos.}
+        originalEntity: {type: string, nullable: true}
+        entityId: {type: string, nullable: true}
+        result: {type: string, nullable: true, enum: [SUCESSO, FALHA, NEGADO, null]}
+        actor: {type: object, description: Somente ID original e perfil permitido.}
+        operation: {type: string, nullable: true}
+        origin: {type: string, nullable: true}
+        classification: {type: string, enum: [IMPORTADO, NAO_MAPEADO, PENDENTE]}
+        classificationReason: {type: string, description: Descrição controlada da classificação; não é o motivo livre original.}
+        mappedEvent: {type: object, nullable: true, description: Domínio e UUID existentes no resultado do backfill. Não representa um segundo evento.}
+        requestId: {type: string, format: uuid, nullable: true}
+        operationId: {type: string, format: uuid, nullable: true}
+        privacyNotice: {type: string}
     AuditEvent:
       type: object
       description: Evento sanitizado; identidade composta por domínio e UUID. Campos históricos desconhecidos permanecem nulos.
@@ -534,6 +555,62 @@ components:
           schema:
             $ref: '#/components/schemas/Erro'
 paths:
+  /api/v1/admin/logs/legacy:
+    get:
+      tags: [Administração]
+      summary: Arquivo completo de registros legados, somente leitura
+      description: Exclusivo ADMIN. Sem período implícito; limitado ao marco do arquivo, com paginação por ID original e cursor assinado vinculado ao usuário/filtros/marco. Inclui os registros não mapeados e cópias já presentes por domínio. Não retorna motivos livres, mensagens, IP, CPF, senha, hash ou token. Timeout de dois segundos, sem cache.
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: query, schema: {type: string, pattern: '^[1-9][0-9]{0,19}$'}}
+        - {name: userId, in: query, schema: {type: string}}
+        - {name: result, in: query, schema: {type: string, enum: [SUCESSO, FALHA, NEGADO]}}
+        - {name: classification, in: query, schema: {type: string, enum: [IMPORTADO, NAO_MAPEADO, PENDENTE]}}
+        - {name: from, in: query, schema: {type: string, format: date-time}, description: Opcional; exige to e intervalo UTC de até 31 dias.}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 30}}
+        - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      responses:
+        '200':
+          description: Página do arquivo e resumo de contagens verificáveis.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/LegacyAuditEvent'}}
+                      nextCursor: {type: string, nullable: true}
+                      summary: {type: object, description: total, classified, unmapped, pending, matching, oldestAt, newestAt, highWatermark e readonly.}
+                      filters: {type: object}
+                      limit: {type: integer}
+        '401': {$ref: '#/components/responses/Erro'}
+        '403': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '504': {$ref: '#/components/responses/Erro'}
+  /api/v1/admin/logs/legacy/{id}:
+    get:
+      tags: [Administração]
+      summary: Detalhe sanitizado de um registro original do arquivo
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, pattern: '^[1-9][0-9]{0,19}$'}}
+      responses:
+        '200':
+          description: Identidade original, classificação e metadados permitidos. Exclusivo ADMIN.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {$ref: '#/components/schemas/LegacyAuditEvent'}
+        '401': {$ref: '#/components/responses/Erro'}
+        '403': {$ref: '#/components/responses/Erro'}
+        '404': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '504': {$ref: '#/components/responses/Erro'}
   /api/v1/admin/logs:
     get:
       tags: [Administração]
