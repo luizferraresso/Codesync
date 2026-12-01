@@ -258,6 +258,22 @@ Condições para aparecer publicamente:
 
 As imagens são ilustrativas e avaliações comerciais não são inventadas. Reserva de quarto com disponibilidade por datas e pagamento comercial ainda não estão implementados; os rascunhos disponíveis não confirmam uma hospedagem.
 
+### Fotos dos hotéis e quartos: recurso ainda pendente
+
+**Ainda não é possível enviar fotos para um hotel ou tipo de quarto pelo site, Swagger ou Android.** Os formulários atuais não possuem seletor de arquivos, e a API de hotéis/quartos não aceita campos de foto ou URL de imagem. Acrescentar `foto`, `imagem` ou `image_url` ao JSON resulta em erro de validação; colocar um link na descrição também não cria uma galeria.
+
+As imagens e representações ilustrativas atuais do frontend não são fotos vinculadas aos cadastros do banco. Por isso, este tutorial não apresenta um botão de upload inexistente.
+
+Enquanto a funcionalidade não for implementada, os integrantes podem preparar os materiais:
+
+1. Separem as fotos que a equipe tem autorização para utilizar.
+2. Identifiquem a hospedagem correspondente pelo nome e pelo `id_hotel` retornado no cadastro.
+3. Para cada foto de quarto, anotem também o `id_tipo_quarto`, para não confundir quartos de hotéis diferentes.
+4. Indiquem qual imagem deverá ser a capa e a ordem desejada das demais.
+5. Mantenham essa relação junto aos arquivos para o cadastro futuro. Essa organização não envia imagens ao sistema.
+
+A publicação das fotos exige uma etapa adicional de desenvolvimento: armazenamento de arquivos, vínculo com hotel/quarto, validação e permissões de envio e uma interface de galeria/upload. Copiar arquivos para uma pasta local, fazer commit deles ou enviá-los isoladamente para a AWS não estabelece esse vínculo automaticamente.
+
 ## 10. Conferir a auditoria dos cadastros
 
 Como ADMIN, abra **Perfil → Logs de auditoria** no site ou no Android:
