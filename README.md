@@ -44,6 +44,7 @@
 - Rotas de usuários, hotéis, quartos, guias, reservas em rascunho, pagamentos administrativos preliminares, ocorrências e revisão humana.
 - Auditoria em 13 domínios com sucesso na mesma transação do negócio, rollback obrigatório em falha crítica e falhas/negações em transação independente. `tb_log` preservada somente leitura à aplicação; Winston operacional sanitizado.
 - API/tela administrativa de logs com filtros, cursor assinado, detalhe, correlação, São Paulo/UTC e isolamento de hotéis de gestores.
+- [Arquivo legado](docs/auditoria/ARQUIVO_LEGADO.md) exclusivo ADMIN, com os 303 registros originais preservados da `tb_log`, incluindo os não mapeados; filtros, contagens e detalhes sanitizados.
 - Documentação `/api-docs/` (Swagger) e `/openapi.json`.
 - Testes unitários/HTTP (Jest/Supertest), integração opcional MySQL e laboratório TDD didático.
 - Dockerfile, Compose, CI GitHub Actions e roteiro AWS (EC2, RDS, SSM/HTTPS).
@@ -51,7 +52,7 @@
 
 ## 2. O que NÃO está pronto
 
-Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis operacionais completos de hotel/guia/admin continuam futuros; a tela de logs está disponível e a aprovação de guias permanece na API/Swagger. Favoritos ficam em memória. Não foi encontrado ADMIN ativo no RDS: o [guia de validação](docs/auditoria/GUIA_VALIDACAO.md) traz a configuração pessoal da própria conta, sem identidade fictícia em produção.
+Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis operacionais completos de hotel/guia/admin continuam futuros; a tela de logs e o arquivo legado estão disponíveis e a aprovação de guias permanece na API/Swagger. Favoritos ficam em memória. O responsável criou sua conta ADMIN real no RDS e confirmou acesso aos logs; o [guia de validação](docs/auditoria/GUIA_VALIDACAO.md) preserva as instruções operacionais.
 
 ## 3. Estrutura resumida
 

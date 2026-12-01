@@ -2,6 +2,8 @@
 
 Atualização de 01/12/2026: `GET /api/v1/admin/logs` e `GET /api/v1/admin/logs/:domain/:eventId` estão implementadas. ADMIN consulta todos os domínios; GESTOR_HOSPEDAGEM consulta HOTEL/QUARTO/GESTOR somente com vínculo ativo ao hotel, inclusive em detalhe/correlação. Filtros, cursor e limites no [relatório L4](auditoria/L4_RESULTADO.md) e no Swagger publicado.
 
+Complemento: `GET /api/v1/admin/logs/legacy` e `GET /api/v1/admin/logs/legacy/:id` são exclusivos de ADMIN e consultam o arquivo completo preservado, sem alteração de dados. Filtros por ID/autor/resultado/classificação e período opcional, cursor assinado e detalhes sanitizados. [Guia do arquivo legado](auditoria/ARQUIVO_LEGADO.md).
+
 **Revisão: 28/10/2026.** Escopo atual, validado localmente; consulte [evidências](VERIFICACAO_E_LIMITACOES.md).
 
 Prefixo dos endpoints de negócio: `/api/v1`. Resposta de sucesso: `{ "data": ... }`; falha: `{ "error": { "code": "...", "message": "..." } }`.
@@ -105,7 +107,7 @@ Análise humana: `PATCH /ocorrencias/1/analise` (ADMIN):
 ## Contratos e histórico do Checkpoint 2
 
 - A classe `Hospedagem` é a tabela `tb_hotel`; `Quarto` corresponde a `tb_tipo_quarto`, refletindo o DER v4 (Parte 1).
-- Log de autenticação, alterações, reservas, cancelamentos e decisões usa `tb_log` com usuário, evento, recurso, IP e data. O documento técnico mais recente atribui logs a **RF32–RF34**, e RF26 ao chatbot (divergência em `message.txt`).
+- Logs novos de autenticação, alterações, reservas, cancelamentos e decisões usam os destinos canônicos por domínio, com transação e sanitização. A `tb_log` permanece como arquivo histórico somente leitura. O documento técnico atribui logs a **RF32–RF34**, e RF26 ao chatbot (divergência em `message.txt`).
 - A política de pagamentos do diagrama de sequência (prazo de 7 dias) **ainda não é implementada**; nenhuma reserva pode ser confirmada por esta API preliminar. O fluxo real exige validação de disponibilidade, preço e webhook autenticamente verificado.
 - A ocorrência não gera penalidade automática. O módulo `tb_penalidade` existe no banco para etapa posterior, conforme o documento de punições.
 - Campo `senha_hash` jamais retorna por HTTP. `documento_identidade` de guias externos e internos não é divulgado em consulta pública. Conexões ficam em variáveis de ambiente.

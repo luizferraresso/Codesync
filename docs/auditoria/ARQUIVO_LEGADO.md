@@ -2,6 +2,8 @@
 
 Implementado em **01/12/2026**, como complemento da entrega L0–L6. Permite apresentar ao orientador os registros que permanecem na `tb_log`, inclusive os que não puderam ser classificados por domínio. O arquivo não possui edição ou exclusão e não depende de migração, permissões adicionais ou nova cópia dos registros.
 
+**Publicado na AWS e validado em 01/12/2026 às 19:31 UTC**, release `8b39d8b56bd62a31178e7b7b5ea4d70a3d4c6164`. Atualize a página com Ctrl+F5 para carregar o novo link caso já estivesse com a aplicação aberta.
+
 ## Como apresentar
 
 1. Entrar na AWS com a conta ADMIN real e abrir **Perfil → Logs de auditoria → Arquivo legado**.
@@ -36,7 +38,11 @@ Implementado em **01/12/2026**, como complemento da entrega L0–L6. Permite apr
 
 O primeiro teste MySQL apontou que a fixture precisava confirmar `legacy_readonly` após aplicar os privilégios. A preparação foi corrigida para executar a confirmação existente e a suíte passou integralmente; não foi necessário alterar o comportamento do banco de produção.
 
-Evidência de integração: `evidencias/arquivo-legado-mysql.json`. O diagnóstico de publicação ficará em `evidencias/arquivo-legado-rds.json`, com paginação dos 303 IDs, comparação do prefixo histórico e teste da API anônima. Não se utiliza a senha do ADMIN real nos testes automáticos.
+Evidência de integração: `evidencias/arquivo-legado-mysql.json`. Publicação: `evidencias/arquivo-legado-rds.json`. O diagnóstico no RDS percorreu todos os **303 IDs únicos**, confirmou **25 classificados, 278 não mapeados e zero pendentes**, detalhe, filtro por ID/classificação e recusa de gestor. O prefixo histórico de 302 linhas conserva SHA-256 `a98e00544921a1008dbb6784b6276a25061c3eb25bad33372f184c424c4739a1`; o total original continua 303. O intervalo completo vai de **28/10/2026 20:01:31 UTC** a **01/12/2026 15:50:04 UTC**.
+
+O navegador público validou TLS, redirecionamento ao login, ausência de erros JavaScript e layout em 1440/390 px; lista e detalhe anônimos retornam **401**. Evidência: `evidencias/arquivo-legado-publico.json`. O fluxo autenticado foi testado no Docker local com contas fictícias; não se utilizou a senha do ADMIN real. A checagem interna no RDS utilizou o perfil ADMIN existente apenas em contexto operacional de leitura, sem criar JWT.
+
+O ambiente fictício de demonstração em `http://127.0.0.1:3005/` também foi atualizado; sua quantidade de registros difere da produção. O contêiner anterior ficou preservado e parado. Evidência: `evidencias/arquivo-legado-local.json`.
 
 ## Repetir localmente
 

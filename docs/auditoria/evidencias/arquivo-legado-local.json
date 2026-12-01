@@ -1,0 +1,9 @@
+{
+  "url": "http://127.0.0.1:3005",
+  "image": "hospedja:legacy-archive-20261201",
+  "imageId": "sha256:db6eb2dbdb847f23d86994e36e12be44b1ff82e0dbbb4b1889aec29d158a7724",
+  "previousContainer": "codesync-audit-final-api-pre-legacy-20261201",
+  "schema": "hospedja_audit_l6_1796141996564",
+  "health": "ok",
+  "productionChanged": false
+}
