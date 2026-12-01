@@ -1,7 +1,8 @@
 {
-  "checkedAtUtc": "2026-12-01T20:40:27.576Z",
+  "checkedAtUtc": "2026-12-01T21:08:25.479Z",
   "physicalDevice": true,
   "model": "moto g(60)s",
+  "apkSha256": "487c0fcc21c5836fb0af6f1a03a2cb07755794e09274d09ee76085d12e71ed9b",
   "credentialsRead": false,
   "productionBusinessWrites": false,
   "checks": [
@@ -23,6 +24,10 @@
     },
     {
       "name": "Catálogo e navegação sem deslocamento horizontal",
+      "status": "PASS"
+    },
+    {
+      "name": "Botão Voltar fecha detalhes e retorna à tela anterior",
       "status": "PASS"
     },
     {

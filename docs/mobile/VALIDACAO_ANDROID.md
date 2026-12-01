@@ -8,7 +8,7 @@
 - Pacote: `br.com.codesync.hospedja`, versão 1.0, minSdk 23 e targetSdk 35.
 - API incorporada: **https://44.201.28.10/api/v1**. Origem local do WebView: **https://localhost**.
 - O frontend é empacotado dentro do APK; `server.url` não é utilizado para carregar o site remotamente.
-- SHA-256 do APK validado no aparelho: **`f031b61746aa3385ea3e91c33bc614e024f9126c20841d1e6679d10440d59e39`**, tamanho 4.232.499 bytes, assinatura APK v2 conferida.
+- SHA-256 do APK validado no aparelho: **`487c0fcc21c5836fb0af6f1a03a2cb07755794e09274d09ee76085d12e71ed9b`**, tamanho 4.232.511 bytes, assinatura APK v2 conferida.
 - Esta entrega é **debug para validação acadêmica**, não uma publicação assinada para Google Play. A validação física cobre esse aparelho; minSdk declarado não equivale a teste em todas as versões Android.
 
 ## Problemas encontrados e corrigidos
@@ -20,6 +20,7 @@
 5. **Cache Gradle no Windows:** a primeira compilação falhou ao mover um workspace temporário. A execução com `--no-watch-fs`, um worker e daemon descartável passou. Não foi desativado antivírus nem apagado cache pessoal.
 6. **Configuração nativa:** backup de dados do aplicativo e tráfego HTTP foram desabilitados; permissões foram ordenadas corretamente no manifesto. O teste de contexto ainda apontava para o pacote do template e foi corrigido.
 7. **Manifesto de integridade:** builds, caches, assets gerados pelo Capacitor e configurações locais Android ficam fora do SHA256SUMS; fontes nativos e configurações versionadas continuam verificados. Há teste específico que cobre essa distinção.
+8. **Botão Voltar:** a atividade do template colocava o app em segundo plano mesmo com histórico de navegação. O dispatcher nativo agora fecha o diálogo aberto ou navega pelo histórico do WebView, deixando o comportamento do sistema para quando não houver histórico. A conferência de tecla física está na automação externa ADB/WebView; os testes instrumentados ficam dedicados a pacote/rede/integração. Não foi removida a verificação do requisito: a automação física verifica tanto o fechamento de detalhes quanto o retorno à tela anterior.
 
 ## Testes executados
 
@@ -29,29 +30,32 @@
 | Android lint | **Zero erros, 16 avisos**; avisos remanescentes de atualização de dependências/recursos, sem desligar verificações |
 | Teste Java local original | 1/1; teste de exemplo, não utilizado como evidência dos fluxos de negócio |
 | Instrumentados no Moto G60s | **4/4**, repetidos no APK final e vinculados ao SHA-256 |
-| Automação da WebView autenticada no Moto G60s | **6/6 verificações**, usando conta ADMIN real e API AWS |
+| Automação da WebView autenticada no Moto G60s | **7/7 verificações**, usando conta ADMIN real e API AWS |
 | Backend unitário/HTTP | **401/401**, 32 suítes; inclui cinco verificações de CORS e exclusão de artefatos Android do manifesto |
 | Cobertura backend | 84,74% statements, 79,72% branches, 73,43% funções, 87,21% linhas |
 | Frontend unitário | **13/13**, incluindo destino Android e recusa de URL insegura |
 | Playwright web | **20/20**, login, perfil, catálogo, rascunhos, logs e arquivo legado com fixtures controladas |
 | TypeScript/Vite web e Android | Aprovados; 53 módulos transformados |
 
-Os quatro testes instrumentados verificaram pacote/configuração nativa, HTTPS real sem ignorar certificados, preflight Android, consultas reais de hotéis/quartos/guias na WebView e recusa 401 sem autenticação. As seis verificações autenticadas cobriram:
+Os quatro testes instrumentados verificaram pacote/configuração nativa, HTTPS real sem ignorar certificados, preflight Android, consultas reais de hotéis/quartos/guias na WebView e recusa 401 sem autenticação. As sete verificações autenticadas cobriram:
 
 1. ADMIN autenticado no frontend nativo com API AWS.
 2. Logs por domínio: filtro, UTC e painel de detalhes.
 3. Arquivo legado: 303 registros, classificação, detalhe e paginação.
 4. Falha de rede simulada somente na WebView e recuperação pela interface; a rede foi restabelecida ao final.
 5. Catálogo/navegação sem deslocamento horizontal no celular.
-6. Sessão preservada após encerrar o processo e reabrir o aplicativo, com revalidação no backend.
+6. Botão Voltar do Android fechando detalhes sem sair da tela e retornando de Guias à tela anterior.
+7. Sessão preservada após encerrar o processo e reabrir o aplicativo, com revalidação no backend. O teste usa a opção de recuperação da própria interface se houver indisponibilidade de rede na consulta inicial; não descarta a credencial por uma falha de transporte.
 
-Evidências em `docs/mobile/evidencias/`: `apk.json`, `aws-cors.json`, `physical-device.json`, `physical-instrumentation.txt` e `authenticated-phone-ui.json`. Elas contêm resultados técnicos, sem e-mail, CPF, senha, JWT ou conteúdo de mensagens.
+Evidências em `docs/mobile/evidencias/`: `apk.json`, `aws-cors.json`, `physical-device.json`, `physical-instrumentation.txt`, `authenticated-phone-ui.json` e `validation.json`. O viewport físico foi 432×936 CSS px, sem deslocamento horizontal; `android-archive.png` registra a tela do próprio app, sem perfil ou credenciais. Elas contêm resultados técnicos, sem e-mail, CPF, senha, JWT ou conteúdo de mensagens.
 
-Foi acrescentado um workflow Android que compila APK, executa lint e instala o aplicativo em emulador API 35 com testes reais de HTTPS/WebView. A publicação e seu resultado ficam registrados no relatório de CI após execução.
+Foi acrescentado um workflow Android que compila APK, executa lint e instala o aplicativo em emulador API 35 com testes reais de HTTPS/WebView. A primeira execução, no commit `eca26d3`, passou junto com os workflows de API/MySQL e frontend; evidência `ci-eca26d3.json`. O histórico atualizado está em [GitHub Actions — Android](https://github.com/luizferraresso/Codesync/actions/workflows/android-tests.yml).
 
 ## Limites de dados e pendências reais
 
 A AWS respondeu **200**, mas retornou **zero hotéis, zero quartos e zero guias** na consulta pública feita nesta validação. O catálogo vazio é esperado para esses dados. Não foram criados hotéis/usuários fictícios ou reservas de teste no RDS.
+
+O responsável definiu que os outros integrantes cadastrarão os dados. O passo a passo está no [tutorial da equipe](../GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md), com oito exemplos JSON conferidos contra os validadores reais da API. O tutorial explica a interface administrativa Swagger disponível, os formulários públicos e a verificação no site/Android; não pressupõe um painel de hotéis ainda inexistente.
 
 Assim, a leitura de detalhes de hotel/quarto/guia, favoritos de uma hospedagem e criação/cancelamento de rascunho **não foram exercitados com dados reais pelo celular**. Esses fluxos possuem testes web controlados e verificações anteriores de backend/MySQL; a validação nativa com recursos reais depende do cadastro/aprovação desses recursos. Não se apresenta essa cobertura anterior como um teste físico de reserva realizado hoje.
 

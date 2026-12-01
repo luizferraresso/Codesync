@@ -1,19 +1,26 @@
 'use strict';
 // Somente a WebView do HospedJa; o responsável faz login no próprio celular.
 // Não lê senha/token, não captura perfil, não cria registros de negócio no RDS.
-const fs=require('node:fs'),path=require('node:path'),{createRequire}=require('node:module');
+const fs=require('node:fs'),path=require('node:path'),{createRequire}=require('node:module'),{createHash}=require('node:crypto');
 const req=createRequire(path.resolve(__dirname,'../../frontend/package.json'));
-const {_android}=req('playwright'),{expect}=req('@playwright/test');
+const {_android}=req('playwright'),expect=req('@playwright/test').expect.configure({timeout:20000});
 (async()=>{
   const devices=await _android.devices({omitDriverInstall:true});if(devices.length!==1)throw Error('Conecte apenas o celular autorizado.');
   const device=devices[0];device.setDefaultTimeout(20000);let page;
-  const result={checkedAtUtc:new Date().toISOString(),physicalDevice:true,model:device.model(),credentialsRead:false,productionBusinessWrites:false,checks:[]};
+  const apkPath=path.resolve(__dirname,'../../frontend/android/app/build/outputs/apk/debug/app-debug.apk');
+  const result={checkedAtUtc:new Date().toISOString(),physicalDevice:true,model:device.model(),apkSha256:createHash('sha256').update(fs.readFileSync(apkPath)).digest('hex'),credentialsRead:false,productionBusinessWrites:false,checks:[]};
   const navigate=async hash=>page.evaluate(value=>{location.hash=value;},hash);
   const check=(name)=>{result.checks.push({name,status:'PASS'});console.log('PASS: '+name);};
   try {
+    await device.shell('am start -n br.com.codesync.hospedja/.MainActivity');
+    await new Promise(resolve=>setTimeout(resolve,1600));
     page=await(await device.webView({pkg:'br.com.codesync.hospedja'})).page();
+    await page.waitForFunction(()=>Boolean(document.getElementById('root')?.children.length));
     await navigate('/app/profile');
-    await expect(page.getByText('ADMIN',{exact:true})).toBeVisible();
+    const admin=page.getByText('ADMIN',{exact:true}),retryProfile=page.getByRole('button',{name:'Tentar novamente',exact:true});
+    await expect(admin.or(retryProfile).first()).toBeVisible();
+    if(await retryProfile.isVisible()){await retryProfile.click();result.initialNetworkRetry=true;}
+    await expect(admin).toBeVisible();
     check('Conta ADMIN autenticada na WebView com API AWS');
     await page.getByRole('link',{name:/Logs de auditoria/}).click();
     await expect(page.getByRole('heading',{name:'Logs de auditoria',exact:true})).toBeVisible();
@@ -27,7 +34,8 @@ const {_android}=req('playwright'),{expect}=req('@playwright/test');
     await expect(time).toHaveText(new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',dateStyle:'short',timeStyle:'medium'}).format(new Date(raw)));
     await table.getByRole('button',{name:/Ver detalhes:/}).first().click();
     await expect(page.getByRole('dialog').getByText('Correlação',{exact:true})).toBeVisible();
-    await page.getByRole('button',{name:'Fechar detalhes',exact:true}).click();
+    await device.shell('input keyevent 4');await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:'Logs de auditoria',exact:true})).toBeVisible();
     check('Logs por domínio: filtro, fuso e painel de detalhes reais');
     await page.getByRole('link',{name:'Arquivo legado',exact:true}).click();
     const summary=page.getByRole('region',{name:'Resumo do arquivo legado'});
@@ -56,12 +64,21 @@ const {_android}=req('playwright'),{expect}=req('@playwright/test');
       check('Favoritos locais alterados e restaurados sem escrita no RDS');
     }
     check('Catálogo e navegação sem deslocamento horizontal');
+    await navigate('/app/guides');await page.waitForFunction(()=>location.hash==='#/app/guides');
+    await new Promise(resolve=>setTimeout(resolve,400));await device.shell('input keyevent 4');
+    await page.waitForFunction(()=>location.hash==='#/app/home');
+    check('Botão Voltar fecha detalhes e retorna à tela anterior');
     await page.context().setOffline(false);
     await device.shell('am force-stop br.com.codesync.hospedja');
     await device.shell('am start -n br.com.codesync.hospedja/.MainActivity');
-    await new Promise(resolve=>setTimeout(resolve,1200));
+    await new Promise(resolve=>setTimeout(resolve,1800));
     page=await(await device.webView({pkg:'br.com.codesync.hospedja'})).page();
-    await navigate('/app/profile');await expect(page.getByText('ADMIN',{exact:true})).toBeVisible();
+    await page.waitForFunction(()=>Boolean(document.getElementById('root')?.children.length));
+    await navigate('/app/profile');
+    const restoredAdmin=page.getByText('ADMIN',{exact:true}),retryRestored=page.getByRole('button',{name:'Tentar novamente',exact:true});
+    await expect(restoredAdmin.or(retryRestored).first()).toBeVisible();
+    if(await retryRestored.isVisible()){await retryRestored.click();result.restartNetworkRetry=true;}
+    await expect(restoredAdmin).toBeVisible();
     check('Sessão nativa preservada e revalidada após reiniciar o aplicativo');
     await navigate('/app/home');result.success=true;
     fs.writeFileSync(path.join(__dirname,'evidencias/authenticated-phone-ui.json'),JSON.stringify(result,null,2));

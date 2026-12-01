@@ -22,7 +22,7 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** Testes reais no Android, sem credenciais ou mutacoes de negocio no RDS. */
+/** APK/rede/WebView reais. Navegacao por botao fisico: docs/mobile/test-authenticated-phone.cjs. */
 @RunWith(AndroidJUnit4.class)
 public class MobileIntegrationTest {
     private Context context() { return InstrumentationRegistry.getInstrumentation().getTargetContext(); }
@@ -76,7 +76,9 @@ public class MobileIntegrationTest {
             WebView view = activity.getBridge().getWebView();
             boolean ready = false;
             for (int i = 0; i < 60; i++) {
-                if ("true".equals(evaluate(view, "Boolean(document.getElementById('root') && document.getElementById('root').children.length)"))) { ready = true;break; }
+                AtomicReference<Boolean> focus = new AtomicReference<>(false);
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focus.set(activity.hasWindowFocus()));
+                if (focus.get() && "true".equals(evaluate(view, "Boolean(document.getElementById('root') && document.getElementById('root').children.length)"))) { ready = true;break; }
                 Thread.sleep(500);
             }
             assertTrue("Frontend nao inicializou no WebView", ready);
