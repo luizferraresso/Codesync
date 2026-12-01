@@ -1,0 +1,24 @@
+{
+  "stage": "L6",
+  "productionChanged": false,
+  "passed": 4,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Evento nativo preserva snapshots ao excluir entidade e autor reais da fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Replay nativo após exclusão não perde IDs originais nem duplica o evento",
+      "status": "PASS"
+    },
+    {
+      "name": "Vinte mutações concorrentes confirmam exatamente vinte sucessos sem copiar texto",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha aninhada capturada reverte negócio e sucesso; falha independente permanece",
+      "status": "PASS"
+    }
+  ]
+}

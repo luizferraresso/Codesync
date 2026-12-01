@@ -54,6 +54,17 @@ test('preserva somente enum, número, ID interno, data e marcadores permitidos',
 test('falha de auditoria é propagada e log operacional contém apenas identificadores',async()=>{
   const eventId=randomUUID(),requestId=randomUUID();
   repository.insert.mockRejectedValueOnce(new Error('CPF 52998224725'));
-  await expect(audit.record({event:'HOTEL_CADASTRADO',eventId,requestId},{})).rejects.toThrow();
+  await expect(audit.record({event:'HOTEL_CADASTRADO',entityId:'1',eventId,requestId},{})).rejects.toThrow();
   expect(logger.error).toHaveBeenCalledWith('audit_database_failed',{event_id:eventId,request_id:requestId});
+});
+test.each(['2026-02-31T10:00:00Z','2026-13-01T10:00:00Z','0001-01-01T00:00:00Z'])('recusa timestamp impossível %s',occurredAt=>{
+  expect(()=>audit.normalize({event:'HOTEL_ALTERADO',occurredAt})).toThrow('Contrato de auditoria invalido');
+});
+test('sucesso crítico sem identidade não é gravado',async()=>{
+  await expect(audit.record({event:'HOTEL_CADASTRADO'},{})).rejects.toMatchObject({code:'AUDIT_CONTRACT_INVALID'});
+  expect(repository.insert).not.toHaveBeenCalled();
+});
+test('falha independente não entra na transação que ainda pode sofrer rollback',async()=>{
+  const context=require('../../src/audit/context');
+  await expect(context.transactions.run({},()=>audit.independent({event:'REQUISICAO_RECUSADA',result:'FALHA'}))).rejects.toThrow('aguardar o rollback');
 });

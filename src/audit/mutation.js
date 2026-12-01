@@ -42,6 +42,7 @@ function wrap(fn, descriptor) {
           const value=await fn(...args);
           if(spec.actorFrom) context.setActor(spec.actorFrom(value));
           const entityId=spec.identify?await spec.identify(value,tx):originalId;
+          if(!entityId) throw new ApiError(500,'AUDIT_CONTRACT_INVALID','Identidade de auditoria ausente');
           originalId=entityId;
           const after=await snapshot(spec.event,entityId,tx);
           await audit.record({event:spec.event,entityId,

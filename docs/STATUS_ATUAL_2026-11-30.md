@@ -1,5 +1,7 @@
 # Estado atual — HospedJá / CodeSync
 
+Registro histórico de 30/11. Para as alterações posteriores de banco/auditoria, API, tela de logs e testes, consultar [estado de 01/12/2026](auditoria/L6_RESULTADO.md) e [guia de validação](auditoria/GUIA_VALIDACAO.md).
+
 **Data: 30/11/2026, Brasília.** Este documento substitui as afirmações de estado atual dos relatórios históricos de outubro e de 18/11. Evidências da entrega: [correções F01–F07](correcoes-2026-11-30/CORRECOES.md).
 
 ## Aplicação e ambientes

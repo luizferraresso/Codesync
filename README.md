@@ -5,9 +5,9 @@
 **Consolidação:** Partes 1, 2, 3 e 4 em um único repositório, 24/10/2026.  
 **Equipe:** 5 integrantes (inserir nomes reais).
 
-**Situação atual:** [estado e limites — 30/11/2026](docs/STATUS_ATUAL_2026-11-30.md), [correções F01–F07 e evidências](docs/correcoes-2026-11-30/CORRECOES.md). Frontend React com cadastro de cliente/guia, login, perfil, catálogo responsivo e rascunhos. [Execução local e testes](frontend/README.md). No PowerShell com scripts bloqueados, use `npm.cmd`.
+**Situação atual — 01/12/2026:** [relatório final de auditoria L0–L6](docs/auditoria/L6_RESULTADO.md), [guia de validação local/AWS](docs/auditoria/GUIA_VALIDACAO.md) e [correções F01–F07](docs/correcoes-2026-11-30/CORRECOES.md). Frontend React com cadastro de cliente/guia, login, perfil, catálogo responsivo, rascunhos e tela de logs. No PowerShell com scripts bloqueados, use `npm.cmd`.
 
-**Próximas etapas, somente planejamento:** [Mercado Pago e logs por domínio](docs/PLANOS_TECNICOS_PROXIMAS_ETAPAS.md). Não há SDK, checkout, webhook ou migração de logs implementados nesta etapa.
+**Próximas etapas:** [Mercado Pago permanece somente planejamento](docs/planos/PLANO_MERCADO_PAGO.md), sem SDK/checkout/webhook. A refatoração de logs por domínio foi implementada e publicada conforme [etapas e evidências](docs/auditoria/ETAPAS.md).
 
 **Registro histórico:** [entregas e pendências em 18/11/2026](docs/STATUS_E_PLANO_COMPLETO_2026-11-18.md), incluindo inventário das 40 tabelas. As afirmações datadas sobre frontend/deploy/testes não substituem o estado atual acima.
 
@@ -38,11 +38,12 @@
 
 ## 1. O que já foi desenvolvido
 
-- SQL MySQL 8 com **40 tabelas**, PK/FK, restrições, índices, seed local e script de verificação.
+- SQL MySQL 8 com **48 tabelas**, PK/FK, restrições, índices, seed local e migração aditiva 004 de auditoria.
 - API Node.js 22 + Express em camadas `routes → controllers → services → repositories`.
 - Cadastro/login/troca de senha; `bcrypt` com limite UTF-8, JWT revogado após troca de senha, Zod 4 e autorização.
 - Rotas de usuários, hotéis, quartos, guias, reservas em rascunho, pagamentos administrativos preliminares, ocorrências e revisão humana.
-- Auditoria de requisições mutantes com `Winston` e `tb_log`; persistência testada em MySQL, com garantia best-effort.
+- Auditoria em 13 domínios com sucesso na mesma transação do negócio, rollback obrigatório em falha crítica e falhas/negações em transação independente. `tb_log` preservada somente leitura à aplicação; Winston operacional sanitizado.
+- API/tela administrativa de logs com filtros, cursor assinado, detalhe, correlação, São Paulo/UTC e isolamento de hotéis de gestores.
 - Documentação `/api-docs/` (Swagger) e `/openapi.json`.
 - Testes unitários/HTTP (Jest/Supertest), integração opcional MySQL e laboratório TDD didático.
 - Dockerfile, Compose, CI GitHub Actions e roteiro AWS (EC2, RDS, SSM/HTTPS).
@@ -50,7 +51,7 @@
 
 ## 2. O que NÃO está pronto
 
-Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis de hotel/guia/admin não estão prontos; aprovação de guias está disponível pela API administrativa/Swagger. Favoritos permanecem em memória. Auditoria continua em `tb_log`, best-effort; as tabelas de logs setoriais ainda não são alimentadas automaticamente. Ver [estado atual](docs/STATUS_ATUAL_2026-11-30.md).
+Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis operacionais completos de hotel/guia/admin continuam futuros; a tela de logs está disponível e a aprovação de guias permanece na API/Swagger. Favoritos ficam em memória. Não foi encontrado ADMIN ativo no RDS: o [guia de validação](docs/auditoria/GUIA_VALIDACAO.md) traz a configuração pessoal da própria conta, sem identidade fictícia em produção.
 
 ## 3. Estrutura resumida
 
@@ -149,7 +150,7 @@ Mantenha alterações locais preservadas antes de trocar de branch. Os workflows
 ## 11. Segurança e limitações
 
 - SQL parametrizado, bcrypt e JWT estão presentes, mas dependem de testes executados.
-- A gravação em `tb_log` é **best-effort** (erros no banco são logados e não bloqueiam a requisição). Avaliar política de auditoria em operações críticas.
+- Sucessos críticos e negócio confirmam juntos; indisponibilidade da auditoria impede sucesso da operação. Falhas são gravadas após rollback em transação independente. Nenhum CPF, senha/hash, token ou mensagem integral entra nos diffs/motivos novos. O legado desconhecido é preservado, sem reconstrução por suposição.
 - Não rodar o seed do Compose em RDS ou produção. O bootstrap de administrador para AWS existe em `src/cli/bootstrap-admin.js`.
 - Testes locais, Docker, migração e publicação AWS foram revalidados em 30/11/2026. [Resultados e limites da correção](docs/correcoes-2026-11-30/CORRECOES.md); carga, restauração completa e funcionalidades futuras continuam pendentes.
 

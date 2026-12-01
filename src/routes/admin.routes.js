@@ -7,6 +7,7 @@ const validate = require('../middlewares/validate');
 const { requireAuth, allowRoles } = require('../middlewares/auth');
 const controller = require('../controllers/guide-approval.controller');
 
+router.use('/logs',require('./audit.routes'));
 router.use(requireAuth, allowRoles('ADMIN'));
 
 router.get(

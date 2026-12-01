@@ -1,0 +1,12 @@
+{
+  "stage": "L6",
+  "sourceSha256": "d3a969e12f914fae5defc838380ebb7d4ed5914efb7a1c1ef6687ef0cc725479",
+  "bytes": 256129,
+  "release": "/opt/hospedja-releases/audit-final-d3a969e12f914fae",
+  "target": "/var/tmp/hospedja-audit-final-d3a969e12f914fae",
+  "commandId": "97170ec1-a070-431f-95e6-c547bcf11064",
+  "administratorSecretRead": false,
+  "schemaChanged": false,
+  "grantsChanged": false,
+  "temporaryPolicyCreated": false
+}

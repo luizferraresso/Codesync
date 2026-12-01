@@ -12,6 +12,9 @@ import type {
   GuideRecord,
   ReservationRecord,
   ReservationDraft,
+  AuditFilters,
+  AuditPage,
+  AuditDetail,
 } from './types';
 
 // Somente o token da aba é guardado;
@@ -81,6 +84,13 @@ async function listAll<T>(
 }
 
 export const api = {
+  logs: (filters: AuditFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
+    return request<AuditPage>('/admin/logs?' + query.toString(), { signal });
+  },
+  logDetail: (domain: string, eventId: string, signal?: AbortSignal) =>
+    request<AuditDetail>('/admin/logs/' + encodeURIComponent(domain) + '/' + encodeURIComponent(eventId), { signal }),
   login: (email: string, senha: string) =>
     request<{ token: string; user: User }>(
       '/auth/login',

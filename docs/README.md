@@ -1,6 +1,6 @@
 # Documentação do HospedJá
 
-**Situação atual:** [estado, execução e limites — 30/11/2026](STATUS_ATUAL_2026-11-30.md), [correções da revisão F01–F07](correcoes-2026-11-30/CORRECOES.md) e [planos futuros de Mercado Pago e logs por domínio](PLANOS_TECNICOS_PROXIMAS_ETAPAS.md).
+**Situação atual — 01/12/2026:** [relatório final de logs L0–L6](auditoria/L6_RESULTADO.md), [guia de validação local/AWS e configuração pessoal de ADMIN](auditoria/GUIA_VALIDACAO.md), [correções F01–F07](correcoes-2026-11-30/CORRECOES.md) e [planejamento de Mercado Pago](planos/PLANO_MERCADO_PAGO.md).
 
 **Histórico de 18/11/2026:** [entregas e plano anterior](STATUS_E_PLANO_COMPLETO_2026-11-18.md). Os relatórios datados abaixo preservam os resultados de suas próprias revisões; afirmações sobre ausência de frontend ou falta de testes Docker não descrevem a etapa atual.
 

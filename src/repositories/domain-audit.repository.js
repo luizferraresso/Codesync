@@ -2,7 +2,7 @@
 const domains = require('../audit/domains');
 const context = require('../audit/context');
 const { ApiError } = require('../utils/errors');
-const { isDeepStrictEqual } = require('node:util');
+const matches = require('../audit/event-facts');
 async function liveId(tx, table, pk, id) {
   if (id === null) return null;
   const [rows] = await tx.execute(`SELECT ${pk} FROM ${table} WHERE ${pk}=? FOR SHARE`, [id]);
@@ -10,8 +10,9 @@ async function liveId(tx, table, pk, id) {
 }
 async function insert(event, tx) {
   if (!tx || context.transactions.getStore() !== tx) throw new Error('Auditoria exige transacao ativa');
-  const cfg = domains[event.domain];
+  const cfg = Object.hasOwn(domains,event.domain)?domains[event.domain]:null;
   if (!cfg) throw new Error('Dominio de auditoria desconhecido');
+  const control=await require('../audit/control').get(tx);
   const actor = await liveId(tx, 'tb_usuario', 'id_usuario', event.actorId);
   const subject = await liveId(tx, 'tb_usuario', 'id_usuario', event.subjectId);
   const entity = await liveId(tx, cfg.entityTable, cfg.entityPk, event.entityId);
@@ -23,15 +24,13 @@ async function insert(event, tx) {
     JSON.stringify(event.metadata),JSON.stringify(event.safeChanges)];
   await tx.execute(`INSERT INTO ${cfg.table} (${columns.join(',')}) VALUES (${values.map(()=>'?').join(',')})
     ON DUPLICATE KEY UPDATE event_id=event_id`, values);
-  const [rows] = await tx.execute(`SELECT evento,resultado,entidade_id_original,actor_id_original,motivo,diff,operation_id
+  const [rows] = await tx.execute(`SELECT evento,resultado,entidade_id_original,actor_id_original,actor_profile,
+    subject_id_original,hotel_id_original,origem,motivo,diff,operation_id
     FROM ${cfg.table} WHERE event_id=? FOR UPDATE`, [event.eventId]);
-  const saved = rows[0];
-  const diff = saved && (typeof saved.diff === 'string' ? JSON.parse(saved.diff) : saved.diff);
-  if (!saved || saved.evento !== event.event || saved.resultado !== event.result ||
-      String(saved.entidade_id_original) !== String(event.entityId) || String(saved.actor_id_original) !== String(event.actorId) ||
-      saved.motivo !== event.reason || !isDeepStrictEqual(diff,event.safeChanges)) {
+  if (!matches(rows[0],event)) {
     throw new ApiError(409,'AUDIT_EVENT_CONFLICT','Identificador de auditoria reutilizado');
   }
+  if(control.write_mode==='DUAL')await require('./legacy-audit.repository').insert(event,{actor,subject},tx);
   return {domain:event.domain,eventId:event.eventId};
 }
 module.exports = { insert };

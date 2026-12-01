@@ -29,6 +29,34 @@ components:
       bearerFormat: JWT
       description: Token retornado por POST /api/v1/auth/login. Trocar a senha revoga tokens anteriores; autentique novamente.
   schemas:
+    AuditEvent:
+      type: object
+      description: Evento sanitizado; identidade composta por domínio e UUID. Campos históricos desconhecidos permanecem nulos.
+      properties:
+        id: {type: string}
+        domain: {type: string, enum: [REDE, HOTEL, GESTOR, QUARTO, RESERVA, PAGAMENTO, MENSAGEM, PENALIDADE, GUIA, USUARIO, SEGURANCA, OCORRENCIA, ATENDIMENTO]}
+        eventId: {type: string, format: uuid}
+        event: {type: string}
+        result: {type: string, nullable: true, enum: [SUCESSO, FALHA, NEGADO, null]}
+        reason: {type: string, nullable: true, description: Somente motivo controlado pelo servidor; nunca texto livre do legado.}
+        occurredAt: {type: string, format: date-time, nullable: true}
+        recordedAt: {type: string, format: date-time, nullable: true}
+        entityId: {type: string, nullable: true}
+        hotelId: {type: string, nullable: true}
+        subjectId: {type: string, nullable: true}
+        requestId: {type: string, format: uuid, nullable: true}
+        operationId: {type: string, format: uuid, nullable: true}
+        actor:
+          type: object
+          properties:
+            id: {type: string, nullable: true}
+            profile: {type: string, nullable: true}
+        legacy:
+          type: object
+          nullable: true
+          properties:
+            source: {type: string}
+            id: {type: string, nullable: true}
     Erro:
       type: object
       additionalProperties: false
@@ -506,6 +534,74 @@ components:
           schema:
             $ref: '#/components/schemas/Erro'
 paths:
+  /api/v1/admin/logs:
+    get:
+      tags: [Administração]
+      summary: Consulta unificada de auditoria por domínio
+      description: ADMIN ou GESTOR_HOSPEDAGEM com vínculo ativo aos hotéis. Período padrão de sete dias, máximo de 31 dias. Cursor assinado vinculado ao usuário e filtros. Timeout de execução de dois segundos. Cache desabilitado.
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: domain, in: query, schema: {type: string, enum: [REDE, HOTEL, GESTOR, QUARTO, RESERVA, PAGAMENTO, MENSAGEM, PENALIDADE, GUIA, USUARIO, SEGURANCA, OCORRENCIA, ATENDIMENTO]}}
+        - {name: entityId, in: query, schema: {type: string, pattern: '^[1-9][0-9]{0,19}$'}}
+        - {name: event, in: query, schema: {type: string}, description: Evento do catálogo versionado ou LEGADO_PENDENTE.}
+        - {name: result, in: query, schema: {type: string, enum: [SUCESSO, FALHA, NEGADO]}}
+        - {name: userId, in: query, schema: {type: string}, description: ID original do autor.}
+        - {name: hotelId, in: query, schema: {type: string}}
+        - {name: requestId, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}, description: UTC terminado em Z.}
+        - {name: to, in: query, schema: {type: string, format: date-time}, description: UTC terminado em Z.}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 30}}
+        - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      responses:
+        '200':
+          description: Página de eventos sanitizados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+                      nextCursor: {type: string, nullable: true}
+                      filters: {type: object, description: Filtros efetivos com intervalo UTC fixado.}
+                      limit: {type: integer}
+        '401': {$ref: '#/components/responses/Erro'}
+        '403': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '504': {$ref: '#/components/responses/Erro'}
+  /api/v1/admin/logs/{domain}/{eventId}:
+    get:
+      tags: [Administração]
+      summary: Detalhe sanitizado e correlação de evento
+      description: Mesmas restrições de acesso da lista, inclusive na correlação. Não expõe valor_anterior/valor_novo antigos. Correlação limitada a 30 itens com indicador de truncamento. Links somente para telas existentes e entidades ativas.
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [REDE, HOTEL, GESTOR, QUARTO, RESERVA, PAGAMENTO, MENSAGEM, PENALIDADE, GUIA, USUARIO, SEGURANCA, OCORRENCIA, ATENDIMENTO]}}
+        - {name: eventId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Evento com safeChanges permitidos, metadados controlados, entidade atual e correlação autorizada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      - {$ref: '#/components/schemas/AuditEvent'}
+                      - type: object
+                        properties:
+                          safeChanges: {type: object, nullable: true, description: Valores autorizados por recurso; textos apenas como changed true.}
+                          metadata: {type: object}
+                          entity: {type: object, description: ID original e estado ATIVO/INATIVO/EXCLUIDO/DESCONHECIDO; href interno opcional.}
+                          correlation: {type: object, description: items e truncated; acesso restrito no servidor.}
+        '401': {$ref: '#/components/responses/Erro'}
+        '403': {$ref: '#/components/responses/Erro'}
+        '404': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '504': {$ref: '#/components/responses/Erro'}
   /health:
     get:
       tags:

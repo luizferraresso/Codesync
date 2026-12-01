@@ -6,6 +6,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { api } from '../api';
 import { messageOf } from '../api/client';
 import { passwordError } from '../lib/validation';
+import { canReadAudit } from '../lib/audit';
 
 export function AccountScreen() {
   const { user, logout } = useAuth();
@@ -29,6 +30,7 @@ export function AccountScreen() {
         ['🏨', 'Área da hospedagem', 'Em desenvolvimento', '/hotel'],
         ['💬', 'Ajuda e SAC', 'Em desenvolvimento', '/app/chat'],
       ].map(([icon, label, subtitle, path]) => <Link key={path} to={path} className="card flex items-center gap-4"><span className="text-xl w-8 text-center" aria-hidden="true">{icon}</span><div className="flex-1"><p className="font-bold text-sm">{label}</p><p className="text-xs text-gray-500 mt-1">{subtitle}</p></div><span className="text-gray-400" aria-hidden="true">›</span></Link>)}
+      {canReadAudit(user.tipo_usuario) && <Link to="/app/admin/logs" className="card flex items-center gap-4 border border-violet-200"><span aria-hidden="true" className="text-violet-600 text-xl w-8 text-center">≡</span><div className="flex-1"><p className="font-bold text-sm">Logs de auditoria</p><p className="text-xs text-gray-500 mt-1">Eventos, resultados e alterações do sistema</p></div><span aria-hidden="true">›</span></Link>}
       <button className="mt-2 border border-red-200 rounded-2xl bg-red-50 text-red-700 font-semibold py-4" onClick={() => { logout(); navigate('/login', { replace: true }); }}>Sair da conta</button>
     </div>
   </section>;

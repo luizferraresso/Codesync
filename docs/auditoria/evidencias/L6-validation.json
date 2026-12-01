@@ -1,0 +1,57 @@
+{
+  "stage": "L6",
+  "checkedAtUtc": "2026-12-01T16:29:18.953Z",
+  "readyForRelease": true,
+  "backend": {
+    "tests": 380,
+    "suites": 29,
+    "coverage": {
+      "statements": 84,
+      "branches": 78.87,
+      "functions": 72.14,
+      "lines": 86.6
+    }
+  },
+  "frontendTests": 11,
+  "playwrightMocked": 17,
+  "playwrightReal": 2,
+  "realScenariosRepeatedOnFinalImage": true,
+  "mysql80Scenarios": 69,
+  "mysql84Scenarios": 21,
+  "integrations": {
+    "L1-schema.json": 9,
+    "L2-integracao.json": 13,
+    "L3-integracao.json": 15,
+    "L4-integracao.json": 12,
+    "L6-edge.json": 4,
+    "L1-schema-mysql84.json": 9,
+    "L4-integracao-mysql84.json": 12
+  },
+  "dbJestTests": 16,
+  "productionDependencyVulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "finalLocalImage": {
+    "stage": "L6",
+    "image": "hospedja:audit-final-20261201",
+    "imageId": "sha256:afdcc6ada476826df8adde9b653eb77d487c8151b52a913fb25e4f1d62a9cb72",
+    "url": "http://127.0.0.1:3005",
+    "schema": "hospedja_audit_l6_1796141996564",
+    "health": {
+      "status": "ok",
+      "service": "hospedja-api"
+    },
+    "apiLogs": true,
+    "frontendLogs": true,
+    "productionChanged": false
+  },
+  "outbox": {
+    "applicable": false,
+    "reason": "Gravacao sincrona na mesma transacao; replay do escritor testado por UUID"
+  }
+}

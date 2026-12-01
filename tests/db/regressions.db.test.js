@@ -30,8 +30,6 @@ async function createDraft(user=owner) {
     guideId=String(guide.insertId);
   });
   afterAll(async()=>{
-    // Aguarda apenas gravacoes assincronas destes dados ficticios antes da limpeza.
-    await new Promise(resolve=>setTimeout(resolve,200));
     try {
       if(userIds.length) await pool.query('DELETE FROM tb_ocorrencia WHERE id_usuario IN (?)',[userIds]);
       if(reservationIds.length) {
@@ -100,12 +98,8 @@ async function createDraft(user=owner) {
     const login=await request(app).post('/api/v1/auth/login').send({email:`${nonce}-owner@example.test`,senha:'NovaSenhaRegressao#2026'});
     expect(login.status).toBe(200);
     expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${login.body.data.token}`)).status).toBe(200);
-    for(let i=0;i<10;i++) {
-      const [logs]=await pool.execute("SELECT acao FROM tb_log WHERE id_usuario=? AND acao='ALTERACAO_SENHA'",[owner.id_usuario]);
-      if(logs.length) {expect(logs[0].acao).toBe('ALTERACAO_SENHA');return;}
-      await new Promise(resolve=>setTimeout(resolve,50));
-    }
-    throw new Error('Auditoria da troca de senha nao persistiu');
+    const [logs]=await pool.execute("SELECT evento FROM tb_log_seguranca WHERE actor_id_original=? AND evento='ALTERACAO_SENHA' AND resultado='SUCESSO'",[owner.id_usuario]);
+    expect(logs).toHaveLength(1);
   });
   test('hotel ativo nao desaparece atras de 100 inativos e paginacao respeita limite',async()=>{
     for(let i=0;i<100;i++) {

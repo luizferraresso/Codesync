@@ -1,8 +1,9 @@
 {
-  "checkedAt": "2026-12-01T03:31:58.126Z",
+  "checkedAt": "2026-12-01T16:23:29.270Z",
   "localOnly": true,
-  "upgrade": "hospedja_audit_l1_upgrade_1796095887830",
-  "fresh": "hospedja_audit_l1_fresh_1796095887830",
+  "port": 3309,
+  "upgrade": "hospedja_audit_l1_upgrade_1796142185412",
+  "fresh": "hospedja_audit_l1_fresh_1796142185412",
   "results": [
     {
       "name": "Migração aditiva aplica ao schema L0 com seed e log setorial existente",

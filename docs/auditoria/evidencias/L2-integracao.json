@@ -1,8 +1,8 @@
 {
   "stage": "L2",
-  "schema": "hospedja_audit_l2_1796100390950",
+  "schema": "hospedja_audit_l2_1796142209399",
   "productionChanged": false,
-  "passed": 11,
+  "passed": 13,
   "failed": 0,
   "results": [
     {
@@ -23,6 +23,14 @@
     },
     {
       "name": "Senha atualizada e auditoria crítica falha: hash e versão retornam ao original",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha do segundo evento de cadastro de guia reverte usuário, guia e primeiro evento",
+      "status": "PASS"
+    },
+    {
+      "name": "Indisponibilidade total da auditoria retorna 503 e não confirma negócio",
       "status": "PASS"
     },
     {

@@ -24,6 +24,8 @@ async function q(sql,params=[]){return (await connection.execute(sql,params))[0]
    await connection.query(text);
  }
  pool=req('./src/config/database');
+ // Isola o contrato L2. A escrita dupla e o cutover possuem runner próprio L3.
+ await q("UPDATE tb_audit_control SET write_mode='DOMAIN_ONLY' WHERE id=1");
  const context=req('./src/audit/context'),transaction=req('./src/audit/transaction');
  const audit=req('./src/services/domain-audit.service'),repository=req('./src/repositories/domain-audit.repository');
  const auth=req('./src/services/auth.service'),catalog=req('./src/services/catalog.service');
@@ -74,6 +76,22 @@ async function q(sql,params=[]){return (await connection.execute(sql,params))[0]
    finally {repository.insert=original;}
    const [after]=await q('SELECT senha_hash,token_version FROM tb_usuario WHERE id_usuario=?',[profile.id_usuario]);
    assert.deepEqual(after,before);
+ });
+ await test('Falha do segundo evento de cadastro de guia reverte usuário, guia e primeiro evento',async()=>{
+   const original=repository.insert;
+   repository.insert=async(event,tx)=>{if(event.event==='GUIA_CADASTRADO' && event.result==='SUCESSO')throw new Error('segunda auditoria indisponivel');return original(event,tx);};
+   const [before]=await q("SELECT COUNT(*) n FROM tb_log_usuario WHERE evento='USUARIO_CADASTRADO' AND resultado='SUCESSO'");
+   try{await assert.rejects(auth.registerGuide({nome:'Guia revertido',email:'guia-rollback-l2@example.test',cpf:fictitiousCpf('271828182'),senha:'SenhaFicticia#2026'}));}
+   finally{repository.insert=original;}
+   assert.equal((await q("SELECT COUNT(*) n FROM tb_usuario WHERE email='guia-rollback-l2@example.test'"))[0].n,0);
+   assert.equal((await q("SELECT COUNT(*) n FROM tb_guia WHERE email='guia-rollback-l2@example.test'"))[0].n,0);
+   assert.equal((await q("SELECT COUNT(*) n FROM tb_log_usuario WHERE evento='USUARIO_CADASTRADO' AND resultado='SUCESSO'"))[0].n,before.n);
+ });
+ await test('Indisponibilidade total da auditoria retorna 503 e não confirma negócio',async()=>{
+   const original=repository.insert;repository.insert=async()=>{throw new Error('auditoria indisponivel');};
+   try{await assert.rejects(catalog.create('hoteis',admin,{nome:'Hotel sem auditoria'}),{status:503,code:'AUDITORIA_INDISPONIVEL'});}
+   finally{repository.insert=original;}
+   assert.equal((await q("SELECT COUNT(*) n FROM tb_hotel WHERE nome='Hotel sem auditoria'"))[0].n,0);
  });
  await test('Recusa de login é durável sem copiar email, CPF, senha ou token',async()=>{
    await assert.rejects(auth.authenticate({email:'senha-l2@example.test',senha:'CPF 52998224725 JWT eyJhbGciOiJ'}));

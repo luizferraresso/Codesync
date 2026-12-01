@@ -17,17 +17,25 @@ const enums = {
 function invalid() { throw new ApiError(422,'AUDIT_CONTRACT_INVALID','Contrato de auditoria invalido'); }
 function id(value) {
   if (value === undefined || value === null) return null;
+  if (typeof value==='number' && !Number.isSafeInteger(value)) invalid();
   const s=String(value);
   if (!/^[1-9]\d{0,19}$/.test(s) || BigInt(s)>18446744073709551615n) invalid();
   return s;
 }
 function identifier(value) { if (!uuid.test(value)) invalid(); return value.toLowerCase(); }
+function utcTimestamp(value) {
+  if(typeof value!=='string' || !/^[1-9]\d{3}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(value)) invalid();
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()) || date.toISOString().slice(0,19)!==value.slice(0,19)) invalid();
+  return value.replace('T',' ').replace('Z','');
+}
 function allowedValue(field, value) {
   if (value === null) return null;
   if (enums[field]) { if(!enums[field].includes(value)) invalid(); return value; }
   if (field.startsWith('id_')) return id(value);
   if (field === 'checkin' || field === 'checkout') {
-    if(typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(Date.parse(value))) invalid();
+    if(typeof value!=='string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) invalid();
+    utcTimestamp(value+'T00:00:00Z');
     return value;
   }
   if (field === 'ativo' && typeof value === 'boolean') return value;
@@ -35,7 +43,8 @@ function allowedValue(field, value) {
   return Number(value);
 }
 function sanitizeChanges(domain, input = {}) {
-  const policy=catalog.domains[domain]; if(!policy || !input || typeof input!=='object' || Array.isArray(input)) invalid();
+  const policy=Object.hasOwn(catalog.domains,domain)?catalog.domains[domain]:null;
+  if(!policy || !input || typeof input!=='object' || Array.isArray(input)) invalid();
   const safe={};
   for (const field of [...policy.valueFields,...policy.changedOnlyFields].sort()) {
     if(!Object.hasOwn(input,field)) continue;
@@ -49,35 +58,39 @@ function sanitizeChanges(domain, input = {}) {
   return safe;
 }
 function normalize(input) {
+  if(!input || typeof input!=='object' || Array.isArray(input)) invalid();
   const spec=catalog.events.find(e=>e.event===input.event);
   if(!spec || (input.domain && spec.domain!==input.domain) || (input.operation && spec.operation!==input.operation)) invalid();
   const ctx=context.get();
   const result=input.result || 'SUCESSO';
   if(!['SUCESSO','FALHA','NEGADO'].includes(result)) invalid();
   const origin=input.origin || ctx.origin || 'API'; if(!['API','WORKER','WEBHOOK','OPERADOR','MIGRACAO'].includes(origin)) invalid();
-  const actorProfile=input.actorProfile ?? ctx.actor?.tipo_usuario ?? null;
+  const actorProfile=Object.hasOwn(input,'actorProfile')?input.actorProfile:ctx.actor?.tipo_usuario ?? null;
   if(actorProfile!==null && !profiles.includes(actorProfile)) invalid();
   const reasonCode=Object.hasOwn(reasons,input.reason)?input.reason:(result==='SUCESSO'?'OPERACAO_CONCLUIDA':'REQUISICAO_RECUSADA');
   const occurredAt=input.occurredAt || new Date().toISOString();
-  if(typeof occurredAt!=='string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(occurredAt) || !Number.isFinite(Date.parse(occurredAt))) invalid();
   const metadata={reason_code:reasonCode};
   if(['GET','POST','PUT','PATCH','DELETE','OPTIONS','HEAD'].includes(ctx.method)) metadata.method=ctx.method;
   // routeTemplate só é preenchida com a rota Express registrada no servidor.
   if(ctx.routeTemplate) metadata.route_template=ctx.routeTemplate;
   if(Number.isInteger(input.httpStatus) && input.httpStatus>=100 && input.httpStatus<=599) metadata.http_status=input.httpStatus;
   return {eventId:identifier(input.eventId || randomUUID()),domain:spec.domain,event:spec.event,operation:spec.operation,
-    entityId:id(input.entityId),actorId:id(input.actorId ?? ctx.actor?.id_usuario),actorProfile,
+    entityId:id(input.entityId),actorId:id(Object.hasOwn(input,'actorId')?input.actorId:ctx.actor?.id_usuario),actorProfile,
     subjectId:id(input.subjectId),hotelId:id(input.hotelId),result,reason:reasons[reasonCode],
     requestId:identifier(input.requestId || ctx.requestId || randomUUID()),operationId:identifier(input.operationId || ctx.operationId || randomUUID()),
-    occurredAt:occurredAt.replace('T',' ').replace('Z',''),origin,safeChanges:sanitizeChanges(spec.domain,input.safeChanges),metadata};
+    occurredAt:utcTimestamp(occurredAt),origin,safeChanges:sanitizeChanges(spec.domain,input.safeChanges),metadata};
 }
 async function record(input, tx) {
   const event=normalize(input);
+  if(event.result==='SUCESSO' && event.domain!=='SEGURANCA' && !event.entityId) invalid();
   try { return await repository.insert(event,tx); }
   catch(error) {
     require('../utils/logger').error('audit_database_failed',{event_id:event.eventId,request_id:event.requestId});
     throw error;
   }
 }
-async function independent(input) { return require('../audit/transaction').run(tx=>record(input,tx)); }
-module.exports={record,independent,normalize,sanitizeChanges,id};
+async function independent(input) {
+  if(context.transactions.getStore()) throw new Error('Falha independente deve aguardar o rollback da transacao externa');
+  return require('../audit/transaction').run(tx=>record(input,tx));
+}
+module.exports={record,independent,normalize,sanitizeChanges,id,utcTimestamp};

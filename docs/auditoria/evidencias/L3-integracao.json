@@ -1,0 +1,69 @@
+{
+  "stage": "L3",
+  "schema": "hospedja_audit_l3_1796142213819",
+  "productionChanged": false,
+  "passed": 15,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Escrita dupla confirma negócio, domínio e legado com o mesmo UUID e correlação",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha na ponte legada reverte domínio e operação de negócio",
+      "status": "PASS"
+    },
+    {
+      "name": "Replay de UUID em DUAL não duplica nenhum dos destinos",
+      "status": "PASS"
+    },
+    {
+      "name": "Prepara legado conhecido, desconhecido e irrecuperável sem resolver por estado atual",
+      "status": "PASS"
+    },
+    {
+      "name": "Backfill interrompido confirma lote e checkpoint; retomada não duplica",
+      "status": "PASS"
+    },
+    {
+      "name": "Importação preserva data original; diffs, motivo livre e correlações desconhecidas ficam nulos",
+      "status": "PASS"
+    },
+    {
+      "name": "Legado desconhecido ou sem vínculo permanece exclusivamente no arquivo original",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha no meio do lote reverte importações e checkpoint; retomada recupera o lote inteiro",
+      "status": "PASS"
+    },
+    {
+      "name": "Backfill preserva IDs originais mesmo com entidade e autor excluídos",
+      "status": "PASS"
+    },
+    {
+      "name": "Reconciliação detecta volumes, correspondências e request_id sem lacunas",
+      "status": "PASS"
+    },
+    {
+      "name": "Reconciliação detecta corrupção de resultado e não libera somente leitura",
+      "status": "PASS"
+    },
+    {
+      "name": "Novo lote estende checkpoint; dois executores simultâneos não duplicam",
+      "status": "PASS"
+    },
+    {
+      "name": "Cutover fixa UTC e máximo; operação seguinte grava apenas no domínio",
+      "status": "PASS"
+    },
+    {
+      "name": "Linha legada posterior ao corte bloqueia confirmação de somente leitura",
+      "status": "PASS"
+    },
+    {
+      "name": "Privilégios locais: plano preserva outros destinos e bloqueia INSERT/UPDATE/DELETE de tb_log",
+      "status": "PASS"
+    }
+  ]
+}

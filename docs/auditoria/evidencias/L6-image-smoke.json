@@ -1,0 +1,14 @@
+{
+  "stage": "L6",
+  "image": "hospedja:audit-final-20261201",
+  "imageId": "sha256:afdcc6ada476826df8adde9b653eb77d487c8151b52a913fb25e4f1d62a9cb72",
+  "url": "http://127.0.0.1:3005",
+  "schema": "hospedja_audit_l6_1796141996564",
+  "health": {
+    "status": "ok",
+    "service": "hospedja-api"
+  },
+  "apiLogs": true,
+  "frontendLogs": true,
+  "productionChanged": false
+}

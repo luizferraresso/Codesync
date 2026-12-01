@@ -1,5 +1,7 @@
 # Contratos REST e permissões — HospedJá
 
+Atualização de 01/12/2026: `GET /api/v1/admin/logs` e `GET /api/v1/admin/logs/:domain/:eventId` estão implementadas. ADMIN consulta todos os domínios; GESTOR_HOSPEDAGEM consulta HOTEL/QUARTO/GESTOR somente com vínculo ativo ao hotel, inclusive em detalhe/correlação. Filtros, cursor e limites no [relatório L4](auditoria/L4_RESULTADO.md) e no Swagger publicado.
+
 **Revisão: 28/10/2026.** Escopo atual, validado localmente; consulte [evidências](VERIFICACAO_E_LIMITACOES.md).
 
 Prefixo dos endpoints de negócio: `/api/v1`. Resposta de sucesso: `{ "data": ... }`; falha: `{ "error": { "code": "...", "message": "..." } }`.

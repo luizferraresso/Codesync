@@ -7,6 +7,8 @@ node_modules/
 *.log
 logs/
 coverage/
+__pycache__/
+*.py[cod]
 .DS_Store
 npm-debug.log*
 frontend/dist/

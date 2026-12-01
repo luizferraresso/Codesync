@@ -41,23 +41,17 @@ const run = process.env.RUN_DB_TESTS === '1';
     await tx.execute('UPDATE tb_admin_hotel SET cnpj=? WHERE id_usuario=?',['00000000E08G12',userId]);
   });
   test('falha HTTP persiste motivo especifico sem CPF, email ou senha', async () => {
-    const [[{start}]] = await pool.query('SELECT COALESCE(MAX(id_log),0) AS start FROM tb_log');
     const input = {nome:'Documento',email:'documento-privado@example.test',cpf:'52998224724',senha:'SegredoPrivado#2026'};
     const r = await request(app).post('/api/v1/auth/register').send(input);
     expect(r.status).toBe(422);
-    let rows = [];
-    for (let i = 0; i < 20; i++) {
-      [rows] = await pool.execute("SELECT id_log,motivo,detalhes FROM tb_log WHERE id_log>? AND acao='CADASTRO' AND motivo=?",
-        [start,'Falha no cadastro: CPF invalido ou ausente']);
-      if (rows.length) break;
-      await new Promise(resolve => setTimeout(resolve,50));
-    }
+    const [rows] = await pool.execute("SELECT id_log_seguranca,motivo,metadados FROM tb_log_seguranca WHERE request_id=? AND evento='REQUISICAO_RECUSADA' AND motivo=?",
+      [r.headers['x-request-id'],'CPF invalido ou ausente']);
     try {
       expect(rows.length).toBeGreaterThan(0);
       const stored = JSON.stringify(rows);
       for (const value of [input.cpf,input.email,input.senha]) expect(stored).not.toContain(value);
     } finally {
-      for (const row of rows) await pool.execute('DELETE FROM tb_log WHERE id_log=?',[row.id_log]);
+      for (const row of rows) await pool.execute('DELETE FROM tb_log_seguranca WHERE id_log_seguranca=?',[row.id_log_seguranca]);
     }
   });
 });

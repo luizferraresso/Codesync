@@ -9,6 +9,27 @@ export interface User {
   status: string;
 }
 
+export type AuditDomain = 'REDE' | 'HOTEL' | 'GESTOR' | 'QUARTO' | 'RESERVA' | 'PAGAMENTO' | 'MENSAGEM' | 'PENALIDADE' | 'GUIA' | 'USUARIO' | 'SEGURANCA' | 'OCORRENCIA' | 'ATENDIMENTO';
+export type AuditResult = 'SUCESSO' | 'FALHA' | 'NEGADO';
+export interface AuditFilters {
+  domain?: AuditDomain; entityId?: string; event?: string; result?: AuditResult; userId?: string;
+  hotelId?: string; requestId?: string; from?: string; to?: string; limit?: number; cursor?: string;
+}
+export interface AuditEvent {
+  id: string; domain: AuditDomain; eventId: string; event: string; result: AuditResult | null; reason: string | null;
+  origin: string | null; actor: { id: string | null; profile: string | null }; entityId: string | null;
+  hotelId: string | null; subjectId: string | null; occurredAt: string | null; recordedAt: string | null;
+  requestId: string | null; operationId: string | null; legacy: { source: string; id: string | null } | null;
+}
+export interface AuditPage { items: AuditEvent[]; nextCursor: string | null; filters: AuditFilters; limit: number }
+export interface AuditChange { before?: string | number | boolean | null; after?: string | number | boolean | null; changed?: boolean }
+export interface AuditDetail extends AuditEvent {
+  safeChanges: Record<string, AuditChange> | null;
+  metadata: { method?: string; routeTemplate?: string; httpStatus?: number; reasonCode?: string; changesOmitted?: boolean };
+  entity: { id: string | null; state: 'ATIVO' | 'INATIVO' | 'EXCLUIDO' | 'DESCONHECIDO'; href: string | null };
+  correlation: { items: AuditEvent[]; truncated: boolean };
+}
+
 export interface Registration {
   nome: string;
   email: string;

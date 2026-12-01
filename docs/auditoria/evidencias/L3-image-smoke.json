@@ -1,0 +1,82 @@
+{
+  "stage": "L3",
+  "productionChanged": false,
+  "image": "hospedja:audit-l3-20261201",
+  "imageId": "sha256:aae1a5973d99505cf077a92dcc28d546101f0f8f3c7f48f69065c06d96731ffe",
+  "schema": "hospedja_audit_l3_1796139321988",
+  "url": "http://127.0.0.1:3002",
+  "health": {
+    "status": "ok",
+    "service": "hospedja-api"
+  },
+  "frontend": "OK",
+  "anonymousStatus": 401,
+  "requestId": "3733b1b7-2349-4abc-9b77-d25c1bb0b8bd",
+  "readonlyAccount": true,
+  "reconciliation": {
+    "checkedAtUtc": "2026-12-01T15:36:43.039Z",
+    "mode": "DOMAIN_ONLY",
+    "cutoverUtc": "2026-12-01 15:35:25.812412",
+    "highWatermark": "16",
+    "source": 15,
+    "processed": 15,
+    "imported": 9,
+    "unmapped": 6,
+    "unprocessed": 0,
+    "missingSource": 0,
+    "missingTargets": 0,
+    "mismatches": 0,
+    "duplicates": 0,
+    "legacyTailAfterBoundary": false,
+    "volumes": [
+      {
+        "domain": "HOTEL",
+        "result": "SUCESSO",
+        "total": "7"
+      },
+      {
+        "domain": "HOTEL",
+        "result": "FALHA",
+        "total": "1"
+      },
+      {
+        "domain": "LEGADO_NAO_MAPEADO",
+        "result": "SUCESSO",
+        "total": "5"
+      },
+      {
+        "domain": "LEGADO_NAO_MAPEADO",
+        "result": "FALHA",
+        "total": "1"
+      },
+      {
+        "domain": "SEGURANCA",
+        "result": "NEGADO",
+        "total": "1"
+      }
+    ],
+    "requestIdSamples": [
+      {
+        "domain": "HOTEL",
+        "requestId": "ffd2b3d4-7d36-45aa-934a-d5cc66a0e337",
+        "matched": true
+      },
+      {
+        "domain": "HOTEL",
+        "requestId": "d1fb6ee1-0817-4922-ba67-fd1025c13f81",
+        "matched": true
+      },
+      {
+        "domain": "HOTEL",
+        "requestId": "ff168858-db6b-4597-ae0a-ef3209bb4264",
+        "matched": true
+      },
+      {
+        "domain": "HOTEL",
+        "requestId": "42c40883-f274-4851-b714-c956a536825a",
+        "matched": true
+      }
+    ],
+    "readyForReadonly": true
+  }
+}

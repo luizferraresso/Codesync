@@ -1,6 +1,6 @@
 # Plano técnico — gravação e visualização de logs por domínio
 
-**Estado: somente planejamento. Data: 30/11/2026.** Nenhuma tabela, migração, trigger, serviço de auditoria ou tela de logs foi implementada por este plano.
+**Plano histórico de 30/11/2026, executado em 01/12/2026.** O texto abaixo preserva a proposta original; o estado implementado, a escolha de gravação síncrona e as evidências estão no [relatório L0–L6](../auditoria/L6_RESULTADO.md).
 
 ## 1. Inventário real e objetivo
 

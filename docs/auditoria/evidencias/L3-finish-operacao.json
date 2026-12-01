@@ -1,0 +1,9 @@
+{
+  "stage": "L3",
+  "snapshot": "hospedja-pre-audit-l3-20261201154110",
+  "policy": "HospedjaDomainAuditL3Transition",
+  "sourceSha256": "a4cc0b156983aaf416c78de8712f09ff7ffed27e8c45f29bebd6b000e08b1c9d",
+  "commandId": "257ea217-c488-4447-96a6-b3057cd8e2d6",
+  "status": "Success",
+  "temporaryPolicyRemoved": true
+}

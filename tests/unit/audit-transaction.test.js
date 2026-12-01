@@ -39,3 +39,11 @@ test('contextos concorrentes não misturam autores nem identificadores',async()=
   })));
   expect(snapshots.map(s=>s.actor.id_usuario)).toEqual([1,2]);expect(snapshots[0].requestId).not.toBe(snapshots[1].requestId);
 });
+test('falha aninhada capturada pelo chamador ainda impede commit externo',async()=>{
+  const failure=new Error('auditoria aninhada falhou');
+  await expect(transaction.run(async()=>{
+    try {await transaction.run(async()=>{throw failure;});}catch{}
+    return 'nao pode confirmar';
+  })).rejects.toBe(failure);
+  expect(tx.commit).not.toHaveBeenCalled();expect(tx.rollback).toHaveBeenCalledTimes(1);
+});
