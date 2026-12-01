@@ -1,4 +1,5 @@
 
+import { Capacitor } from '@capacitor/core';
 import { createClient } from './client';
 
 import type {
@@ -14,13 +15,16 @@ import type {
   ReservationDraft,
 } from './types';
 
-// Somente o token da aba é guardado;
-// senhas e documentos nunca são persistidos no navegador.
+// Somente o token é guardado; senhas e documentos nunca são persistidos.
+// No app Android o token fica no armazenamento privado do app (sessão
+// mantida ao fechar/abrir); no navegador continua apenas na aba.
 const storageKey = 'hospedja.session';
+const store = (): Storage =>
+  Capacitor.isNativePlatform() ? localStorage : sessionStorage;
 
 function readToken() {
   try {
-    return sessionStorage.getItem(storageKey);
+    return store().getItem(storageKey);
   } catch {
     return null;
   }
@@ -33,9 +37,9 @@ export function setToken(next: string | null) {
 
   try {
     if (next) {
-      sessionStorage.setItem(storageKey, next);
+      store().setItem(storageKey, next);
     } else {
-      sessionStorage.removeItem(storageKey);
+      store().removeItem(storageKey);
     }
   } catch {
     // Sessão mantida apenas em memória.
