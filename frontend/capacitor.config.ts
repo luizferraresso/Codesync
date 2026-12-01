@@ -1,0 +1,17 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+// App Android do HospedJá. O WebView serve o build do Vite localmente
+// (https://localhost) e consome a API REST (que usa o MySQL/RDS) via HTTPS.
+const config: CapacitorConfig = {
+  appId: 'br.com.codesync.hospedja',
+  appName: 'HospedJá',
+  webDir: 'dist',
+  android: { allowMixedContent: false },
+  server: { androidScheme: 'https' },
+  plugins: {
+    SplashScreen: { launchShowDuration: 1200, backgroundColor: '#7C3AED' },
+    StatusBar: { style: 'DARK', backgroundColor: '#7C3AED' },
+  },
+};
+
+export default config;
