@@ -71,4 +71,8 @@ async function review(user,id,data) {
   // Nao gera punicao: analise humana nao equivale a aplicar automaticamente uma pena.
   return get(user,id);
 }
-module.exports = { list, get, create, review };
+const {wrap}=require('../audit/mutation');
+module.exports={list,get,
+  create:wrap(create,user=>({event:'OCORRENCIA_CRIADA',actor:user,identify:value=>value.id_ocorrencia})),
+  review:wrap(review,(user,id)=>({event:'OCORRENCIA_ANALISADA',actor:user,beforeId:id}))
+};

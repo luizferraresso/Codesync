@@ -1,0 +1,12 @@
+{
+  "database": "hospedja",
+  "mysqlVersion": "8.4.11",
+  "checkedAtUtc": "2026-12-01 03:19:56.713420",
+  "triggerInspection": {
+    "authoritative": true,
+    "visibleCount": 0,
+    "triggers": [],
+    "conclusion": "NO_TRIGGERS"
+  },
+  "readOnly": true
+}

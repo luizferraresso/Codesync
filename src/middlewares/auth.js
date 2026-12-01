@@ -15,6 +15,7 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
     fail(401,'SESSAO_REVOGADA','Senha alterada; autentique novamente');
   const {token_version, ...profile} = user;
   req.user = profile; // papel vem sempre do banco, nao do token
+  require('../audit/context').setActor(profile);
   next();
 });
 const allowRoles = (...roles) => (req, _res, next) => {

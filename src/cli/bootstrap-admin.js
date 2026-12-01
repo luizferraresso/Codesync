@@ -4,7 +4,6 @@
 const readline = require('readline');
 const pool = require('../config/database');
 const users = require('../repositories/user.repository');
-const { hashPassword } = require('../utils/security');
 const { password } = require('../validators/schemas');
 
 function ask(question, hidden = false) {
@@ -40,9 +39,11 @@ function ask(question, hidden = false) {
   if (await users.byCpf(cpf)) throw new Error('CPF ja cadastrado');
   const senha = await ask('Senha forte inicial (oculta): ',true);
   if (!password.safeParse(senha).success) throw new Error('Senha deve conter pelo menos 10 caracteres e no maximo 72 bytes UTF-8');
-  const id = await users.create({nome,email,cpf,senha_hash:await hashPassword(senha),tipo_usuario:'ADMIN'});
+  const profile=await require('../audit/context').run({origin:'OPERADOR'},()=>
+    require('../services/auth.service').register({nome,email,cpf,senha},'ADMIN'));
+  const id=profile.id_usuario;
   process.stdout.write(`Conta administrativa criada com id ${id}. Altere a senha apos o primeiro login.\n`);
 })().catch(e=>{
-  process.stderr.write(`Bootstrap abortado: ${e.message}\n`);
+  process.stderr.write('Bootstrap abortado. Verifique os dados e a disponibilidade da auditoria.\n');
   process.exitCode=1;
 }).finally(async()=>{await pool.end();});

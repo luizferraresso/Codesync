@@ -1,0 +1,464 @@
+{
+  "domains": {
+    "REDE": {
+      "valueFields": [
+        "status"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "descricao"
+      ]
+    },
+    "HOTEL": {
+      "valueFields": [
+        "status",
+        "categoria",
+        "classificacao"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "descricao",
+        "comodidades",
+        "email",
+        "telefone",
+        "checkin_inicio",
+        "checkout_fim"
+      ]
+    },
+    "GESTOR": {
+      "valueFields": [
+        "ativo",
+        "id_hotel",
+        "id_usuario"
+      ],
+      "changedOnlyFields": []
+    },
+    "QUARTO": {
+      "valueFields": [
+        "status",
+        "capacidade",
+        "quantidade_camas",
+        "tamanho_m2",
+        "valor_diaria",
+        "quantidade_disponivel",
+        "id_hotel"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "tipo",
+        "descricao"
+      ]
+    },
+    "RESERVA": {
+      "valueFields": [
+        "id_status_reserva",
+        "checkin",
+        "checkout",
+        "quantidade_hospedes",
+        "valor_total",
+        "taxas"
+      ],
+      "changedOnlyFields": [
+        "observacoes"
+      ]
+    },
+    "PAGAMENTO": {
+      "valueFields": [
+        "id_reserva",
+        "id_status_pagamento",
+        "valor",
+        "metodo",
+        "provedor"
+      ],
+      "changedOnlyFields": []
+    },
+    "MENSAGEM": {
+      "valueFields": [
+        "id_atendimento",
+        "id_status_mensagem"
+      ],
+      "changedOnlyFields": []
+    },
+    "PENALIDADE": {
+      "valueFields": [
+        "id_ocorrencia",
+        "tipo",
+        "status"
+      ],
+      "changedOnlyFields": []
+    },
+    "GUIA": {
+      "valueFields": [
+        "status",
+        "status_aprovacao",
+        "tipo_guia",
+        "id_hotel",
+        "valor_diaria"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "email",
+        "telefone",
+        "descricao",
+        "especialidade",
+        "area_atuacao",
+        "servicos_oferecidos",
+        "motivo_reprovacao"
+      ]
+    },
+    "USUARIO": {
+      "valueFields": [
+        "tipo_usuario",
+        "status"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "email",
+        "telefone",
+        "data_nascimento"
+      ]
+    },
+    "SEGURANCA": {
+      "valueFields": [],
+      "changedOnlyFields": []
+    },
+    "OCORRENCIA": {
+      "valueFields": [
+        "status",
+        "tipo_alvo",
+        "id_reserva",
+        "id_reserva_guia"
+      ],
+      "changedOnlyFields": [
+        "descricao",
+        "analise"
+      ]
+    },
+    "ATENDIMENTO": {
+      "valueFields": [
+        "status",
+        "id_usuario",
+        "id_operador"
+      ],
+      "changedOnlyFields": []
+    }
+  },
+  "events": [
+    {
+      "event": "USUARIO_CADASTRADO",
+      "domain": "USUARIO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "USUARIO_PERFIL_ALTERADO",
+      "domain": "USUARIO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "USUARIO_STATUS_ALTERADO",
+      "domain": "USUARIO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "AUTENTICACAO",
+      "domain": "SEGURANCA",
+      "operation": "AUTH"
+    },
+    {
+      "event": "ALTERACAO_SENHA",
+      "domain": "SEGURANCA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "REQUISICAO_RECUSADA",
+      "domain": "SEGURANCA",
+      "operation": "HTTP"
+    },
+    {
+      "event": "ACESSO_NEGADO",
+      "domain": "SEGURANCA",
+      "operation": "AUTH"
+    },
+    {
+      "event": "SESSAO_REVOGADA",
+      "domain": "SEGURANCA",
+      "operation": "AUTH"
+    },
+    {
+      "event": "HOTEL_CADASTRADO",
+      "domain": "HOTEL",
+      "operation": "INSERT"
+    },
+    {
+      "event": "HOTEL_ALTERADO",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_DESATIVADO",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "QUARTO_CADASTRADO",
+      "domain": "QUARTO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "QUARTO_ALTERADO",
+      "domain": "QUARTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "QUARTO_DESATIVADO",
+      "domain": "QUARTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_CADASTRADO",
+      "domain": "GUIA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "GUIA_ALTERADO",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_DESATIVADO",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_APROVACAO",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_REPROVACAO",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "VINCULO_GESTOR",
+      "domain": "GESTOR",
+      "operation": "INSERT"
+    },
+    {
+      "event": "DESVINCULO_GESTOR",
+      "domain": "GESTOR",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "RESERVA_RASCUNHO_CRIADO",
+      "domain": "RESERVA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "RESERVA_ALTERADA",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "RESERVA_CANCELADA",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PAGAMENTO_PRELIMINAR_CRIADO",
+      "domain": "PAGAMENTO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "OCORRENCIA_CRIADA",
+      "domain": "OCORRENCIA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "OCORRENCIA_ANALISADA",
+      "domain": "OCORRENCIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "REDE_CRIADO",
+      "domain": "REDE",
+      "operation": "INSERT"
+    },
+    {
+      "event": "REDE_ALTERADO",
+      "domain": "REDE",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "REDE_ENCERRADO",
+      "domain": "REDE",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "ATENDIMENTO_CRIADO",
+      "domain": "ATENDIMENTO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "ATENDIMENTO_ALTERADO",
+      "domain": "ATENDIMENTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "ATENDIMENTO_ENCERRADO",
+      "domain": "ATENDIMENTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "MENSAGEM_CRIADO",
+      "domain": "MENSAGEM",
+      "operation": "INSERT"
+    },
+    {
+      "event": "MENSAGEM_ALTERADO",
+      "domain": "MENSAGEM",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "MENSAGEM_ENCERRADO",
+      "domain": "MENSAGEM",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PENALIDADE_CRIADO",
+      "domain": "PENALIDADE",
+      "operation": "INSERT"
+    },
+    {
+      "event": "PENALIDADE_ALTERADO",
+      "domain": "PENALIDADE",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PENALIDADE_ENCERRADO",
+      "domain": "PENALIDADE",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "RESERVA_CONFIRMADA",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PAGAMENTO_STATUS_ATUALIZADO",
+      "domain": "PAGAMENTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PAGAMENTO_ESTORNO",
+      "domain": "PAGAMENTO",
+      "operation": "UPDATE"
+    }
+  ],
+  "routes": [
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/register"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/register/guide"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/login"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/auth/password"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/usuarios/me"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/usuarios"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/usuarios/:id/status"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/hoteis"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/hoteis/:id"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/hoteis/:id"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/quartos"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/quartos/:id"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/quartos/:id"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/guias"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/guias/:id"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/guias/:id"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/hoteis/:id/gestores"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/hoteis/:id/gestores/:usuarioId"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/admin/guias/:id/aprovar"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/admin/guias/:id/reprovar"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/reservas"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/reservas/:id"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/reservas/:id"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/pagamentos"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/ocorrencias"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/ocorrencias/:id/analise"
+    }
+  ]
+}

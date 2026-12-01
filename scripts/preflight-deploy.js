@@ -22,6 +22,16 @@ async function preflight(pool, env) {
     WHERE table_schema=DATABASE() AND table_name='tb_guia' AND column_name='motivo_reprovacao'`);
   if(!guideReasonColumns.length)
     throw new Error('MIGRACAO_PENDENTE: aplique 003_motivo_reprovacao_guia antes do deploy');
+  const auditTables=['tb_log',...Object.values(require('../src/audit/domains')).map(d=>d.table)];
+  const placeholders=auditTables.map(()=>'?').join(',');
+  const [[auditColumns]]=await pool.execute(`SELECT COUNT(*) AS total FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (${placeholders})
+    AND COLUMN_NAME IN ('event_id','metadados','diff','actor_id','legacy_id_log','ocorrido_em')`,auditTables);
+  if(Number(auditColumns?.total)!==auditTables.length*6)
+    throw new Error('MIGRACAO_PENDENTE: aplique 004_domain_audit antes do deploy');
+  const [[control]]=await pool.query('SELECT schema_version FROM tb_audit_control WHERE id=1');
+  if(Number(control?.schema_version)!==4)
+    throw new Error('MIGRACAO_PENDENTE: controle da auditoria 004 ausente ou divergente');
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
     if(!rows.length) throw new Error('STATUS_PENDENTE_AUSENTE: confira aws/02_status_basicos.sql');
@@ -31,7 +41,7 @@ module.exports = preflight;
 if (require.main === module) {
   const pool=require('../src/config/database');
   preflight(pool, require('../src/config/env'))
-    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, motivo dos logs, migracao 003 e status basicos.'))
+    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004 e status basicos.'))
     .catch(err=>{console.error('Preflight falhou:',err.code||err.message);process.exitCode=1;})
     .finally(()=>pool.end());
 }

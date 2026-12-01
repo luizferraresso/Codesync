@@ -1,0 +1,6 @@
+{
+  "Status": "Success",
+  "ResponseCode": 0,
+  "StandardOutputContent": "Fontes L1 legiveis pelo usuario node.\n{\"stage\":\"L1\",\"tables\":\"48\",\"legacyRowsPreserved\":288,\"legacyFingerprint\":\"118bdc6f19fc503f67e36c560578464c151bba933e4db284c1343dfa9f73452f\",\"triggerCount\":0,\"unsafeAuditForeignKeys\":0,\"schemaOnly\":true}\n{\"status\":\"ok\",\"service\":\"hospedja-api\"}",
+  "StandardErrorContent": ""
+}

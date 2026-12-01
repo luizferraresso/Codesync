@@ -84,9 +84,10 @@ async function reject(user, id, reason) {
   return decide(user, id, 'REPROVADO', reason);
 }
 
+const {wrap}=require('../audit/mutation');
 module.exports = {
   listPending,
   get,
-  approve,
-  reject
+  approve:wrap(approve,(user,id)=>({event:'GUIA_APROVACAO',actor:user,beforeId:id})),
+  reject:wrap(reject,(user,id)=>({event:'GUIA_REPROVACAO',actor:user,beforeId:id}))
 };

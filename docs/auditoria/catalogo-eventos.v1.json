@@ -1,0 +1,1274 @@
+{
+  "catalogVersion": 1,
+  "stage": "L0",
+  "applicationIntegrationEnabled": false,
+  "baseCommit": "d2c9212428be934cf35825d47102a1f772e707fe",
+  "retentionPolicies": {
+    "PRESERVE_NO_AUTOMATIC_PURGE": {
+      "automaticPurge": false,
+      "description": "Preservar eventos e legado até procedimento de retenção/expurgo autorizado pelo responsável; esta entrega não executa expurgo."
+    }
+  },
+  "fieldsPolicy": {
+    "common": [
+      "event_id",
+      "request_id",
+      "operation_id",
+      "evento",
+      "resultado",
+      "origem",
+      "actor_id",
+      "actor_profile",
+      "subject_id",
+      "entidade_id_original",
+      "ocorrido_em",
+      "registrado_em",
+      "legacy_source",
+      "legacy_id_log"
+    ],
+    "forbidden": [
+      "cpf",
+      "cnpj",
+      "documento_identidade",
+      "senha",
+      "atual",
+      "nova",
+      "senha_hash",
+      "hash",
+      "jwt",
+      "token",
+      "authorization",
+      "cookie",
+      "conteudo",
+      "mensagem",
+      "texto",
+      "transacao_externa_id"
+    ],
+    "metadata": [
+      "method",
+      "route_template",
+      "http_status",
+      "reason_code"
+    ],
+    "unknownFields": "REJECT_OR_OMIT_NO_SERIALIZATION",
+    "textValues": "Free text never enters before/after or reason; only an allowed field name and changed=true marker",
+    "requestIdentifiers": "UUIDs generated/validated by server; never copy an arbitrary incoming header into logs"
+  },
+  "domains": {
+    "REDE": {
+      "table": "tb_log_rede_hotel",
+      "pk": "id_log_rede",
+      "entityTable": "tb_rede_hoteis",
+      "entityPk": "id_rede",
+      "existsInCurrentSchema": true,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "status"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "descricao"
+      ]
+    },
+    "HOTEL": {
+      "table": "tb_log_hotel",
+      "pk": "id_log_hotel",
+      "entityTable": "tb_hotel",
+      "entityPk": "id_hotel",
+      "existsInCurrentSchema": true,
+      "managerRead": true,
+      "scopeRule": "CURRENT_ACTIVE_HOTEL_ASSIGNMENT_SERVER_SIDE",
+      "valueFields": [
+        "status",
+        "categoria",
+        "classificacao"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "descricao",
+        "comodidades",
+        "email",
+        "telefone",
+        "checkin_inicio",
+        "checkout_fim"
+      ]
+    },
+    "GESTOR": {
+      "table": "tb_log_admin_hotel",
+      "pk": "id_log_admin_hotel",
+      "entityTable": "tb_admin_hotel",
+      "entityPk": "id_admin_hotel",
+      "existsInCurrentSchema": true,
+      "managerRead": true,
+      "scopeRule": "CURRENT_ACTIVE_HOTEL_ASSIGNMENT_SERVER_SIDE",
+      "valueFields": [
+        "ativo",
+        "id_hotel",
+        "id_usuario"
+      ],
+      "changedOnlyFields": []
+    },
+    "QUARTO": {
+      "table": "tb_log_tipo_quarto",
+      "pk": "id_log_tipo_quarto",
+      "entityTable": "tb_tipo_quarto",
+      "entityPk": "id_tipo_quarto",
+      "existsInCurrentSchema": true,
+      "managerRead": true,
+      "scopeRule": "CURRENT_ACTIVE_HOTEL_ASSIGNMENT_SERVER_SIDE",
+      "valueFields": [
+        "status",
+        "capacidade",
+        "quantidade_camas",
+        "tamanho_m2",
+        "valor_diaria",
+        "quantidade_disponivel",
+        "id_hotel"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "tipo",
+        "descricao"
+      ]
+    },
+    "RESERVA": {
+      "table": "tb_log_reserva",
+      "pk": "id_log_reserva",
+      "entityTable": "tb_reserva",
+      "entityPk": "id_reserva",
+      "existsInCurrentSchema": true,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "id_status_reserva",
+        "checkin",
+        "checkout",
+        "quantidade_hospedes",
+        "valor_total",
+        "taxas"
+      ],
+      "changedOnlyFields": [
+        "observacoes"
+      ]
+    },
+    "PAGAMENTO": {
+      "table": "tb_log_pagamento",
+      "pk": "id_log_pagamento",
+      "entityTable": "tb_pagamento",
+      "entityPk": "id_pagamento",
+      "existsInCurrentSchema": true,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "id_reserva",
+        "id_status_pagamento",
+        "valor",
+        "metodo",
+        "provedor"
+      ],
+      "changedOnlyFields": []
+    },
+    "MENSAGEM": {
+      "table": "tb_log_mensagem",
+      "pk": "id_log_mensagem",
+      "entityTable": "tb_mensagem",
+      "entityPk": "id_mensagem",
+      "existsInCurrentSchema": true,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "id_atendimento",
+        "id_status_mensagem"
+      ],
+      "changedOnlyFields": []
+    },
+    "PENALIDADE": {
+      "table": "tb_log_penalidade",
+      "pk": "id_log_penalidade",
+      "entityTable": "tb_penalidade",
+      "entityPk": "id_penalidade",
+      "existsInCurrentSchema": true,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "id_ocorrencia",
+        "tipo",
+        "status"
+      ],
+      "changedOnlyFields": []
+    },
+    "GUIA": {
+      "table": "tb_log_guia",
+      "pk": "id_log_guia",
+      "entityTable": "tb_guia",
+      "entityPk": "id_guia",
+      "existsInCurrentSchema": false,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "status",
+        "status_aprovacao",
+        "tipo_guia",
+        "id_hotel",
+        "valor_diaria"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "email",
+        "telefone",
+        "descricao",
+        "especialidade",
+        "area_atuacao",
+        "servicos_oferecidos",
+        "motivo_reprovacao"
+      ]
+    },
+    "USUARIO": {
+      "table": "tb_log_usuario",
+      "pk": "id_log_usuario",
+      "entityTable": "tb_usuario",
+      "entityPk": "id_usuario",
+      "existsInCurrentSchema": false,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "tipo_usuario",
+        "status"
+      ],
+      "changedOnlyFields": [
+        "nome",
+        "email",
+        "telefone",
+        "data_nascimento"
+      ]
+    },
+    "SEGURANCA": {
+      "table": "tb_log_seguranca",
+      "pk": "id_log_seguranca",
+      "entityTable": "tb_usuario",
+      "entityPk": "id_usuario",
+      "existsInCurrentSchema": false,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [],
+      "changedOnlyFields": []
+    },
+    "OCORRENCIA": {
+      "table": "tb_log_ocorrencia",
+      "pk": "id_log_ocorrencia",
+      "entityTable": "tb_ocorrencia",
+      "entityPk": "id_ocorrencia",
+      "existsInCurrentSchema": false,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "status",
+        "tipo_alvo",
+        "id_reserva",
+        "id_reserva_guia"
+      ],
+      "changedOnlyFields": [
+        "descricao",
+        "analise"
+      ]
+    },
+    "ATENDIMENTO": {
+      "table": "tb_log_atendimento",
+      "pk": "id_log_atendimento",
+      "entityTable": "tb_atendimento",
+      "entityPk": "id_atendimento",
+      "existsInCurrentSchema": false,
+      "managerRead": false,
+      "scopeRule": "ADMIN_ONLY",
+      "valueFields": [
+        "status",
+        "id_usuario",
+        "id_operador"
+      ],
+      "changedOnlyFields": []
+    }
+  },
+  "events": [
+    {
+      "event": "USUARIO_CADASTRADO",
+      "domain": "USUARIO",
+      "producer": "src/services/auth.service.js#register",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "CADASTRO",
+        "USUARIOS_POST"
+      ],
+      "table": "tb_log_usuario",
+      "fieldsPolicy": "USUARIO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "USUARIO_PERFIL_ALTERADO",
+      "domain": "USUARIO",
+      "producer": "src/services/user.service.js#updateOwn",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "USUARIOS_PATCH"
+      ],
+      "table": "tb_log_usuario",
+      "fieldsPolicy": "USUARIO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "USUARIO_STATUS_ALTERADO",
+      "domain": "USUARIO",
+      "producer": "src/services/user.service.js#adminSetStatus",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "USUARIOS_PATCH"
+      ],
+      "table": "tb_log_usuario",
+      "fieldsPolicy": "USUARIO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "AUTENTICACAO",
+      "domain": "SEGURANCA",
+      "producer": "src/services/auth.service.js#authenticate",
+      "operation": "AUTH",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "AUTENTICACAO"
+      ],
+      "table": "tb_log_seguranca",
+      "fieldsPolicy": "SEGURANCA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "INDEPENDENT_DURABLE_SECURITY_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "ALTERACAO_SENHA",
+      "domain": "SEGURANCA",
+      "producer": "src/services/auth.service.js#changePassword",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "ALTERACAO_SENHA"
+      ],
+      "table": "tb_log_seguranca",
+      "fieldsPolicy": "SEGURANCA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "INDEPENDENT_DURABLE_SECURITY_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "REQUISICAO_RECUSADA",
+      "domain": "SEGURANCA",
+      "producer": "src/middlewares/audit.js",
+      "operation": "HTTP",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "*_POST",
+        "*_PUT",
+        "*_PATCH",
+        "*_DELETE"
+      ],
+      "table": "tb_log_seguranca",
+      "fieldsPolicy": "SEGURANCA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "INDEPENDENT_DURABLE_SECURITY_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "ACESSO_NEGADO",
+      "domain": "SEGURANCA",
+      "producer": "src/middlewares/auth.js",
+      "operation": "AUTH",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_seguranca",
+      "fieldsPolicy": "SEGURANCA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "INDEPENDENT_DURABLE_SECURITY_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "SESSAO_REVOGADA",
+      "domain": "SEGURANCA",
+      "producer": "src/middlewares/auth.js",
+      "operation": "AUTH",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_seguranca",
+      "fieldsPolicy": "SEGURANCA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "INDEPENDENT_DURABLE_SECURITY_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "HOTEL_CADASTRADO",
+      "domain": "HOTEL",
+      "producer": "src/services/catalog.service.js#create",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "HOTEIS_POST"
+      ],
+      "table": "tb_log_hotel",
+      "fieldsPolicy": "HOTEL",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "HOTEL_ALTERADO",
+      "domain": "HOTEL",
+      "producer": "src/services/catalog.service.js#patch",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "HOTEIS_PATCH"
+      ],
+      "table": "tb_log_hotel",
+      "fieldsPolicy": "HOTEL",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "HOTEL_DESATIVADO",
+      "domain": "HOTEL",
+      "producer": "src/services/catalog.service.js#deactivate",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "HOTEIS_DELETE"
+      ],
+      "table": "tb_log_hotel",
+      "fieldsPolicy": "HOTEL",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "QUARTO_CADASTRADO",
+      "domain": "QUARTO",
+      "producer": "src/services/catalog.service.js#create",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "QUARTOS_POST"
+      ],
+      "table": "tb_log_tipo_quarto",
+      "fieldsPolicy": "QUARTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "QUARTO_ALTERADO",
+      "domain": "QUARTO",
+      "producer": "src/services/catalog.service.js#patch",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "QUARTOS_PATCH"
+      ],
+      "table": "tb_log_tipo_quarto",
+      "fieldsPolicy": "QUARTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "QUARTO_DESATIVADO",
+      "domain": "QUARTO",
+      "producer": "src/services/catalog.service.js#deactivate",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "QUARTOS_DELETE"
+      ],
+      "table": "tb_log_tipo_quarto",
+      "fieldsPolicy": "QUARTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "GUIA_CADASTRADO",
+      "domain": "GUIA",
+      "producer": "src/services/catalog.service.js#create",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "GUIAS_POST"
+      ],
+      "table": "tb_log_guia",
+      "fieldsPolicy": "GUIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "GUIA_ALTERADO",
+      "domain": "GUIA",
+      "producer": "src/services/catalog.service.js#patch",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "GUIAS_PATCH"
+      ],
+      "table": "tb_log_guia",
+      "fieldsPolicy": "GUIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "GUIA_DESATIVADO",
+      "domain": "GUIA",
+      "producer": "src/services/catalog.service.js#deactivate",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "GUIAS_DELETE"
+      ],
+      "table": "tb_log_guia",
+      "fieldsPolicy": "GUIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "GUIA_APROVACAO",
+      "domain": "GUIA",
+      "producer": "src/services/guide-approval.service.js#approve",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "GUIA_APROVACAO"
+      ],
+      "table": "tb_log_guia",
+      "fieldsPolicy": "GUIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "GUIA_REPROVACAO",
+      "domain": "GUIA",
+      "producer": "src/services/guide-approval.service.js#reject",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "GUIA_REPROVACAO"
+      ],
+      "table": "tb_log_guia",
+      "fieldsPolicy": "GUIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "VINCULO_GESTOR",
+      "domain": "GESTOR",
+      "producer": "src/services/manager.service.js#attach",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "VINCULO_GESTOR"
+      ],
+      "table": "tb_log_admin_hotel",
+      "fieldsPolicy": "GESTOR",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "DESVINCULO_GESTOR",
+      "domain": "GESTOR",
+      "producer": "src/services/manager.service.js#detach",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "DESVINCULO_GESTOR"
+      ],
+      "table": "tb_log_admin_hotel",
+      "fieldsPolicy": "GESTOR",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_OR_OWN_HOTEL_MANAGER",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "RESERVA_RASCUNHO_CRIADO",
+      "domain": "RESERVA",
+      "producer": "src/services/reservation.service.js#create",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "RESERVAS_POST"
+      ],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "RESERVA_ALTERADA",
+      "domain": "RESERVA",
+      "producer": "src/services/reservation.service.js#patch",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "RESERVAS_PATCH"
+      ],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "RESERVA_CANCELADA",
+      "domain": "RESERVA",
+      "producer": "src/services/reservation.service.js#cancelPendingDraft",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "RESERVAS_DELETE"
+      ],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PAGAMENTO_PRELIMINAR_CRIADO",
+      "domain": "PAGAMENTO",
+      "producer": "src/services/payment.service.js#createInternal",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "PAGAMENTOS_POST"
+      ],
+      "table": "tb_log_pagamento",
+      "fieldsPolicy": "PAGAMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "OCORRENCIA_CRIADA",
+      "domain": "OCORRENCIA",
+      "producer": "src/services/occurrence.service.js#create",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "OCORRENCIAS_POST"
+      ],
+      "table": "tb_log_ocorrencia",
+      "fieldsPolicy": "OCORRENCIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "OCORRENCIA_ANALISADA",
+      "domain": "OCORRENCIA",
+      "producer": "src/services/occurrence.service.js#review",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [
+        "OCORRENCIAS_PATCH"
+      ],
+      "table": "tb_log_ocorrencia",
+      "fieldsPolicy": "OCORRENCIA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "REDE_CRIADO",
+      "domain": "REDE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "INSERT",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_rede_hotel",
+      "fieldsPolicy": "REDE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "REDE_ALTERADO",
+      "domain": "REDE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_rede_hotel",
+      "fieldsPolicy": "REDE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "REDE_ENCERRADO",
+      "domain": "REDE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_rede_hotel",
+      "fieldsPolicy": "REDE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "ATENDIMENTO_CRIADO",
+      "domain": "ATENDIMENTO",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "INSERT",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_atendimento",
+      "fieldsPolicy": "ATENDIMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "ATENDIMENTO_ALTERADO",
+      "domain": "ATENDIMENTO",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_atendimento",
+      "fieldsPolicy": "ATENDIMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "ATENDIMENTO_ENCERRADO",
+      "domain": "ATENDIMENTO",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_atendimento",
+      "fieldsPolicy": "ATENDIMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "MENSAGEM_CRIADO",
+      "domain": "MENSAGEM",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "INSERT",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_mensagem",
+      "fieldsPolicy": "MENSAGEM",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "MENSAGEM_ALTERADO",
+      "domain": "MENSAGEM",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_mensagem",
+      "fieldsPolicy": "MENSAGEM",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "MENSAGEM_ENCERRADO",
+      "domain": "MENSAGEM",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_mensagem",
+      "fieldsPolicy": "MENSAGEM",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PENALIDADE_CRIADO",
+      "domain": "PENALIDADE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "INSERT",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_penalidade",
+      "fieldsPolicy": "PENALIDADE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PENALIDADE_ALTERADO",
+      "domain": "PENALIDADE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_penalidade",
+      "fieldsPolicy": "PENALIDADE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PENALIDADE_ENCERRADO",
+      "domain": "PENALIDADE",
+      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_penalidade",
+      "fieldsPolicy": "PENALIDADE",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "RESERVA_CONFIRMADA",
+      "domain": "RESERVA",
+      "producer": "FUTURE_BOOKING_SERVICE",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PAGAMENTO_STATUS_ATUALIZADO",
+      "domain": "PAGAMENTO",
+      "producer": "FUTURE_PAYMENT_RECONCILIATION",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_pagamento",
+      "fieldsPolicy": "PAGAMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PAGAMENTO_ESTORNO",
+      "domain": "PAGAMENTO",
+      "producer": "FUTURE_PAYMENT_SERVICE",
+      "operation": "UPDATE",
+      "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_pagamento",
+      "fieldsPolicy": "PAGAMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    }
+  ],
+  "routes": [
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/register",
+      "producer": "auth.service.register",
+      "successEvents": [
+        "USUARIO_CADASTRADO"
+      ],
+      "legacyAction": "CADASTRO",
+      "entityIdRule": "ID retornado por INSERT; autor pode ser o próprio usuário recém-criado",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/register/guide",
+      "producer": "auth.service.registerGuide",
+      "successEvents": [
+        "USUARIO_CADASTRADO",
+        "GUIA_CADASTRADO"
+      ],
+      "legacyAction": "CADASTRO",
+      "entityIdRule": "Dois eventos, UUIDs distintos, mesmo operation_id; usar os IDs de usuário e guia da transação",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/login",
+      "producer": "auth.service.authenticate",
+      "successEvents": [
+        "AUTENTICACAO"
+      ],
+      "legacyAction": "AUTENTICACAO",
+      "entityIdRule": "Sujeito interno identificado pelo servidor; nulo se não encontrado",
+      "failureEvent": "AUTENTICACAO"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/auth/password",
+      "producer": "auth.service.changePassword",
+      "successEvents": [
+        "ALTERACAO_SENHA"
+      ],
+      "legacyAction": "ALTERACAO_SENHA",
+      "entityIdRule": "Sujeito = usuário autenticado, sem dados da credencial",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/usuarios/me",
+      "producer": "user.service.updateOwn",
+      "successEvents": [
+        "USUARIO_PERFIL_ALTERADO"
+      ],
+      "legacyAction": "USUARIOS_PATCH",
+      "entityIdRule": "Usuário autenticado; nunca interpretar me como ID",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/usuarios",
+      "producer": "auth.service.registerStaff",
+      "successEvents": [
+        "USUARIO_CADASTRADO"
+      ],
+      "legacyAction": "USUARIOS_POST",
+      "entityIdRule": "ID do novo usuário; autor ADMIN distinto do sujeito",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/usuarios/:id/status",
+      "producer": "user.service.adminSetStatus",
+      "successEvents": [
+        "USUARIO_STATUS_ALTERADO"
+      ],
+      "legacyAction": "USUARIOS_PATCH",
+      "entityIdRule": "ID validado e linha bloqueada; autor ADMIN",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/hoteis",
+      "producer": "catalog.service.create",
+      "successEvents": [
+        "HOTEL_CADASTRADO"
+      ],
+      "legacyAction": "HOTEIS_POST",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/hoteis/:id",
+      "producer": "catalog.service.patch",
+      "successEvents": [
+        "HOTEL_ALTERADO"
+      ],
+      "legacyAction": "HOTEIS_PATCH",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/hoteis/:id",
+      "producer": "catalog.service.deactivate",
+      "successEvents": [
+        "HOTEL_DESATIVADO"
+      ],
+      "legacyAction": "HOTEIS_DELETE",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/quartos",
+      "producer": "catalog.service.create",
+      "successEvents": [
+        "QUARTO_CADASTRADO"
+      ],
+      "legacyAction": "QUARTOS_POST",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/quartos/:id",
+      "producer": "catalog.service.patch",
+      "successEvents": [
+        "QUARTO_ALTERADO"
+      ],
+      "legacyAction": "QUARTOS_PATCH",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/quartos/:id",
+      "producer": "catalog.service.deactivate",
+      "successEvents": [
+        "QUARTO_DESATIVADO"
+      ],
+      "legacyAction": "QUARTOS_DELETE",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/guias",
+      "producer": "catalog.service.create",
+      "successEvents": [
+        "GUIA_CADASTRADO"
+      ],
+      "legacyAction": "GUIAS_POST",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/guias/:id",
+      "producer": "catalog.service.patch",
+      "successEvents": [
+        "GUIA_ALTERADO"
+      ],
+      "legacyAction": "GUIAS_PATCH",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/guias/:id",
+      "producer": "catalog.service.deactivate",
+      "successEvents": [
+        "GUIA_DESATIVADO"
+      ],
+      "legacyAction": "GUIAS_DELETE",
+      "entityIdRule": "ID do registro criado/consultado; DELETE significa desativação lógica",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/hoteis/:id/gestores",
+      "producer": "manager.service.attach",
+      "successEvents": [
+        "VINCULO_GESTOR"
+      ],
+      "legacyAction": "VINCULO_GESTOR",
+      "entityIdRule": "ID do vínculo id_admin_hotel retornado/consultado após upsert, não ID do hotel",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/hoteis/:id/gestores/:usuarioId",
+      "producer": "manager.service.detach",
+      "successEvents": [
+        "DESVINCULO_GESTOR"
+      ],
+      "legacyAction": "DESVINCULO_GESTOR",
+      "entityIdRule": "Capturar id_admin_hotel antes da alteração",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/admin/guias/:id/aprovar",
+      "producer": "guide-approval.service.approve",
+      "successEvents": [
+        "GUIA_APROVACAO"
+      ],
+      "legacyAction": "GUIA_APROVACAO",
+      "entityIdRule": "ID do guia validado e bloqueado",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/admin/guias/:id/reprovar",
+      "producer": "guide-approval.service.reject",
+      "successEvents": [
+        "GUIA_REPROVACAO"
+      ],
+      "legacyAction": "GUIA_REPROVACAO",
+      "entityIdRule": "ID do guia; motivo de auditoria controlado pelo servidor, não o texto livre enviado",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/reservas",
+      "producer": "reservation.service.create",
+      "successEvents": [
+        "RESERVA_RASCUNHO_CRIADO"
+      ],
+      "legacyAction": "RESERVAS_POST",
+      "entityIdRule": "ID da reserva, separado do histórico de status",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/reservas/:id",
+      "producer": "reservation.service.patch",
+      "successEvents": [
+        "RESERVA_ALTERADA"
+      ],
+      "legacyAction": "RESERVAS_PATCH",
+      "entityIdRule": "ID da reserva, separado do histórico de status",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "DELETE",
+      "url": "/api/v1/reservas/:id",
+      "producer": "reservation.service.cancelPendingDraft",
+      "successEvents": [
+        "RESERVA_CANCELADA"
+      ],
+      "legacyAction": "RESERVAS_DELETE",
+      "entityIdRule": "ID da reserva, separado do histórico de status",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/pagamentos",
+      "producer": "payment.service.createInternal",
+      "successEvents": [
+        "PAGAMENTO_PRELIMINAR_CRIADO"
+      ],
+      "legacyAction": "PAGAMENTOS_POST",
+      "entityIdRule": "ID do pagamento preliminar; não representa captura externa",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/ocorrencias",
+      "producer": "occurrence.service.create",
+      "successEvents": [
+        "OCORRENCIA_CRIADA"
+      ],
+      "legacyAction": "OCORRENCIAS_POST",
+      "entityIdRule": "ID da ocorrência, sem conteúdo do relato",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/v1/ocorrencias/:id/analise",
+      "producer": "occurrence.service.review",
+      "successEvents": [
+        "OCORRENCIA_ANALISADA"
+      ],
+      "legacyAction": "OCORRENCIAS_PATCH",
+      "entityIdRule": "ID da ocorrência, sem texto da análise",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    }
+  ],
+  "additionalProducers": [
+    {
+      "producer": "src/services/auth.service.js#registerGuide",
+      "events": [
+        "USUARIO_CADASTRADO",
+        "GUIA_CADASTRADO"
+      ],
+      "currentlyAudited": "Only one legacy CADASTRO after HTTP response"
+    },
+    {
+      "producer": "src/cli/bootstrap-admin.js",
+      "events": [
+        "USUARIO_CADASTRADO"
+      ],
+      "currentlyAudited": false,
+      "requiredIntegration": "L2, actor system/operator, no credential values"
+    },
+    {
+      "producer": "Direct SQL/imports",
+      "events": [],
+      "currentlyAudited": false,
+      "requiredIntegration": "No claim of automatic auditing; inventory privileged triggers before choosing any DB mechanism"
+    }
+  ],
+  "fallback": {
+    "unknownHttpAttempt": {
+      "domain": "SEGURANCA",
+      "event": "REQUISICAO_RECUSADA",
+      "result": "FALHA",
+      "entityId": null
+    },
+    "unknownLegacy": {
+      "table": "tb_log",
+      "mode": "PRESERVE_READ_ONLY_AFTER_CUTOVER",
+      "inventBeforeAfter": false
+    }
+  },
+  "operationalOnly": [
+    "server_started",
+    "startup_failed",
+    "request_failed",
+    "audit_database_failed"
+  ],
+  "legacySafety": {
+    "neverDrop": true,
+    "neverReconstructFromCurrentEntity": true,
+    "freeTextReasons": "Controlled reason dictionary only; otherwise keep original only in restricted legacy archive",
+    "unknownResourceActions": "Do not turn arbitrary legacy action/entity strings into SQL identifiers"
+  }
+}

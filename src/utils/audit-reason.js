@@ -56,3 +56,8 @@ function auditReason(action, status, { code, invalidDocument } = {}) {
 }
 
 module.exports = auditReason;
+module.exports.codes = Object.freeze({ ...reasons,
+  OPERACAO_CONCLUIDA:'Operacao concluida',REQUISICAO_RECUSADA:'Requisicao recusada',
+  ERRO_INTERNO:'Erro interno do servidor',AUDITORIA_INDISPONIVEL:'Auditoria indisponivel',
+  MUITAS_TENTATIVAS:'Limite de requisicoes excedido'
+});

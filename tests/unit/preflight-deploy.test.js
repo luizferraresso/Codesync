@@ -1,15 +1,17 @@
 'use strict';
 const preflight = require('../../scripts/preflight-deploy');
 
-function database({ missingGuideReason = false } = {}) {
+function database({ missingGuideReason = false, missingDomainAudit = false } = {}) {
   const query = jest.fn(async sql => {
     if (sql.includes('IS_NULLABLE')) return [[{ IS_NULLABLE: 'NO' }]];
     if (sql.includes('table_constraints')) return [[{}, {}]];
+    if (sql.includes('tb_audit_control')) return [[{schema_version:4}]];
     return [[{}]];
   });
-  const execute = jest.fn(async sql => [
-    missingGuideReason && sql.includes("column_name='motivo_reprovacao'") ? [] : [{}]
-  ]);
+  const execute = jest.fn(async sql => {
+    if(sql.includes('COUNT(*) AS total'))return [[{total:missingDomainAudit?0:84}]];
+    return [missingGuideReason && sql.includes("column_name='motivo_reprovacao'") ? [] : [{}]];
+  });
   return { query, execute };
 }
 
@@ -29,4 +31,8 @@ test('preflight exige validação TLS para produção antes de acessar o banco',
   const db = database();
   await expect(preflight(db, { NODE_ENV: 'production', DB_SSL_CA_PATH: '' })).rejects.toThrow('DB_SSL_CA_PATH');
   expect(db.query).not.toHaveBeenCalled();
+});
+
+test('preflight bloqueia release de auditoria sem migração 004', async () => {
+  await expect(preflight(database({missingDomainAudit:true}),{NODE_ENV:'test'})).rejects.toThrow('004_domain_audit');
 });

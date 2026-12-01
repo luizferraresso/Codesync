@@ -14,6 +14,7 @@ const authLimiter = rateLimit({
   limit: 15,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  handler: (_req,_res,next) => next(new (require('../utils/errors').ApiError)(429,'MUITAS_TENTATIVAS','Tente novamente mais tarde')),
   message: {
     error: {
       code: 'MUITAS_TENTATIVAS',

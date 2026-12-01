@@ -19,6 +19,7 @@ COPY database ./database
 COPY compose*.yaml ./
 COPY .github/workflows ./.github/workflows
 COPY jest*.cjs ./
+COPY docs/auditoria/catalogo-eventos.v1.json docs/auditoria/schema-L0.sql ./docs/auditoria/
 CMD ["npm", "run", "test:coverage"]
 
 FROM base AS production

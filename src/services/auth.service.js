@@ -183,10 +183,19 @@ async function changePassword(userId, data) {
   }
 }
 
+const {wrap,snapshot,changes}=require('../audit/mutation');
+const registerAudited=wrap(register,{event:'USUARIO_CADASTRADO',identify:value=>value.id_usuario});
 module.exports = {
-  register,
-  registerGuide,
-  registerStaff: data => register(data, data.tipo_usuario),
-  authenticate,
-  changePassword
+  register:registerAudited,
+  registerGuide:wrap(registerGuide,{event:'USUARIO_CADASTRADO',identify:value=>value.id_usuario,
+    additional:async(value,tx)=>{
+      const [rows]=await tx.execute('SELECT id_guia FROM tb_guia WHERE id_usuario=?',[value.id_usuario]);
+      const guideId=rows[0].id_guia;
+      const after=await snapshot('GUIA_CADASTRADO',guideId,tx);
+      await require('./domain-audit.service').record({event:'GUIA_CADASTRADO',entityId:guideId,subjectId:value.id_usuario,
+        safeChanges:changes('GUIA',null,after)},tx);
+    }}),
+  registerStaff:data=>registerAudited(data,data.tipo_usuario),
+  authenticate:wrap(authenticate,{event:'AUTENTICACAO',identify:value=>value.user.id_usuario,actorFrom:value=>value.user}),
+  changePassword:wrap(changePassword,userId=>({event:'ALTERACAO_SENHA',beforeId:userId,subjectId:userId}))
 };

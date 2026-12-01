@@ -30,4 +30,11 @@ async function detach(hotelId,userId) {
   if (!result.affectedRows) fail(404,'VINCULO_NAO_ENCONTRADO','Vinculo ativo nao encontrado');
   return {id_hotel:hotelId,id_usuario:userId,ativo:false};
 }
-module.exports = {attach,detach};
+const {wrap}=require('../audit/mutation');
+const identify=(hotelId,userId)=>async(_value,tx)=>{
+  const [rows]=await tx.execute('SELECT id_admin_hotel FROM tb_admin_hotel WHERE id_hotel=? AND id_usuario=? FOR UPDATE',[hotelId,userId]);
+  return rows[0]?.id_admin_hotel ?? null;
+};
+const descriptor=(event)=>(hotelId,userId)=>({event,subjectId:userId,
+  resolveBefore:tx=>identify(hotelId,userId)(null,tx),identify:identify(hotelId,userId)});
+module.exports={attach:wrap(attach,descriptor('VINCULO_GESTOR')),detach:wrap(detach,descriptor('DESVINCULO_GESTOR'))};

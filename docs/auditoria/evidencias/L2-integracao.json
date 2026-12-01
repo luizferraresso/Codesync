@@ -1,0 +1,53 @@
+{
+  "stage": "L2",
+  "schema": "hospedja_audit_l2_1796100390950",
+  "productionChanged": false,
+  "passed": 11,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Sucesso de hotel confirma negócio e evento na mesma conexão/transação",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha crítica de auditoria reverte hotel; falha persiste em outra transação",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha após UPDATE reverte alteração e não persiste evento de sucesso",
+      "status": "PASS"
+    },
+    {
+      "name": "Cadastro de guia confirma usuário + guia + dois eventos correlacionados",
+      "status": "PASS"
+    },
+    {
+      "name": "Senha atualizada e auditoria crítica falha: hash e versão retornam ao original",
+      "status": "PASS"
+    },
+    {
+      "name": "Recusa de login é durável sem copiar email, CPF, senha ou token",
+      "status": "PASS"
+    },
+    {
+      "name": "Reprovação mantém motivo apenas no negócio; auditoria guarda marcador",
+      "status": "PASS"
+    },
+    {
+      "name": "Gestor, quarto, reserva, pagamento, ocorrência e usuário emitem no domínio correto",
+      "status": "PASS"
+    },
+    {
+      "name": "Replay concorrente do mesmo UUID grava uma linha; colisão semântica é recusada",
+      "status": "PASS"
+    },
+    {
+      "name": "Acesso HTTP negado em GET grava antes da resposta e sucesso não é duplicado pelo middleware",
+      "status": "PASS"
+    },
+    {
+      "name": "Sem escrita nova no legado antes da ponte temporária L3",
+      "status": "PASS"
+    }
+  ]
+}

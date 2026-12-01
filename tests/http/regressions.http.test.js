@@ -1,9 +1,11 @@
+// Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
+jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 const request=require('supertest');
 jest.mock('../../src/repositories/user.repository');
-jest.mock('../../src/services/audit.service',()=>({record:jest.fn(async()=>{})}));
+jest.mock('../../src/services/domain-audit.service',()=>({independent:jest.fn(async()=>{})}));
 jest.mock('../../src/config/database',()=>({query:jest.fn(),execute:jest.fn()}));
 const users=require('../../src/repositories/user.repository');
-const audit=require('../../src/services/audit.service');
+const audit=require('../../src/services/domain-audit.service');
 const pool=require('../../src/config/database');
 const {signToken}=require('../../src/utils/security');
 const app=require('../../src/app');
@@ -30,7 +32,7 @@ test('troca de senha registra acao especifica',async()=>{
     .send({atual:'Anterior#2026',nova:'NovaSenha#2026'});
   expect(r.status).toBe(204);
   await new Promise(resolve=>setImmediate(resolve));
-  expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({action:'ALTERACAO_SENHA',operation:'PATCH'}));
+  expect(audit.independent).not.toHaveBeenCalled(); // Sucesso auditado pelo serviço, nunca pelo middleware.
 });
 test('catalogo limita no SQL depois de filtrar e pagina',async()=>{
   pool.execute.mockResolvedValue([[{id_hotel:'1',status:'ATIVO'}]]);

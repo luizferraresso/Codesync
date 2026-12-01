@@ -18,6 +18,7 @@ function walk(dir) {
   // Evidências de execuções são mutáveis; os relatórios e fontes continuam no manifesto.
   const relative=path.relative(root,dir).split(path.sep).join('/');
   if(/^docs\/(?:revisao|correcoes)-[^/]+\/evidencias(?:\/|$)/.test(relative)) return [];
+  if(/^docs\/auditoria\/evidencias(?:\/|$)/.test(relative)) return [];
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     if(excluded.has(entry.name) || entry.isSymbolicLink()) return [];
     const full=path.join(dir,entry.name);

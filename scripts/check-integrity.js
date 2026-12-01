@@ -17,7 +17,7 @@ function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){
     for(const m of contents.matchAll(/require\(['"](\.[^'"]+)['"]\)/g)){
       refs++;
       const target=path.resolve(path.dirname(f),m[1]);
-      if(!fs.existsSync(target+'.js') && !fs.existsSync(path.join(target,'index.js')))
+      if(!fs.existsSync(target+'.js') && !(target.endsWith('.json') && fs.existsSync(target)) && !fs.existsSync(path.join(target,'index.js')))
         errors.push(`Import inexistente: ${path.relative(root,f)} -> ${m[1]}`);
     }
   }

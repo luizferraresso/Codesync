@@ -1,7 +1,7 @@
 const request=require('supertest');
 const {signToken}=require('../../src/utils/security');
 jest.mock('../../src/repositories/user.repository',()=>({byId:jest.fn()}));
-jest.mock('../../src/services/audit.service',()=>({record:jest.fn(async()=>{})}));
+jest.mock('../../src/services/domain-audit.service',()=>({independent:jest.fn(async()=>{})}));
 jest.mock('../../src/services/reservation.service',()=>({list:jest.fn(),get:jest.fn(),create:jest.fn(),patch:jest.fn(),cancelPendingDraft:jest.fn()}));
 jest.mock('../../src/services/payment.service',()=>({list:jest.fn(),get:jest.fn(),createInternal:jest.fn()}));
 jest.mock('../../src/services/occurrence.service',()=>({list:jest.fn(),get:jest.fn(),create:jest.fn(),review:jest.fn()}));

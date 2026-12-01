@@ -1,0 +1,6 @@
+{
+  "Status": "Failed",
+  "ResponseCode": 1,
+  "StandardOutputContent": "",
+  "StandardErrorContent": "MODULE_NOT_FOUND\nMigra\u00e7\u00e3o L1 interrompida; confira evid\u00eancia antes de repetir.\nfailed to run commands: exit status 1"
+}

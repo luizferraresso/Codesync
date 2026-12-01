@@ -1,0 +1,164 @@
+{
+  "database": "hospedja",
+  "mysqlVersion": "8.0.46",
+  "checkedAtUtc": "2026-12-01 03:08:01.257243",
+  "triggerInspection": {
+    "authoritative": true,
+    "visibleCount": 0,
+    "conclusion": "NO_TRIGGERS",
+    "triggers": []
+  },
+  "logTables": [
+    {
+      "name": "tb_log_admin_hotel"
+    },
+    {
+      "name": "tb_log_hotel"
+    },
+    {
+      "name": "tb_log_mensagem"
+    },
+    {
+      "name": "tb_log_pagamento"
+    },
+    {
+      "name": "tb_log_penalidade"
+    },
+    {
+      "name": "tb_log_rede_hotel"
+    },
+    {
+      "name": "tb_log_reserva"
+    },
+    {
+      "name": "tb_log_tipo_quarto"
+    }
+  ],
+  "volumes": [
+    {
+      "entidade": "AUTH",
+      "acao": "ALTERACAO_SENHA",
+      "operacao": "PATCH",
+      "resultado": "SUCESSO",
+      "total": 4,
+      "without_record_id": "4"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "AUTENTICACAO",
+      "operacao": "POST",
+      "resultado": "SUCESSO",
+      "total": 22,
+      "without_record_id": "22"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "AUTENTICACAO",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": 4,
+      "without_record_id": "4"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "AUTENTICACAO",
+      "operacao": "POST",
+      "resultado": "NEGADO",
+      "total": 13,
+      "without_record_id": "13"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "CADASTRO",
+      "operacao": "POST",
+      "resultado": "SUCESSO",
+      "total": 10,
+      "without_record_id": "10"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "CADASTRO",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": 2,
+      "without_record_id": "2"
+    },
+    {
+      "entidade": "GUIA",
+      "acao": "GUIA_APROVACAO",
+      "operacao": "PATCH",
+      "resultado": "SUCESSO",
+      "total": 3,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "GUIA",
+      "acao": "GUIA_APROVACAO",
+      "operacao": "PATCH",
+      "resultado": "FALHA",
+      "total": 4,
+      "without_record_id": "1"
+    },
+    {
+      "entidade": "GUIA",
+      "acao": "GUIA_REPROVACAO",
+      "operacao": "PATCH",
+      "resultado": "SUCESSO",
+      "total": 3,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "OCORRENCIA",
+      "acao": "OCORRENCIA_ANALISADA",
+      "operacao": "UPDATE",
+      "resultado": "SUCESSO",
+      "total": 1,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "PENALIDADE",
+      "acao": "PENALIDADE_APLICADA",
+      "operacao": "CREATE",
+      "resultado": "SUCESSO",
+      "total": 1,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "RESERVA",
+      "acao": "RESERVA_CRIADA",
+      "operacao": "CREATE",
+      "resultado": "SUCESSO",
+      "total": 1,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "RESERVAS",
+      "acao": "RESERVAS_DELETE",
+      "operacao": "DELETE",
+      "resultado": "SUCESSO",
+      "total": 4,
+      "without_record_id": "0"
+    },
+    {
+      "entidade": "RESERVAS",
+      "acao": "RESERVAS_POST",
+      "operacao": "POST",
+      "resultado": "SUCESSO",
+      "total": 4,
+      "without_record_id": "4"
+    },
+    {
+      "entidade": "USUARIOS",
+      "acao": "USUARIOS_PATCH",
+      "operacao": "PATCH",
+      "resultado": "SUCESSO",
+      "total": 4,
+      "without_record_id": "4"
+    }
+  ],
+  "watermark": {
+    "max_id": "80",
+    "total": 80
+  },
+  "readOnly": true
+}

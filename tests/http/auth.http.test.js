@@ -1,3 +1,5 @@
+// Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
+jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 const request = require('supertest');
 // Isolar o contador por teste, mantendo o middleware e o limite reais.
 jest.mock('express-rate-limit', () => {
@@ -8,9 +10,9 @@ jest.mock('express-rate-limit', () => {
   return factory;
 });
 jest.mock('../../src/repositories/user.repository');
-jest.mock('../../src/services/audit.service', () => ({record:jest.fn(async()=>{})}));
+jest.mock('../../src/services/domain-audit.service', () => ({independent:jest.fn(async()=>{})}));
 const users = require('../../src/repositories/user.repository');
-const audit = require('../../src/services/audit.service');
+const audit = require('../../src/services/domain-audit.service');
 const {verifyToken} = require('../../src/utils/security');
 const app = require('../../src/app');
 const db = new Map();
@@ -56,7 +58,7 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
     const r=await request(app).post('/api/v1/auth/register').send({...payload,cpf});
     expect(r.status).toBe(422);
     expect(users.create).not.toHaveBeenCalled();
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({reason:'Falha no cadastro: CPF invalido ou ausente'}));
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({reason:'CPF_INVALIDO'}));
   });
   test('CPF com e sem mascara nao permite segundo cadastro',async()=>{
     expect((await register()).status).toBe(201);
@@ -79,13 +81,13 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
     const r=await request(app).post('/api/v1/auth/login').send({email:payload.email,senha:'errada'});
     expect(r.status).toBe(401);
     expect(r.body.error.code).toBe('CREDENCIAIS_INVALIDAS');
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({reason:'Falha no login: Senha incorreta'}));
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({reason:'SENHA_INCORRETA'}));
   });
   test('login inexistente mantem resposta generica e registra causa especifica',async()=>{
     const r=await request(app).post('/api/v1/auth/login').send({email:'inexistente@example.test',senha:'Senha#2026'});
     expect(r.status).toBe(401);
     expect(r.body.error.message).toBe('Credenciais invalidas');
-    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({reason:'Falha no login: Usuario nao encontrado'}));
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({reason:'USUARIO_NAO_ENCONTRADO'}));
   });
   test('token alterado => 401 e perfil cliente nao administra usuarios',async()=>{
     await register();
@@ -94,14 +96,12 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
     expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${jwt.split('.').slice(0,2).join('.')}.INVALIDA`)).status).toBe(401);
     expect((await request(app).get('/api/v1/usuarios').set('Authorization',`Bearer ${jwt}`)).status).toBe(403);
   });
-  test('login e registro enviam evento de auditoria sem corpo da requisicao',async()=>{
+  test('middleware nao duplica auditoria de sucessos dos servicos',async()=>{
     await register();
     await request(app).post('/api/v1/auth/login').send({email:payload.email,senha:payload.senha});
     await new Promise(resolve=>setImmediate(resolve));
-    const events=audit.record.mock.calls.map(x=>x[0]);
-    expect(events).toEqual(expect.arrayContaining([
-      expect.objectContaining({action:'CADASTRO',result:'SUCESSO'}),
-      expect.objectContaining({action:'AUTENTICACAO',result:'SUCESSO'})]));
+    const events=audit.independent.mock.calls.map(x=>x[0]);
+    expect(events).toEqual([]); // Sem duplicação de sucesso HTTP; contrato real validado na suíte L2 MySQL.
     expect(JSON.stringify(events)).not.toContain(payload.senha);
   });
   test('rota nao encontrada => 404 padronizado',async()=>{

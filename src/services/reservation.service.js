@@ -58,4 +58,9 @@ async function cancelPendingDraft(user,id) {
   } catch(err) { await tx.rollback(); throw err; }
   finally { tx.release(); }
 }
-module.exports = { list, get, create, patch, cancelPendingDraft };
+const {wrap}=require('../audit/mutation');
+module.exports={list,get,
+  create:wrap(create,user=>({event:'RESERVA_RASCUNHO_CRIADO',actor:user,identify:value=>value.id_reserva,subjectId:user.id_usuario})),
+  patch:wrap(patch,(user,id)=>({event:'RESERVA_ALTERADA',actor:user,beforeId:id})),
+  cancelPendingDraft:wrap(cancelPendingDraft,(user,id)=>({event:'RESERVA_CANCELADA',actor:user,beforeId:id}))
+};

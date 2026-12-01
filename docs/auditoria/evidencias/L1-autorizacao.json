@@ -1,0 +1,8 @@
+{
+  "snapshot": "hospedja-pre-audit-l1-20261201035443",
+  "snapshotStatus": "available",
+  "role": "hospedja-ec2-role",
+  "policy": "HospedjaDomainAuditL1Migration",
+  "expiresAtUtc": "2026-12-01T04:57:26Z",
+  "databaseChanged": false
+}

@@ -104,4 +104,9 @@ async function deactivate(type,user,id) {
   await sql.update(cfg.table,cfg.pk,id, { status: type === 'quartos' ? 'INDISPONIVEL' : 'INATIVO' });
   return { id, status: type === 'quartos' ? 'INDISPONIVEL' : 'INATIVO' };
 }
-module.exports = { list, get, create, patch, deactivate };
+const {wrap}=require('../audit/mutation');
+module.exports = { list,get,
+  create:wrap(create,(type,user)=>({event:MODELS[type].type+'_CADASTRADO',actor:user,identify:value=>value[MODELS[type].pk]})),
+  patch:wrap(patch,(type,user,id)=>({event:MODELS[type].type+'_ALTERADO',actor:user,beforeId:id})),
+  deactivate:wrap(deactivate,(type,user,id)=>({event:MODELS[type].type+'_DESATIVADO',actor:user,beforeId:id}))
+};

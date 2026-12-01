@@ -154,6 +154,8 @@ const documents = require('./lib/document-constraints');
       console.log('Aplicada migracao 003_motivo_reprovacao_guia');
     }
 
+    await require('../database/migrations/004_domain_audit')(tx);
+    console.log('Validada migracao 004_domain_audit: tabelas setoriais, correlacao, legado e FKs preservadas.');
     console.log(
       'Banco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, ' +
       'motivo do log e motivo de reprovacao de guia.'

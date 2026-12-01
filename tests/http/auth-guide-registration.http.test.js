@@ -1,3 +1,5 @@
+// Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
+jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 
 const request = require('supertest');
 
@@ -25,8 +27,8 @@ jest.mock('../../src/repositories/sql.repository', () => ({
 jest.mock('../../src/config/database', () => ({
   getConnection: jest.fn()
 }));
-jest.mock('../../src/services/audit.service', () => ({
-  record: jest.fn(async () => {})
+jest.mock('../../src/services/domain-audit.service', () => ({
+  independent: jest.fn(async () => {})
 }));
 
 const users = require('../../src/repositories/user.repository');

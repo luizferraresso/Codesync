@@ -17,7 +17,6 @@ module.exports = {
   approve: asyncHandler(async (req, res) => {
     const data = await service.approve(req.user, req.params.id);
 
-    res.locals.auditReasonOverride = 'Cadastro de guia aprovado por administrador';
 
     res.json({ data });
   }),
@@ -29,7 +28,6 @@ module.exports = {
       req.body.motivo_reprovacao
     );
 
-    res.locals.auditReasonOverride = req.body.motivo_reprovacao;
 
     res.json({ data });
   })
