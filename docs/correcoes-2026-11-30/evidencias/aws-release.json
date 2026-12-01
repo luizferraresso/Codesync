@@ -1,0 +1,9 @@
+{
+  "sha256": "308d8b270720fc87322a6ecef55f5f4e98a142ebc0677cd3b60192d15dced383",
+  "bytes": 190613,
+  "parts": 16,
+  "target": "/var/tmp/hospedja-fixes-308d8b270720fc87",
+  "release": "/opt/hospedja-releases/correcoes-308d8b270720fc87",
+  "sourceBaseCommit": "4bf4939",
+  "modifiedSources": true
+}

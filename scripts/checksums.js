@@ -15,6 +15,9 @@ function digest(file) {
   return createHash('sha256').update(content).digest('hex');
 }
 function walk(dir) {
+  // Evidências de execuções são mutáveis; os relatórios e fontes continuam no manifesto.
+  const relative=path.relative(root,dir).split(path.sep).join('/');
+  if(/^docs\/(?:revisao|correcoes)-[^/]+\/evidencias(?:\/|$)/.test(relative)) return [];
   return fs.readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     if(excluded.has(entry.name) || entry.isSymbolicLink()) return [];
     const full=path.join(dir,entry.name);
@@ -33,15 +36,20 @@ if(process.argv.includes('--write')) {
   console.log(`Manifesto atualizado: ${files.length} arquivos; .env e artefatos temporarios excluidos.`);
 } else {
   let count=0,failures=0;
+  const listed=new Set();
   for(const line of fs.readFileSync(manifest,'utf8').split(/\r?\n/)) {
     const match=/^([a-f0-9]{64}) {2}(.+)$/.exec(line);
     if(!match) continue;
     const [,expected,file]=match;
+    listed.add(file);
     const resolved=path.resolve(root,file);
     if(!resolved.startsWith(root+path.sep) || !fs.existsSync(resolved) || digest(file)!==expected) {
       console.error('Divergencia:',file);failures++;
     }
     count++;
+  }
+  for(const file of walk(root)) {
+    if(!listed.has(file)) {console.error('Arquivo sem checksum:',file);failures++;}
   }
   console.log(`Checksums: ${count} arquivos, ${failures} divergencias.`);
   process.exitCode=failures?1:0;

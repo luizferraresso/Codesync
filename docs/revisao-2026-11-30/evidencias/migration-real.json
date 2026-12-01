@@ -1,0 +1,44 @@
+{
+  "checkedAt": "2026-12-01T02:10:31.978Z",
+  "database": "hospedja_migracao_1796091028806",
+  "results": [
+    {
+      "name": "Schema anterior não possui motivo_reprovacao",
+      "status": "PASS",
+      "details": {
+        "database": "hospedja_migracao_1796091028806",
+        "columnAbsent": true
+      }
+    },
+    {
+      "name": "Preflight deve bloquear versão nova quando migração 003 está ausente",
+      "status": "FAIL",
+      "error": "Preflight aprovou banco sem motivo_reprovacao: Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, motivo dos logs e status basicos."
+    },
+    {
+      "name": "Migração real do schema anterior aplica 003",
+      "status": "PASS",
+      "details": {
+        "code": 0,
+        "stdout": "Aplicada migracao 003_motivo_reprovacao_guia\nBanco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, motivo do log e motivo de reprovacao de guia.",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "Repetir migração é seguro e preflight passa após migrar",
+      "status": "PASS",
+      "details": {
+        "migration": {
+          "code": 0,
+          "stdout": "Banco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, motivo do log e motivo de reprovacao de guia.",
+          "stderr": ""
+        },
+        "preflight": {
+          "code": 0,
+          "stdout": "Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, motivo dos logs e status basicos.",
+          "stderr": ""
+        }
+      }
+    }
+  ]
+}

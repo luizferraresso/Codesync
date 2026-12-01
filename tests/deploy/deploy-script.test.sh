@@ -52,6 +52,7 @@ case $1 in
   inspect) echo true ;;
   exec)
     if [[ $CASE == candidate && $2 == hospedja-check-* ]]; then exit 1; fi
+    if [[ $CASE == frontend && $* == *check-release-http.js* ]]; then exit 1; fi
     if [[ $CASE == unhealthy && $2 == hospedja-api ]]; then exit 1; fi
     exit 0 ;;
   stop) touch "$STATE/stopped" ;;
@@ -63,7 +64,7 @@ case $1 in
 esac
 STUB
 chmod 0755 "$STUBS"/*
-for CASE in dirty build preflight candidate promotion unhealthy success; do
+for CASE in dirty build preflight candidate frontend promotion unhealthy success; do
   export CASE
   STATE="$(mktemp -d)"; export STATE
   echo old > "$STATE/hospedja-api"
@@ -83,4 +84,4 @@ for CASE in dirty build preflight candidate promotion unhealthy success; do
   printf 'OK deploy: %s\n' "$CASE"
 done
 [[ $(stat -c '%a' /etc/hospedja/api.env) == 600 ]]
-echo 'OK: 7 cenarios, rollback e permissoes; nenhuma chamada AWS real.'
+echo 'OK: 8 cenarios, frontend, rollback e permissoes; nenhuma chamada AWS real.'

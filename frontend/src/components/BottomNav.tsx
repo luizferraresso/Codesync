@@ -138,7 +138,7 @@ export default function BottomNav() {
         fixed bottom-0 left-0 w-full
         bg-white border-t border-gray-100
         z-50 shadow-lg
-        md:sticky md:top-0 md:bottom-auto
+        md:top-0 md:bottom-auto
         md:border-t-0 md:border-b
         md:shadow-sm
       "

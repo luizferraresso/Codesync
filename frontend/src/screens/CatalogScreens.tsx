@@ -23,7 +23,11 @@ export function CatalogStatus() {
     );
   }
 
-  return error ? <ErrorNotice message={error} retry={retry} /> : null;
+  return error ? <ErrorNotice message={error} retry={retry} /> : (
+    <button type="button" onClick={retry} className="self-start text-sm font-semibold text-violet-700 underline">
+      Atualizar catálogo
+    </button>
+  );
 }
 
 function HotelArtwork({ small = false }: { small?: boolean }) {
@@ -167,7 +171,7 @@ export function CatalogScreen({
   );
 
   return (
-    <section className="min-h-screen bg-gray-50 pb-28 md:pb-10 md:pt-16">
+    <section className="min-h-screen bg-gray-50 pb-28 md:pb-10">
       <header className="px-5 pt-10 pb-8 rounded-b-3xl bg-gradient-to-br from-violet-950 to-violet-600 md:px-10 md:pt-10 md:pb-12">
         <div className="mx-auto max-w-7xl">
           <div className="flex items-center justify-between mb-8">

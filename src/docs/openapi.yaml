@@ -120,6 +120,22 @@ components:
       - email
       - senha
       - cpf
+    CadastroGuia:
+      type: object
+      additionalProperties: false
+      required: [nome, email, cpf, senha]
+      properties:
+        nome: *id001
+        email: *id002
+        cpf: *cpfCadastro
+        senha: *id003
+        telefone: *id004
+        data_nascimento: *id005
+        descricao: {type: string, maxLength: 20000, nullable: true}
+        especialidade: {type: string, maxLength: 150, nullable: true}
+        area_atuacao: {type: string, maxLength: 150, nullable: true}
+        servicos_oferecidos: {type: string, maxLength: 20000, nullable: true}
+      description: Perfil GUIA e aprovação PENDENTE são definidos pelo servidor; cadastro não retorna JWT.
     CadastroEquipe:
       type: object
       additionalProperties: false
@@ -576,6 +592,39 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Cadastro'
+  /api/v1/auth/register/guide:
+    post:
+      tags: [Autenticação]
+      summary: Autocadastro de guia sujeito à aprovação administrativa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CadastroGuia'
+      responses:
+        '201':
+          description: Usuário e guia criados atomicamente, ainda fora do catálogo público
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [user, status_aprovacao, message]
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/Usuario'
+                      status_aprovacao: {type: string, enum: [PENDENTE]}
+                      message: {type: string}
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
   /api/v1/auth/login:
     post:
       tags:

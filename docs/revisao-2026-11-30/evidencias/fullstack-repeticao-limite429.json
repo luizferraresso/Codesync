@@ -1,0 +1,137 @@
+{
+  "checkedAt": "2026-12-01T02:11:58.954Z",
+  "base": "http://127.0.0.1:3001",
+  "apiMocked": false,
+  "database": "MySQL Docker isolado 127.0.0.1:3309",
+  "fictionalDataOnly": true,
+  "results": [
+    {
+      "name": "Banco real: versão, 40 tabelas, chaves estrangeiras e coluna da migração 003",
+      "status": "PASS",
+      "ms": 21,
+      "details": {
+        "version": "8.0.46",
+        "tables": "40",
+        "foreignKeys": "68"
+      }
+    },
+    {
+      "name": "Imagem real: frontend, assets, CSP, Swagger e health",
+      "status": "PASS",
+      "ms": 44
+    },
+    {
+      "name": "Login real das contas fictícias CLIENTE e ADMIN do seed",
+      "status": "PASS",
+      "ms": 117
+    },
+    {
+      "name": "API real: autenticação e permissão administrativas",
+      "status": "PASS",
+      "ms": 63
+    },
+    {
+      "name": "Navegador real: catálogo do seed e filtro por hospedagem",
+      "status": "PASS",
+      "ms": 16513
+    },
+    {
+      "name": "Navegador real: detalhes da hospedagem e quartos vindos do banco",
+      "status": "PASS",
+      "ms": 125
+    },
+    {
+      "name": "Navegador → API → MySQL: cadastro de cliente e senha bcrypt persistida",
+      "status": "PASS",
+      "ms": 489
+    },
+    {
+      "name": "Navegador real: login e edição do perfil persistidos no MySQL",
+      "status": "PASS",
+      "ms": 377
+    },
+    {
+      "name": "Navegador → API → MySQL: rascunho com histórico e cancelamento",
+      "status": "PASS",
+      "ms": 443
+    },
+    {
+      "name": "API real: isolamento de reservas entre usuários",
+      "status": "FAIL",
+      "ms": 7,
+      "error": "Cannot read properties of undefined (reading 'token')"
+    },
+    {
+      "name": "Navegador real: troca de senha revoga JWT e persiste nova autenticação",
+      "status": "FAIL",
+      "ms": 287,
+      "error": "Expected values to be strictly equal:\n\n429 !== 401\n"
+    },
+    {
+      "name": "Navegador real: cadastro de guia fica pendente no MySQL e oculto do catálogo",
+      "status": "FAIL",
+      "ms": 5104,
+      "error": "expect(locator).toBeVisible() failed\n\nLocator: getByRole('heading', { name: 'Cadastro recebido!' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByRole('heading', { name: 'Cadastro recebido!' }) with timeout 5000ms\n  - waiting for getByRole('heading', { name: 'Cadastro recebido!' })\n"
+    },
+    {
+      "name": "API e MySQL reais: administrador lista guias pendentes com paginação",
+      "status": "FAIL",
+      "ms": 16,
+      "error": "The expression evaluated to a falsy value:\n\n  assert.ok(r.body.data.some(g => String(g.id_guia) === guideId))\n"
+    },
+    {
+      "name": "API e MySQL reais: aprovar guia, impedir nova decisão e publicar perfil na API",
+      "status": "FAIL",
+      "ms": 12,
+      "error": "{\"error\":{\"code\":\"DADOS_INVALIDOS\",\"message\":\"id: ID invalido; id: ID fora do intervalo\"}}\n\n422 !== 200\n"
+    },
+    {
+      "name": "Catálogo na mesma sessão: mostrar novo guia após aprovação administrativa",
+      "status": "FAIL",
+      "ms": 5017,
+      "error": "expect(locator).toBeVisible() failed\n\nLocator: getByText('Guia da revisão mx4298mx', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText('Guia da revisão mx4298mx', { exact: true }) with timeout 5000ms\n  - waiting for getByText('Guia da revisão mx4298mx', { exact: true })\n"
+    },
+    {
+      "name": "Catálogo após recarregar: mostrar guia aprovado com dados reais",
+      "status": "FAIL",
+      "ms": 5036,
+      "error": "expect(locator).toBeVisible() failed\n\nLocator: getByText('Guia da revisão mx4298mx', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText('Guia da revisão mx4298mx', { exact: true }) with timeout 5000ms\n  - waiting for getByText('Guia da revisão mx4298mx', { exact: true })\n"
+    },
+    {
+      "name": "API e MySQL reais: reprovar outro guia com justificativa e auditoria",
+      "status": "FAIL",
+      "ms": 5,
+      "error": "Expected values to be strictly equal:\n\n429 !== 201\n"
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 320px",
+      "status": "PASS",
+      "ms": 141
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 390px",
+      "status": "PASS",
+      "ms": 172
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 1440px",
+      "status": "PASS",
+      "ms": 189
+    },
+    {
+      "name": "Desktop: navegação principal visível sem precisar rolar a página",
+      "status": "FAIL",
+      "ms": 27,
+      "error": "Posição da navegação: {\"x\":0,\"y\":1100,\"width\":1440,\"height\":59}"
+    },
+    {
+      "name": "Navegador real: nenhum erro JavaScript de página ou resposta 5xx da API",
+      "status": "PASS",
+      "ms": 1
+    }
+  ],
+  "passed": 13,
+  "failed": 9,
+  "pageErrors": [],
+  "apiErrors": []
+}

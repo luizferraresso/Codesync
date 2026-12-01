@@ -1,0 +1,176 @@
+{
+  "generatedAt": "2026-12-01T02:20:09.884Z",
+  "reportDate": "2026-11-30",
+  "timezone": "America/Sao_Paulo",
+  "commit": "4bf4939",
+  "files": [
+    {
+      "name": "aws-publico.json",
+      "bytes": 2320
+    },
+    {
+      "name": "backend-coverage.log",
+      "bytes": 1903
+    },
+    {
+      "name": "backend-jest.json",
+      "bytes": 249237
+    },
+    {
+      "name": "banco-inventario.json",
+      "bytes": 7972
+    },
+    {
+      "name": "cadastro-guia-real.png",
+      "bytes": 134702
+    },
+    {
+      "name": "catalogo-real-1440px.png",
+      "bytes": 229640
+    },
+    {
+      "name": "catalogo-real-320px.png",
+      "bytes": 105385
+    },
+    {
+      "name": "catalogo-real-390px.png",
+      "bytes": 116897
+    },
+    {
+      "name": "catalogo-real-desktop.png",
+      "bytes": 231920
+    },
+    {
+      "name": "checksums.log",
+      "bytes": 1058
+    },
+    {
+      "name": "cobertura-resumo.json",
+      "bytes": 476
+    },
+    {
+      "name": "deploy-simulacoes.log",
+      "bytes": 283
+    },
+    {
+      "name": "docker-demo.log",
+      "bytes": 6292
+    },
+    {
+      "name": "docker-integracao.log",
+      "bytes": 17035
+    },
+    {
+      "name": "docker-mysql84.log",
+      "bytes": 11717
+    },
+    {
+      "name": "frontend-build.log",
+      "bytes": 495
+    },
+    {
+      "name": "frontend-e2e-concluido.log",
+      "bytes": 1850
+    },
+    {
+      "name": "frontend-e2e.log",
+      "bytes": 2018
+    },
+    {
+      "name": "frontend-unit.log",
+      "bytes": 884
+    },
+    {
+      "name": "fullstack-real.json",
+      "bytes": 4016
+    },
+    {
+      "name": "fullstack-real.log",
+      "bytes": 2184
+    },
+    {
+      "name": "fullstack-repeticao-limite429.json",
+      "bytes": 5115
+    },
+    {
+      "name": "fullstack-repeticao-limite429.log",
+      "bytes": 3236
+    },
+    {
+      "name": "guias-reais.png",
+      "bytes": 47919
+    },
+    {
+      "name": "hotel-quartos-reais.png",
+      "bytes": 148282
+    },
+    {
+      "name": "integridade.log",
+      "bytes": 149
+    },
+    {
+      "name": "migration-real.json",
+      "bytes": 1485
+    },
+    {
+      "name": "migration-real.log",
+      "bytes": 1059
+    },
+    {
+      "name": "npm-audit-backend-utf8.json",
+      "bytes": 391
+    },
+    {
+      "name": "npm-audit-backend.json",
+      "bytes": 386
+    },
+    {
+      "name": "npm-audit-frontend-utf8.json",
+      "bytes": 388
+    },
+    {
+      "name": "npm-audit-frontend.json",
+      "bytes": 383
+    },
+    {
+      "name": "pdf-pagina-01.png",
+      "bytes": 123089
+    },
+    {
+      "name": "pdf-pagina-08.png",
+      "bytes": 50967
+    },
+    {
+      "name": "pdf-ultima-pagina.png",
+      "bytes": 18965
+    },
+    {
+      "name": "pdf-validacao.txt",
+      "bytes": 417
+    },
+    {
+      "name": "perfil-real.png",
+      "bytes": 134922
+    },
+    {
+      "name": "reserva-cancelada-real.png",
+      "bytes": 49903
+    },
+    {
+      "name": "segredos-padroes.json",
+      "bytes": 290
+    },
+    {
+      "name": "sintaxe.log",
+      "bytes": 117
+    },
+    {
+      "name": "tdd-red-esperado.log",
+      "bytes": 3179
+    },
+    {
+      "name": "ultima-tela-real.png",
+      "bytes": 229400
+    }
+  ]
+}

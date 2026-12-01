@@ -9,6 +9,7 @@ let failLogin = false;
 let duplicate = false;
 let expired = false;
 let offlineCatalog = false;
+let guides: Record<string, unknown>[] = [];
 let lastRegistration: Record<string, unknown> | null;
 let lastProfile: Record<string, unknown> | null;
 let lastDraft: Record<string, unknown> | null;
@@ -16,6 +17,7 @@ let lastDraft: Record<string, unknown> | null;
 test.beforeEach(async ({ page }) => {
   profile = { ...user }; reservations = []; failLogin = false; duplicate = false; expired = false; offlineCatalog = false;
   lastRegistration = null; lastProfile = null; lastDraft = null;
+  guides = [];
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== 'http://127.0.0.1:4173') return route.abort();
@@ -41,7 +43,7 @@ test.beforeEach(async ({ page }) => {
     }
     if (path === '/hoteis') return offlineCatalog ? error(503, 'INDISPONIVEL', 'Serviço indisponível') : respond([hotel]);
     if (path === '/quartos') return respond([room]);
-    if (path === '/guias') return respond([]);
+    if (path === '/guias') return respond(guides);
     if (path === '/reservas' && method === 'POST') {
       lastDraft = body;
       const item = { ...body, id_reserva: '12', codigo_confirmacao: 'HJ-TESTE', status_codigo: 'PENDENTE', valor_total: '0.00', taxas: '0.00' };
@@ -214,4 +216,36 @@ test('layout mantém leitura em celular e desktop sem rolagem horizontal', async
   await page.screenshot({ path: 'test-results/preview-login-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/preview-login-mobile.png', fullPage: true });
+});
+
+test('menu desktop permanece visível acima do catálogo e do perfil', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#/app/home');
+  await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Navegação principal' });
+  const box = await nav.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y).toBe(0);
+  expect(box!.y + box!.height).toBeLessThan(900);
+  await login(page, '/app/profile');
+  const heading = await page.getByRole('heading', { name: user.nome }).boundingBox();
+  expect(heading!.y).toBeGreaterThanOrEqual((await nav.boundingBox())!.height);
+});
+
+test('catálogo revalida guias ao navegar, retomar a aba e atualizar manualmente', async ({ page }) => {
+  await page.goto('/#/app/guides');
+  await expect(page.getByText('Nenhum guia encontrado.', { exact: false })).toBeVisible();
+  const guide = { id_guia: '55', nome: 'Guia aprovado agora', especialidade: 'Ecoturismo', area_atuacao: 'Uberlândia', valor_diaria: null, status: 'ATIVO', status_aprovacao: 'APROVADO' };
+  guides = [guide];
+  await page.getByRole('navigation').getByRole('button', { name: 'Início', exact: true }).click();
+  await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Guias', exact: true }).click();
+  await expect(page.getByRole('heading', { name: guide.nome })).toBeVisible();
+  guides = [{ ...guide, nome: 'Guia atualizado em outra aba' }];
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('heading', { name: 'Guia atualizado em outra aba' })).toBeVisible();
+  guides = [];
+  await page.getByRole('button', { name: 'Atualizar catálogo', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Guia atualizado em outra aba' })).toHaveCount(0);
+  await expect(page.getByText('Nenhum guia encontrado.', { exact: false })).toBeVisible();
 });

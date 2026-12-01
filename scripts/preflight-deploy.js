@@ -1,7 +1,5 @@
 'use strict';
-const pool=require('../src/config/database');
-const env=require('../src/config/env');
-(async()=>{
+async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
   await pool.query('SELECT 1');
@@ -20,10 +18,20 @@ const env=require('../src/config/env');
     GROUP BY INDEX_NAME HAVING COUNT(*)=1 AND MAX(COLUMN_NAME)='cpf'`);
   if(cpfColumns[0]?.IS_NULLABLE!=='NO' || !logColumns.length || checks.length!==2 || !uniqueCpf.length)
     throw new Error('MIGRACAO_PENDENTE: aplique 002_documentos_e_motivo_log antes do deploy');
+  const [guideReasonColumns]=await pool.execute(`SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='tb_guia' AND column_name='motivo_reprovacao'`);
+  if(!guideReasonColumns.length)
+    throw new Error('MIGRACAO_PENDENTE: aplique 003_motivo_reprovacao_guia antes do deploy');
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
     if(!rows.length) throw new Error('STATUS_PENDENTE_AUSENTE: confira aws/02_status_basicos.sql');
   }
-  console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, motivo dos logs e status basicos.');
-})().catch(err=>{console.error('Preflight falhou:',err.code||err.message);process.exitCode=1;})
-  .finally(()=>pool.end());
+}
+module.exports = preflight;
+if (require.main === module) {
+  const pool=require('../src/config/database');
+  preflight(pool, require('../src/config/env'))
+    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, motivo dos logs, migracao 003 e status basicos.'))
+    .catch(err=>{console.error('Preflight falhou:',err.code||err.message);process.exitCode=1;})
+    .finally(()=>pool.end());
+}

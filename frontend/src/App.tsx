@@ -94,12 +94,12 @@ function Layout() {
     '/app/profile',
   ];
 
+  const showNavigation = rootTabs.includes(location.pathname);
   return (
-    <>
+    <div className={showNavigation ? 'md:pt-16' : undefined}>
+      {showNavigation && <BottomNav />}
       <Outlet />
-
-      {rootTabs.includes(location.pathname) && <BottomNav />}
-    </>
+    </div>
   );
 }
 
@@ -124,8 +124,8 @@ function ScrollReset({ pathname }: { pathname: string }) {
 export default function App() {
   return (
     <AuthProvider>
-      <CatalogProvider>
-        <HashRouter>
+      <HashRouter>
+        <CatalogProvider>
           <ScrollToTop />
 
           <div className="min-h-screen w-full bg-white">
@@ -320,8 +320,8 @@ export default function App() {
               </main>
             </div>
           </div>
-        </HashRouter>
-      </CatalogProvider>
+        </CatalogProvider>
+      </HashRouter>
     </AuthProvider>
   );
 }

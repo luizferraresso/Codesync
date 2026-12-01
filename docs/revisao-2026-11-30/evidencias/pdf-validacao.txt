@@ -1,0 +1,21 @@
+Paginas: 20
+1: 3827 caracteres
+2: 4727 caracteres
+3: 4276 caracteres
+4: 4020 caracteres
+5: 2923 caracteres
+6: 4037 caracteres
+7: 233 caracteres
+8: 113 caracteres
+9: 114 caracteres
+10: 825 caracteres
+11: 2881 caracteres
+12: 2184 caracteres
+13: 2078 caracteres
+14: 1872 caracteres
+15: 1810 caracteres
+16: 1699 caracteres
+17: 2674 caracteres
+18: 3665 caracteres
+19: 2170 caracteres
+20: 476 caracteres

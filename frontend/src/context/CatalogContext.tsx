@@ -3,6 +3,7 @@ import { api } from '../api';
 import { messageOf } from '../api/client';
 import type { HotelRecord, RoomRecord, GuideRecord } from '../api/types';
 import { useAuth } from './AuthContext';
+import { useLocation } from 'react-router-dom';
 
 type Catalog = {
   hotels: HotelRecord[]; rooms: RoomRecord[]; guides: GuideRecord[];
@@ -12,6 +13,7 @@ type Catalog = {
 const Context = createContext<Catalog | null>(null);
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const [hotels, setHotels] = useState<HotelRecord[]>([]);
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [guides, setGuides] = useState<GuideRecord[]>([]);
@@ -19,6 +21,19 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt(n => n + 1), []);
+  useEffect(() => {
+    if (/^\/app\/(home|explore|search|favorites|guides|guide|hotel)(\/|$)/.test(pathname)) retry();
+  }, [pathname, retry]);
+  useEffect(() => {
+    const refreshVisible = () => { if (document.visibilityState === 'visible') retry(); };
+    window.addEventListener('focus', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      window.removeEventListener('focus', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [retry]);
   useEffect(() => { setFavorites([]); }, [user?.id_usuario]);
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +52,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt, user?.id_usuario]);
-  const retry = useCallback(() => setAttempt(n => n + 1), []);
   const toggleFavorite = useCallback((id: string) => setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]), []);
   const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, favorites, toggleFavorite }),
     [hotels, rooms, guides, loading, error, retry, favorites, toggleFavorite]);

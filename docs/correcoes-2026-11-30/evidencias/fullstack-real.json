@@ -1,0 +1,139 @@
+{
+  "checkedAt": "2026-12-01T02:39:52.754Z",
+  "base": "http://127.0.0.1:3001",
+  "apiMocked": false,
+  "database": "MySQL Docker isolado 127.0.0.1:3309",
+  "fictionalDataOnly": true,
+  "results": [
+    {
+      "name": "Banco real: versão, 40 tabelas, chaves estrangeiras e coluna da migração 003",
+      "status": "PASS",
+      "ms": 91,
+      "details": {
+        "version": "8.0.46",
+        "tables": "40",
+        "foreignKeys": "68"
+      }
+    },
+    {
+      "name": "Imagem real: frontend, assets, CSP, Swagger e health",
+      "status": "PASS",
+      "ms": 77
+    },
+    {
+      "name": "Login real das contas fictícias CLIENTE e ADMIN do seed",
+      "status": "PASS",
+      "ms": 158
+    },
+    {
+      "name": "API real: autenticação e permissão administrativas",
+      "status": "PASS",
+      "ms": 72
+    },
+    {
+      "name": "Navegador real: catálogo do seed e filtro por hospedagem",
+      "status": "PASS",
+      "ms": 16515
+    },
+    {
+      "name": "Navegador real: detalhes da hospedagem e quartos vindos do banco",
+      "status": "PASS",
+      "ms": 186
+    },
+    {
+      "name": "Navegador → API → MySQL: cadastro de cliente e senha bcrypt persistida",
+      "status": "PASS",
+      "ms": 512
+    },
+    {
+      "name": "Navegador real: login e edição do perfil persistidos no MySQL",
+      "status": "PASS",
+      "ms": 470
+    },
+    {
+      "name": "Navegador → API → MySQL: rascunho com histórico e cancelamento",
+      "status": "PASS",
+      "ms": 490
+    },
+    {
+      "name": "API real: isolamento de reservas entre usuários",
+      "status": "PASS",
+      "ms": 64
+    },
+    {
+      "name": "Navegador real: troca de senha revoga JWT e persiste nova autenticação",
+      "status": "PASS",
+      "ms": 485
+    },
+    {
+      "name": "Navegador real: cadastro de guia fica pendente no MySQL e oculto do catálogo",
+      "status": "PASS",
+      "ms": 297
+    },
+    {
+      "name": "API e MySQL reais: administrador lista guias pendentes com paginação",
+      "status": "PASS",
+      "ms": 7
+    },
+    {
+      "name": "API e MySQL reais: aprovar guia, impedir nova decisão e publicar perfil na API",
+      "status": "PASS",
+      "ms": 23
+    },
+    {
+      "name": "Catálogo na mesma sessão: mostrar novo guia após aprovação administrativa",
+      "status": "PASS",
+      "ms": 44
+    },
+    {
+      "name": "Catálogo após recarregar: mostrar guia aprovado com dados reais",
+      "status": "PASS",
+      "ms": 182
+    },
+    {
+      "name": "API e MySQL reais: reprovar outro guia com justificativa e auditoria",
+      "status": "PASS",
+      "ms": 160
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 320px",
+      "status": "PASS",
+      "ms": 141
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 390px",
+      "status": "PASS",
+      "ms": 123
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 1440px",
+      "status": "PASS",
+      "ms": 189
+    },
+    {
+      "name": "Desktop: navegação principal visível sem precisar rolar a página",
+      "status": "PASS",
+      "ms": 27,
+      "details": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 59
+      }
+    },
+    {
+      "name": "Navegador real: nenhum erro JavaScript de página ou resposta 5xx da API",
+      "status": "PASS",
+      "ms": 2
+    },
+    {
+      "name": "API real: limite de tentativas de autenticação retorna HTTP 429",
+      "status": "PASS",
+      "ms": 1042
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "pageErrors": [],
+  "apiErrors": []
+}

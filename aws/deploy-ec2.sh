@@ -50,7 +50,8 @@ wait_ready() {
   local name=$1
   for ((attempt=1;attempt<=20;attempt++)); do
     if docker exec "$name" node -e "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
-      return 0
+      docker exec "$name" node scripts/check-release-http.js http://127.0.0.1:3000
+      return $?
     fi
     sleep 2
   done

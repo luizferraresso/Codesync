@@ -1,0 +1,9 @@
+{
+  "snapshot": "hospedja-pre-fixes-20261130",
+  "snapshotStatus": "available",
+  "policyName": "HospedjaMigration003-308d8b270720",
+  "policyExpiresAt": "2026-12-01T03:47:07Z",
+  "commandId": "e1288830-1c94-4e10-8d5b-0f9eba960b8f",
+  "status": "Success",
+  "temporaryPolicyRemoved": true
+}

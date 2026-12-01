@@ -12,7 +12,7 @@ export function Page({
   back?: string;
 }) {
   return (
-    <section className="min-h-screen bg-gray-50 pb-28 md:pb-10 md:pt-16">
+    <section className="min-h-screen bg-gray-50 pb-28 md:pb-10">
       <header className="bg-white px-5 pt-8 pb-5 flex items-center gap-3 border-b border-gray-100 md:px-10 md:py-6">
         <Link
           to={back}
