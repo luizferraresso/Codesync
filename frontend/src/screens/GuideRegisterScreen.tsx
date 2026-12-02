@@ -1,18 +1,21 @@
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import AuthLayout from '../components/AuthLayout';
 import { api } from '../api';
 import { messageOf } from '../api/client';
 import { ErrorNotice } from '../components/Page';
-import { isValidCpf, passwordError } from '../lib/validation';
+import { FieldError, PasswordPair, errorProps, focusFirstError, type FieldErrors } from '../components/FormFields';
+import { registerErrors } from './RegisterScreen';
 import { maskCpf, maskPhone } from '../lib/masks';
 
 export default function GuideRegisterScreen() {
   const navigate = useNavigate();
 
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -32,37 +35,18 @@ export default function GuideRegisterScreen() {
 
   const update = (key: string, value: string) => {
     setForm(previous => ({ ...previous, [key]: value }));
+    if (errors[key]) setErrors(({ [key]: _, ...rest }) => rest);
   };
-
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
     if (loading) return;
-
     setError('');
-
-    if (!isValidCpf(form.cpf)) {
-      setError('Informe um CPF válido.');
-      return;
-    }
-
-    const invalidPassword = passwordError(form.password);
-
-    if (invalidPassword) {
-      setError(invalidPassword);
-      return;
-    }
-
-    if (form.password !== form.confirm) {
-      setError('As senhas precisam ser iguais.');
-      return;
-    }
-
-    if (form.birth > new Date().toISOString().slice(0, 10)) {
-      setError('A data de nascimento não pode estar no futuro.');
-      return;
-    }
+    // Mesmas regras do cadastro de cliente, com erro junto ao campo e foco no primeiro.
+    const found = registerErrors(form);
+    setErrors(found);
+    const first = focusFirstError(formRef.current, ['name', 'cpf', 'birth', 'phone', 'email', 'password', 'confirm'], found);
+    if (first) { setError(`Confira os campos destacados. ${found[first]}`); return; }
 
     setLoading(true);
 
@@ -99,16 +83,17 @@ export default function GuideRegisterScreen() {
 
   return <AuthLayout title="Seu próximo encontro com o mundo." subtitle="Compartilhe seu conhecimento e apresente o melhor da sua região." back="/login" heading="Cadastro de guia">
     <p className="auth-panel-intro">Crie sua conta e comece sua ficha profissional.</p>
-    <form onSubmit={handleSubmit}>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate>
       {error && <ErrorNotice message={error} />}
-      <fieldset className="flex flex-col gap-5"><legend className="form-section-title mb-4">Dados da conta</legend>
-        <label>Nome completo<input className="form-input mt-2" maxLength={120} autoComplete="name" value={form.name} onChange={event => update('name',event.target.value)} required /></label>
-        <label>CPF<input className="form-input mt-2" autoComplete="off" inputMode="numeric" value={form.cpf} onChange={event => update('cpf',maskCpf(event.target.value))} required /></label>
-        <label>Data de nascimento<input className="form-input mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={form.birth} onChange={event => update('birth',event.target.value)} required /></label>
-        <label>Telefone com DDD<input className="form-input mt-2" type="tel" autoComplete="tel" value={form.phone} onChange={event => update('phone',maskPhone(event.target.value))} required /></label>
-        <label>E-mail<input className="form-input mt-2" type="email" maxLength={190} autoComplete="email" value={form.email} onChange={event => update('email',event.target.value)} required /></label>
-        <div><label>Senha<input className="form-input mt-2" type="password" autoComplete="new-password" minLength={10} maxLength={72} aria-describedby="guide-password-help" value={form.password} onChange={event => update('password',event.target.value)} required /></label><p id="guide-password-help" className="text-xs text-gray-500 mt-2">Use pelo menos 10 caracteres.</p></div>
-        <label>Confirmar senha<input className="form-input mt-2" type="password" autoComplete="new-password" minLength={10} maxLength={72} value={form.confirm} onChange={event => update('confirm',event.target.value)} required /></label>
+      <fieldset className="flex flex-col gap-4"><legend className="form-section-title mb-3">Dados da conta</legend>
+        <div><label htmlFor="guia-nome">Nome completo</label><input id="guia-nome" className="form-input mt-2" maxLength={120} autoComplete="name" value={form.name} onChange={event => update('name',event.target.value)} required {...errorProps('name', errors)} /><FieldError name="name" errors={errors} /></div>
+        <div><label htmlFor="guia-cpf">CPF</label><input id="guia-cpf" className="form-input mt-2" autoComplete="off" inputMode="numeric" value={form.cpf} onChange={event => update('cpf',maskCpf(event.target.value))} required {...errorProps('cpf', errors)} /><FieldError name="cpf" errors={errors} /></div>
+        <div className="booking-grid">
+          <div><label htmlFor="guia-nascimento">Data de nascimento</label><input id="guia-nascimento" className="form-input mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={form.birth} onChange={event => update('birth',event.target.value)} required {...errorProps('birth', errors)} /><FieldError name="birth" errors={errors} /></div>
+          <div><label htmlFor="guia-telefone">Telefone com DDD</label><input id="guia-telefone" className="form-input mt-2" type="tel" autoComplete="tel" value={form.phone} onChange={event => update('phone',maskPhone(event.target.value))} required {...errorProps('phone', errors)} /><FieldError name="phone" errors={errors} /></div>
+        </div>
+        <div><label htmlFor="guia-email">E-mail</label><input id="guia-email" className="form-input mt-2" type="email" maxLength={190} autoComplete="email" value={form.email} onChange={event => update('email',event.target.value)} required {...errorProps('email', errors)} /><FieldError name="email" errors={errors} /></div>
+        <PasswordPair password={form.password} confirm={form.confirm} onPassword={value => update('password', value)} onConfirm={value => update('confirm', value)} errors={errors} disabled={loading} />
       </fieldset>
       <fieldset className="flex flex-col gap-5 border-t border-gray-100 pt-5"><legend className="form-section-title">Sua apresentação profissional</legend>
         <label>Especialidade<input className="form-input mt-2" maxLength={120} value={form.especialidade} onChange={event => update('especialidade',event.target.value)} placeholder="Ex.: ecoturismo" /></label>

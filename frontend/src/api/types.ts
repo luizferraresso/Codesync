@@ -83,6 +83,8 @@ export interface HotelRecord {
   checkin_inicio: string | null;
   checkout_fim: string | null;
   status: string;
+  // Só bairro, cidade e UF do endereço comercial aprovado; ausente em versões antigas da API.
+  localizacao?: { bairro: string | null; cidade: string; uf: string } | null;
 }
 
 export interface RoomRecord {

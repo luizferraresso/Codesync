@@ -205,14 +205,15 @@ test('cria rascunho pendente no serviço e exige confirmação para cancelar', a
   await expect(page.getByRole('status')).toContainText('Nenhuma hospedagem foi reservada');
   expect(lastDraft).toEqual({ checkin, checkout, quantidade_hospedes: 2, observacoes: 'Planejamento inicial' });
   await page.getByRole('button', { name: 'Ver minhas reservas' }).click();
-  await expect(page.getByText('PENDENTE', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rascunho', { exact: true })).toBeVisible();
+  await expect(page.getByText('Datas salvas, sem quarto escolhido. Nada foi reservado ou cobrado.')).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Manter reserva' }).click();
-  await expect(page.getByText('PENDENTE', { exact: true })).toBeVisible();
+  await expect(page.getByText('Rascunho', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar cancelamento' }).click();
-  await expect(page.getByText('CANCELADA', { exact: true })).toBeVisible();
+  await expect(page.getByText('Cancelada', { exact: true })).toBeVisible();
 });
 
 test('token expirado é removido e a rota protegida pede novo login', async ({ page }) => {
@@ -250,7 +251,7 @@ test('reserva de quarto mostra o total, abre o checkout simulado e confirma só 
   await page.getByLabel('Check-out').fill(checkout);
   await page.getByLabel('Hóspedes').fill('3');
   await page.getByRole('button', { name: 'Reservar' }).click();
-  await expect(page.getByRole('alert')).toContainText('até 2 hóspede(s)');
+  await expect(page.getByRole('alert')).toContainText('até 2 hóspedes por unidade');
   await page.getByLabel('Hóspedes').fill('2');
   await expect(page.getByText('Estimativa: 2 noite(s) × 1 quarto(s)')).toContainText('440,00');
   await page.getByRole('button', { name: 'Reservar' }).click();
@@ -360,7 +361,7 @@ test('favoritos ficam salvos na conta e voltam após recarregar; falha do servid
   await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
   failFavorite = false;
   await page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` }).click();
-  await expect(page.getByText('Nenhuma hospedagem encontrada com esses filtros.')).toBeVisible();
+  await expect(page.getByText('Você ainda não salvou hospedagens.', { exact: false })).toBeVisible();
   expect(favorites).toEqual([]);
   await page.goto('/#/app/profile');
   await expect(page.getByText('0 hospedagens favoritas')).toBeVisible();

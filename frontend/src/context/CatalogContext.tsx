@@ -8,6 +8,8 @@ import { useLocation } from 'react-router-dom';
 type Catalog = {
   hotels: HotelRecord[]; rooms: RoomRecord[]; guides: GuideRecord[];
   loading: boolean; error: string; retry: () => void;
+  // ready: já houve uma carga bem-sucedida; atualizações seguintes mantêm a lista na tela (refreshing).
+  ready: boolean; refreshing: boolean;
   // Favoritos ficam no servidor (tb_favorito) e acompanham a conta em qualquer aparelho.
   favorites: string[]; favoritesLoading: boolean; favoriteError: string;
   pendingFavorites: string[]; toggleFavorite: (id: string) => void;
@@ -22,6 +24,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(n => n + 1), []);
   useEffect(() => {
@@ -68,6 +71,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
           setHotels(active);
           setRooms(r.filter(item => item.status === 'DISPONIVEL' && published(item) && hotelIds.has(String(item.id_hotel))));
           setGuides(g.filter(item => item.status === 'ATIVO' && published(item) && item.status_aprovacao === 'APROVADO'));
+          setReady(true);
         }
       })
       .catch(e => { if (!controller.signal.aborted) setError(messageOf(e)); })
@@ -95,8 +99,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         pending.current.delete(id); setPendingFavorites([...pending.current]);
       });
   }, []);
-  const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite }),
-    [hotels, rooms, guides, loading, error, retry, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite]);
+  const refreshing = loading && ready;
+  const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, ready, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite }),
+    [hotels, rooms, guides, loading, error, retry, ready, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useCatalog() {

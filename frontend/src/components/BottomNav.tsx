@@ -5,7 +5,7 @@ import Icon, { type IconName } from './Icon';
 
 const tabs: { path: string; label: string; icon: IconName }[] = [
   { path: '/app/home', label: 'Início', icon: 'home' },
-  { path: '/app/explore', label: 'Explorar', icon: 'compass' },
+  { path: '/app/favorites', label: 'Favoritos', icon: 'heart' },
   { path: '/app/guides', label: 'Guias', icon: 'pin' },
   { path: '/app/reservations', label: 'Reservas', icon: 'calendar' },
   { path: '/app/profile', label: 'Perfil', icon: 'user' },
@@ -16,7 +16,7 @@ export default function BottomNav() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const activeTab = pathname.startsWith('/hotel') || pathname.startsWith('/guia') || pathname.startsWith('/app/admin') || ['/app/security', '/app/edit-profile'].includes(pathname)
-    ? '/app/profile' : pathname.startsWith('/app/hotel') || pathname === '/app/favorites' ? '/app/home' : pathname === '/app/search' ? '/app/explore' : pathname.startsWith('/app/guide/') ? '/app/guides' : ['/app/booking', '/app/payment', '/app/payment-status'].includes(pathname) ? '/app/reservations' : pathname;
+    ? '/app/profile' : pathname.startsWith('/app/hotel') ? '/app/home' : pathname.startsWith('/app/guide/') ? '/app/guides' : ['/app/booking', '/app/payment', '/app/payment-status'].includes(pathname) ? '/app/reservations' : pathname;
 
   return <nav aria-label="Navegação principal" className="site-nav">
     <div className="site-nav-inner">

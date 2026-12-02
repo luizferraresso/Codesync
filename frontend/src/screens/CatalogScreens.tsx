@@ -6,147 +6,201 @@ import { Empty, ErrorNotice, Page } from '../components/Page';
 import { PublishedPhotos } from '../components/PhotoManager';
 import { useCatalog } from '../context/CatalogContext';
 import { useAuth } from '../context/AuthContext';
-import { amenitiesOf, money } from '../lib/format';
+import { amenitiesOf, lowestRate, money, placeOf, roomFacts } from '../lib/format';
 import type { HotelRecord, RoomRecord } from '../api/types';
 
-export function CatalogStatus() {
-  const { loading, error, retry } = useCatalog();
-  if (loading) return <p role="status" className="notice">Carregando o catálogo...</p>;
-  return error ? <ErrorNotice message={error} retry={retry} /> : <button type="button" onClick={retry} className="refresh-button"><Icon name="refresh" size={17} />Atualizar catálogo</button>;
+/** Situação do catálogo: carga inicial, erro com nova tentativa ou atualização discreta (a lista já carregada continua na tela). */
+export function CatalogStatus({ quiet = false }: { quiet?: boolean }) {
+  const { loading, error, retry, ready, refreshing } = useCatalog();
+  if (loading && !ready) return <p role="status" className="catalog-loading">Carregando o catálogo...</p>;
+  // Telas de detalhe: sem botão de atualizar; só avisam falha (a lista é revalidada ao navegar e ao voltar à aba).
+  if (quiet && !error) return null;
+  return <div className="catalog-status">
+    {error && <ErrorNotice message={ready ? `Não foi possível atualizar agora: ${error}. Mostrando a última versão carregada.` : error} retry={retry} />}
+    {!error && <button type="button" onClick={retry} className="refresh-button" aria-busy={refreshing} disabled={refreshing}>
+      <Icon name="refresh" size={16} className={refreshing ? 'is-spinning' : undefined} />Atualizar catálogo
+    </button>}
+    <span role="status" className="sr-only">{refreshing ? 'Atualizando o catálogo' : ''}</span>
+  </div>;
 }
 
 function PhotoPlaceholder({ guide = false }: { guide?: boolean }) {
-  return <div className="photo-placeholder"><Icon name={guide ? 'compass' : 'building'} size={56} /><span>{guide ? 'Conheça seu guia' : 'Fotos em breve'}</span></div>;
+  return <div className="photo-placeholder"><Icon name={guide ? 'compass' : 'building'} size={48} /><span>{guide ? 'Foto do guia ainda não publicada' : 'Fotos ainda não publicadas'}</span></div>;
 }
+
+const categoryLabel = (value?: string | null) => ({ APART_HOTEL: 'Apart-hotel', HOTEL: 'Hotel', POUSADA: 'Pousada', RESORT: 'Resort', HOSTEL: 'Hostel', OUTRO: 'Hospedagem' } as Record<string, string>)[value || ''] || 'Hospedagem';
 
 function HotelCard({ hotel }: { hotel: HotelRecord }) {
   const { rooms, favorites, pendingFavorites, toggleFavorite } = useCatalog();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const prices = rooms.filter(room => String(room.id_hotel) === String(hotel.id_hotel)).map(room => Number(room.valor_diaria)).filter(Number.isFinite);
+  const rate = lowestRate(rooms, hotel.id_hotel);
   const id = String(hotel.id_hotel);
   const liked = favorites.includes(id);
   const saving = pendingFavorites.includes(id);
+  const place = placeOf(hotel.localizacao);
   const onFavorite = () => user ? toggleFavorite(id) : navigate('/login', { state: { from: pathname } });
   return <article className="hotel-card">
     <div className="hotel-card-media">
-      <Link to={`/app/hotel/${hotel.id_hotel}`} aria-label={`Conhecer ${hotel.nome}`}>
+      <Link to={`/app/hotel/${hotel.id_hotel}`} aria-label={`Conhecer ${hotel.nome}`} tabIndex={-1}>
         <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} cover fallback={<PhotoPlaceholder />} />
       </Link>
       <button type="button" aria-label={`${liked ? 'Remover dos' : 'Adicionar aos'} favoritos: ${hotel.nome}`} aria-pressed={liked} aria-busy={saving} disabled={saving} title={user ? undefined : 'Entre na sua conta para salvar favoritos'} onClick={onFavorite} className="favorite-button">
-        <Icon name="heart" size={21} filled={liked} />
+        <Icon name="heart" size={20} filled={liked} />
       </button>
     </div>
     <Link to={`/app/hotel/${hotel.id_hotel}`} className="hotel-card-body">
-      <p className="eyebrow">{hotel.categoria?.replaceAll('_', ' ') || 'Hospedagem'}</p>
+      <p className="eyebrow">{categoryLabel(hotel.categoria).toLocaleUpperCase('pt-BR')}</p>
       <h3>{hotel.nome}</h3>
+      {place && <p className="hotel-place"><Icon name="pin" size={15} />{place}</p>}
+      <p className="hotel-price">{rate != null ? <>A partir de <strong>{money(rate)}</strong><span> / diária</span></> : 'Consulte os quartos'}</p>
       <p className="hotel-description">{hotel.descricao || 'Conheça esta hospedagem.'}</p>
-      <p className="hotel-price">{prices.length ? <>A partir de <strong>{money(Math.min(...prices))}</strong><span> / diária</span></> : 'Consulte os quartos'}</p>
     </Link>
   </article>;
 }
 
-export function CatalogScreen({ favoritesOnly = false, explore = false }: { favoritesOnly?: boolean; explore?: boolean }) {
-  const { hotels, loading, error, favorites, favoritesLoading, favoriteError } = useCatalog();
+const CATEGORIES: [string, string][] = [['TODOS', 'Todos'], ['HOTEL', 'Hotéis'], ['POUSADA', 'Pousadas'], ['RESORT', 'Resorts'], ['HOSTEL', 'Hostels']];
+
+export function CatalogScreen({ favoritesOnly = false }: { favoritesOnly?: boolean }) {
+  const { hotels, guides, loading, error, ready, favorites, favoritesLoading, favoriteError } = useCatalog();
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('TODOS');
-  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const matches = hotels.filter(hotel => (!favoritesOnly || favorites.includes(String(hotel.id_hotel))) && (category === 'TODOS' || hotel.categoria === category) && normalize(`${hotel.nome} ${hotel.descricao ?? ''}`).includes(normalize(query)));
-  const title = favoritesOnly ? 'Seus lugares favoritos' : explore ? 'Descubra sua próxima viagem' : 'Para onde vamos hoje?';
+  const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const matches = hotels.filter(hotel => (!favoritesOnly || favorites.includes(String(hotel.id_hotel))) && (category === 'TODOS' || hotel.categoria === category) && normalize(`${hotel.nome} ${hotel.descricao ?? ''} ${placeOf(hotel.localizacao)}`).includes(normalize(query)));
+  const title = favoritesOnly ? 'Seus favoritos' : 'Para onde vamos hoje?';
+  const showList = ready || (!loading && !error);
 
   return <section className="catalog">
-    <div className="mobile-brand"><Logo size={34} /><Link to={user ? '/app/profile' : '/login'} className="secondary-button">{user ? 'Meu perfil' : 'Entrar'}</Link></div>
+    <div className="mobile-brand"><Logo size={30} /><Link to={user ? '/app/profile' : '/login'} className="secondary-button compact">{user ? 'Meu perfil' : 'Entrar'}</Link></div>
     <header className="catalog-hero"><div className="catalog-hero-inner">
-      <p className="eyebrow">{favoritesOnly ? 'Suas próximas descobertas' : 'Hospedagens & experiências'}</p>
       <h1>{title}</h1>
-      <p className="catalog-hero-copy">{user ? `Olá, ${user.nome.split(' ')[0]}! ` : ''}{favoritesOnly ? 'Reúna os lugares que fazem parte dos seus planos.' : 'Encontre um lugar para ficar e descubra o que torna cada viagem especial.'}</p>
-      <span className="hero-compass" aria-hidden="true"><Icon name="compass" size={80} /></span>
+      <p className="catalog-hero-copy">{user ? `Olá, ${user.nome.split(' ')[0]}! ` : ''}{favoritesOnly ? 'As hospedagens que você salvou, no site e no app.' : 'Hospedagens publicadas, com fotos, quartos e diárias.'}</p>
       <label className="sr-only" htmlFor="hotel-search">Buscar hospedagem</label>
-      <div className="catalog-search"><Icon name="search" size={22} /><input id="hotel-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome ou descrição do hotel..." /></div>
+      <div className="catalog-search"><Icon name="search" size={20} /><input id="hotel-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, descrição ou cidade" enterKeyHint="search" /></div>
     </div></header>
     <div className="catalog-content">
       <div className="category-filters" role="group" aria-label="Categorias">
-        {[['TODOS', 'Todos'], ['HOTEL', 'Hotéis'], ['POUSADA', 'Pousadas'], ['RESORT', 'Resorts'], ['HOSTEL', 'Hostels']].map(([value, label]) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)} className="category-chip">{label}</button>)}
+        {CATEGORIES.map(([value, label]) => <button key={value} type="button" aria-pressed={category === value} onClick={() => setCategory(value)} className="category-chip">{label}</button>)}
       </div>
-      {favoritesOnly && <p className="text-sm text-gray-500">{favoritesLoading ? 'Carregando seus favoritos…' : 'Seus favoritos ficam salvos na sua conta, no site e no app.'}</p>}
+      {favoritesOnly && favoritesLoading && <p role="status" className="text-sm text-gray-500">Carregando seus favoritos…</p>}
       {favoriteError && <p role="alert" className="error-notice">{favoriteError}</p>}
-      <div className="results-heading"><div><h2 className="section-title">{favoritesOnly ? 'Hospedagens salvas' : 'Encontre seu lugar'}</h2>{!loading && !error && <p aria-live="polite">{matches.length} {matches.length === 1 ? 'opção para conhecer' : 'opções para conhecer'}</p>}</div><CatalogStatus /></div>
-      {!loading && !error && (matches.length ? <div className={`hotel-grid ${matches.length === 1 ? 'single' : matches.length === 2 ? 'two' : ''}`}>{matches.map(hotel => <HotelCard key={hotel.id_hotel} hotel={hotel} />)}</div> : <Empty>
-        <p>{hotels.length ? 'Nenhuma hospedagem encontrada com esses filtros.' : 'Ainda não há hospedagens cadastradas disponíveis. Volte em breve.'}</p>
+      <div className="results-heading"><div><h2 className="section-title">{favoritesOnly ? 'Hospedagens salvas' : 'Hospedagens'}</h2>{showList && <p aria-live="polite">{matches.length} {matches.length === 1 ? 'opção para conhecer' : 'opções para conhecer'}</p>}</div><CatalogStatus /></div>
+      {showList && (matches.length ? <div className={`hotel-grid ${matches.length === 1 ? 'single' : matches.length === 2 ? 'two' : ''}`}>{matches.map(hotel => <HotelCard key={hotel.id_hotel} hotel={hotel} />)}</div> : <Empty>
+        <p>{hotels.length ? (favoritesOnly && !favorites.length ? 'Você ainda não salvou hospedagens. Toque no coração de uma hospedagem para guardá-la aqui.' : 'Nenhuma hospedagem encontrada com esses filtros.') : 'Ainda não há hospedagens cadastradas disponíveis. Volte em breve.'}</p>
         {(query || category !== 'TODOS') && <button type="button" className="secondary-button mt-5" onClick={() => { setQuery(''); setCategory('TODOS'); }}>Limpar filtros</button>}
-        {favoritesOnly && <Link to="/app/home" className="secondary-button mt-5">Explorar hospedagens</Link>}
+        {favoritesOnly && <Link to="/app/home" className="secondary-button mt-5">Ver hospedagens</Link>}
       </Empty>)}
-      <aside className="guide-promo"><div className="guide-promo-copy"><span className="guide-promo-icon"><Icon name="compass" size={27} /></span><div><h2 className="font-display font-semibold">Conheça quem conhece o destino</h2><p>Descubra a região pelo olhar de quem vive nela.</p></div></div><Link to="/app/guides" className="secondary-button">Explorar guias locais</Link></aside>
+      {/* Guias só são sugeridos quando há guias publicados no catálogo. */}
+      {!favoritesOnly && guides.length > 0 && <aside className="guide-promo"><div className="guide-promo-copy"><span className="guide-promo-icon"><Icon name="compass" size={24} /></span><div><h2 className="font-display font-semibold">Guias locais</h2><p>{guides.length === 1 ? '1 guia publicado' : `${guides.length} guias publicados`} para conhecer a região.</p></div></div><Link to="/app/guides" className="secondary-button">Ver guias</Link></aside>}
     </div>
   </section>;
 }
 
 function RoomCard({ room, hotelId, detail = false }: { room: RoomRecord; hotelId: string; detail?: boolean }) {
-  return <article className="card room-card">
+  const facts = roomFacts(room);
+  const booking = `/app/booking?quarto=${encodeURIComponent(room.id_tipo_quarto)}`;
+  return <article className={`card room-card ${detail ? 'is-detail' : ''}`}>
     <PublishedPhotos resource="quartos" id={room.id_tipo_quarto} title={room.nome} version={room.versao} cover={!detail} fallback={<PhotoPlaceholder />} />
-    <div><span className="status-badge">{room.tipo}</span><h2 className="font-display font-semibold text-lg mt-3">{room.nome}</h2></div>
-    <p className="room-meta">Até {room.capacidade} hóspedes{room.tamanho_m2 ? ` · ${room.tamanho_m2} m²` : ''}{room.quantidade_camas ? ` · ${room.quantidade_camas} cama(s)` : ''}</p>
-    {detail && <p className="detail-prose">{room.descricao || 'Descrição não informada.'}</p>}
-    <p className="room-price">{money(room.valor_diaria)}<span>/ diária de referência</span></p>
-    {detail ? <><Link className="primary-button" to={`/app/booking?quarto=${encodeURIComponent(room.id_tipo_quarto)}`}>Reservar este quarto</Link><p className="text-sm text-gray-500">O total é calculado na reserva. Ainda não há consulta de disponibilidade por data.</p></> : <Link className="secondary-button" to={`/app/hotel/${hotelId}/room/${room.id_tipo_quarto}`}>Ver detalhes</Link>}
+    <div className="room-card-body">
+      <div className="room-card-title">{/* No detalhe, o nome já é o título da página. */}{!detail && <h3>{room.nome}</h3>}{room.tipo && <span className="status-badge">{room.tipo}</span>}</div>
+      {facts.length > 0 && <ul className="room-facts" aria-label="Características do quarto">{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+      {detail && <p className="detail-prose">{room.descricao || 'Descrição não informada.'}</p>}
+      <p className="room-price">{money(room.valor_diaria)}<span> / diária de referência</span></p>
+      {detail && <><Link className="primary-button" to={booking}>Reservar este quarto</Link><p className="text-sm text-gray-500">O total é calculado na reserva. Ainda não há consulta de disponibilidade por data.</p></>}
+    </div>
+    {!detail && <div className="room-actions"><Link className="primary-button" to={booking} aria-label={`Reservar ${room.nome}`}>Reservar</Link><Link className="secondary-button" to={`/app/hotel/${hotelId}/room/${room.id_tipo_quarto}`}>Ver detalhes</Link></div>}
   </article>;
+}
+
+const AMENITIES_PREVIEW = 6;
+
+function AboutHotel({ hotel }: { hotel: HotelRecord }) {
+  const [moreText, setMoreText] = useState(false);
+  const [allAmenities, setAllAmenities] = useState(false);
+  const amenities = amenitiesOf(hotel.comodidades);
+  const description = hotel.descricao || 'Descrição não informada.';
+  const long = description.length > 280;
+  const visible = allAmenities ? amenities : amenities.slice(0, AMENITIES_PREVIEW);
+  return <div className="detail-info">
+    <section className="card" aria-labelledby="sobre-hospedagem"><h2 id="sobre-hospedagem" className="detail-section-title">Sobre a hospedagem</h2>
+      <p id="descricao-hospedagem" className={`detail-prose whitespace-pre-line ${long && !moreText ? 'is-clamped' : ''}`}>{description}</p>
+      {long && <button type="button" className="text-button" aria-expanded={moreText} aria-controls="descricao-hospedagem" onClick={() => setMoreText(!moreText)}>{moreText ? 'Mostrar menos' : 'Ler descrição completa'}</button>}
+      {(hotel.checkin_inicio || hotel.checkout_fim) && <p className="text-sm text-gray-600 mt-3">{hotel.checkin_inicio && <>Check-in a partir de {hotel.checkin_inicio.slice(0, 5)}</>}{hotel.checkin_inicio && hotel.checkout_fim && ' · '}{hotel.checkout_fim && <>Checkout até {hotel.checkout_fim.slice(0, 5)}</>}</p>}
+    </section>
+    {amenities.length > 0 && <section className="card" aria-labelledby="comodidades"><h2 id="comodidades" className="detail-section-title">Comodidades</h2>
+      <ul id="lista-comodidades" className="amenities">{visible.map((amenity, index) => <li key={index}><Icon name="check" size={17} className="text-violet-700" />{amenity}</li>)}</ul>
+      {amenities.length > AMENITIES_PREVIEW && <button type="button" className="text-button mt-2" aria-expanded={allAmenities} aria-controls="lista-comodidades" onClick={() => setAllAmenities(!allAmenities)}>{allAmenities ? 'Mostrar menos' : `Ver todas as ${amenities.length} comodidades`}</button>}
+    </section>}
+  </div>;
 }
 
 export function HotelDetailScreen({ roomsOnly = false, roomOnly = false }: { roomsOnly?: boolean; roomOnly?: boolean }) {
   const { id, roomId } = useParams();
-  const { hotels, rooms, loading, error } = useCatalog();
+  const { hotels, rooms, loading, error, ready } = useCatalog();
   const hotel = hotels.find(item => String(item.id_hotel) === id);
   const matches = rooms.filter(room => String(room.id_hotel) === id && (!roomOnly || String(room.id_tipo_quarto) === roomId));
-  return <Page wide={!roomOnly} title={roomOnly ? 'Detalhes do quarto' : roomsOnly ? 'Conheça os quartos' : 'Sua próxima hospedagem'} back={roomsOnly || roomOnly ? `/app/hotel/${id}` : '/app/home'}>
-    <div className="flex justify-end"><CatalogStatus /></div>
-    {!loading && !error && (!hotel ? <Empty>Hospedagem não encontrada ou indisponível.</Empty> : <>
+  const showContent = ready || (!loading && !error);
+  const rate = hotel ? lowestRate(rooms, hotel.id_hotel) : null;
+  const place = placeOf(hotel?.localizacao);
+  const goToRooms = () => { const target = document.getElementById('quartos'); target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); target?.focus({ preventScroll: true }); };
+  const title = roomOnly ? (matches[0]?.nome || 'Detalhes do quarto') : roomsOnly ? 'Quartos' : hotel?.nome || 'Hospedagem';
+  return <Page wide={!roomOnly} title={title} back={roomsOnly || roomOnly ? `/app/hotel/${id}` : '/app/home'}>
+    <CatalogStatus quiet />
+    {showContent && (!hotel ? <Empty>Hospedagem não encontrada ou indisponível.</Empty> : <>
       {!roomsOnly && !roomOnly && <>
-        <div className="detail-intro"><p className="eyebrow">{hotel.categoria?.replaceAll('_', ' ')}</p><h2>{hotel.nome}</h2>
-          {!!hotel.classificacao && <p className="text-sm text-gray-600"><span className="text-orange-600" aria-hidden="true">{ '★'.repeat(hotel.classificacao)}</span> · Classificação informada: {hotel.classificacao} estrelas</p>}
+        <div className="detail-summary">
+          <div className="detail-summary-text">
+            <p className="eyebrow">{categoryLabel(hotel.categoria).toLocaleUpperCase('pt-BR')}</p>
+            {place && <p className="hotel-place"><Icon name="pin" size={16} />{place}</p>}
+            {!!hotel.classificacao && <p className="text-sm text-gray-600"><span className="text-orange-600" aria-hidden="true">{'★'.repeat(hotel.classificacao)}</span> {hotel.classificacao} {hotel.classificacao === 1 ? 'estrela' : 'estrelas'} · classificação informada pela hospedagem</p>}
+          </div>
+          <div className="detail-cta">
+            <p className="detail-rate">{rate != null ? <><span>A partir de</span><strong>{money(rate)}</strong><span>/ diária</span></> : <span>Diárias nos quartos</span>}</p>
+            {matches.length > 0 && <button type="button" className="primary-button" onClick={goToRooms}>Ver quartos <span className="detail-cta-count">({matches.length})</span></button>}
+          </div>
         </div>
         <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} fallback={<PhotoPlaceholder />} />
-        <div className="detail-info"><div className="card"><h3 className="font-semibold text-lg mb-4">Sobre a hospedagem</h3><p className="detail-prose whitespace-pre-line">{hotel.descricao || 'Descrição não informada.'}</p></div>
-          {amenitiesOf(hotel.comodidades).length > 0 && <div className="card"><h3 className="font-semibold text-lg mb-4">Comodidades</h3><ul className="amenities">{amenitiesOf(hotel.comodidades).map((amenity, index) => <li key={index}><Icon name="check" size={18} className="text-violet-700" />{amenity}</li>)}</ul></div>}
-        </div>
-        <div><h3 className="section-title">Quartos cadastrados</h3><p className="text-sm text-gray-500 mt-2">Encontre o espaço que combina com a sua viagem.</p></div>
+        <AboutHotel hotel={hotel} />
+        <div id="quartos" tabIndex={-1} className="rooms-anchor"><h2 className="section-title">Quartos</h2><p className="text-sm text-gray-500 mt-1">{matches.length === 1 ? '1 opção' : `${matches.length} opções`} · diárias de referência, sem consulta de disponibilidade por data.</p></div>
       </>}
       {matches.length ? <div className={roomOnly ? 'room-detail' : 'room-grid'}>{matches.map(room => <RoomCard key={room.id_tipo_quarto} room={room} hotelId={id!} detail={roomOnly} />)}</div> : <Empty>Nenhum quarto disponível para consulta.</Empty>}
-      <p className="text-xs text-gray-500">Os valores são diárias de referência do catálogo. O total é calculado ao criar a reserva. Ainda não há bloqueio de vagas por período.</p>
+      <p className="text-xs text-gray-500">Os valores são diárias de referência do catálogo. O total é calculado pelo servidor ao criar a reserva. Ainda não há bloqueio de vagas por período.</p>
     </>)}
   </Page>;
 }
 
 export function GuidesCatalogScreen() {
-  const { guides, loading, error } = useCatalog();
+  const { guides, loading, error, ready } = useCatalog();
   const [query, setQuery] = useState('');
   const matches = guides.filter(guide => `${guide.nome} ${guide.especialidade ?? ''} ${guide.area_atuacao ?? ''}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
+  const showList = ready || (!loading && !error);
   return <Page title="Guias locais" wide>
-    <div><p className="eyebrow">Um novo olhar sobre a viagem</p><p className="detail-prose mt-2">Conheça os profissionais e suas especialidades.</p></div>
-    <div className="catalog-search !mt-0"><Icon name="search" size={22} /><input aria-label="Buscar guia" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, especialidade ou região..." /></div>
-    <div className="results-heading"><p>{!loading && !error && `${matches.length} ${matches.length === 1 ? 'profissional' : 'profissionais'}`}</p><CatalogStatus /></div>
-    {!loading && !error && (matches.length ? <div className="guide-grid">{matches.map(guide => <Link key={guide.id_guia} className="card guide-card" to={`/app/guide/${guide.id_guia}`}>
+    {(guides.length > 0 || query) && <div className="catalog-search !mt-0"><Icon name="search" size={20} /><input aria-label="Buscar guia" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, especialidade ou região" /></div>}
+    <div className="results-heading"><p>{showList && `${matches.length} ${matches.length === 1 ? 'profissional' : 'profissionais'}`}</p><CatalogStatus /></div>
+    {showList && (matches.length ? <div className="guide-grid">{matches.map(guide => <Link key={guide.id_guia} className="card guide-card" to={`/app/guide/${guide.id_guia}`}>
       <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} cover fallback={<PhotoPlaceholder guide />} />
       <h2 className="font-display font-semibold text-lg mt-2">{guide.nome}</h2><p className="text-violet-700 text-sm">{guide.especialidade || 'Guia de turismo'}</p>
       <p className="text-gray-500 text-sm flex gap-2 items-center"><Icon name="pin" size={16} />{guide.area_atuacao || 'Área de atuação não informada'}</p>
       <p className="font-semibold mt-2">{guide.valor_diaria == null ? 'Valor sob consulta' : `${money(guide.valor_diaria)} / diária de referência`}</p>
-    </Link>)}</div> : <Empty><p>Nenhum guia encontrado. Novos profissionais aparecerão aqui quando estiverem disponíveis.</p>{query && <button type="button" className="secondary-button mt-5" onClick={() => setQuery('')}>Limpar busca</button>}<Link className="secondary-button mt-5" to="/app/home">Explorar hospedagens</Link></Empty>)}
+    </Link>)}</div> : <Empty><p>{query ? 'Nenhum guia encontrado com essa busca.' : 'Nenhum guia encontrado. Ainda não há guias publicados; novos profissionais aparecerão aqui depois da aprovação.'}</p>{query && <button type="button" className="secondary-button mt-5" onClick={() => setQuery('')}>Limpar busca</button>}<Link className="secondary-button mt-5" to="/app/home">Ver hospedagens</Link></Empty>)}
   </Page>;
 }
 
 export function GuideDetailScreen() {
   const { id } = useParams();
-  const { guides, loading, error } = useCatalog();
+  const { guides, loading, error, ready } = useCatalog();
   const guide = guides.find(item => String(item.id_guia) === id);
-  return <Page title="Conheça seu guia" back="/app/guides">
-    <div className="flex justify-end"><CatalogStatus /></div>
-    {!loading && !error && (guide ? <>
-      <div className="detail-intro"><p className="eyebrow">{guide.especialidade || 'Guia local'}</p><h2>{guide.nome}</h2><p className="text-gray-600 flex items-center gap-2"><Icon name="pin" size={18} />{guide.area_atuacao}</p></div>
+  const showContent = ready || (!loading && !error);
+  return <Page title={guide?.nome || 'Guia local'} back="/app/guides">
+    <CatalogStatus quiet />
+    {showContent && (guide ? <>
+      <div className="detail-intro"><p className="eyebrow">{guide.especialidade || 'Guia local'}</p><p className="text-gray-600 flex items-center gap-2"><Icon name="pin" size={18} />{guide.area_atuacao}</p></div>
       <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} fallback={<PhotoPlaceholder guide />} />
-      <div className="card"><h3 className="font-semibold text-lg mb-4">Conheça o profissional</h3><p className="detail-prose whitespace-pre-line">{guide.descricao || 'Apresentação não informada.'}</p>
-        {guide.servicos_oferecidos && <><h3 className="font-semibold text-lg mt-6 mb-3">Serviços oferecidos</h3><p className="detail-prose whitespace-pre-line">{guide.servicos_oferecidos}</p></>}
-      </div><p className="notice">A contratação de guias ainda não está disponível nesta etapa.</p>
+      <div className="card"><h2 className="detail-section-title">Conheça o profissional</h2><p className="detail-prose whitespace-pre-line">{guide.descricao || 'Apresentação não informada.'}</p>
+        {guide.servicos_oferecidos && <><h3 className="detail-section-title mt-6">Serviços oferecidos</h3><p className="detail-prose whitespace-pre-line">{guide.servicos_oferecidos}</p></>}
+      </div><p className="notice">A contratação de guias ainda não está disponível pelo HospedJá. Esta página apresenta o profissional publicado.</p>
     </> : <Empty>Guia não encontrado ou indisponível.</Empty>)}
   </Page>;
 }

@@ -203,15 +203,9 @@ export default function App() {
                       element={<CatalogScreen />}
                     />
 
-                    <Route
-                      path="explore"
-                      element={<CatalogScreen explore />}
-                    />
-
-                    <Route
-                      path="search"
-                      element={<CatalogScreen explore />}
-                    />
+                    {/* "Explorar" duplicava o Início: os links antigos continuam funcionando por redirecionamento. */}
+                    <Route path="explore" element={<Navigate to="/app/home" replace />} />
+                    <Route path="search" element={<Navigate to="/app/home" replace />} />
 
                     <Route
                       path="hotel/:id"

@@ -64,7 +64,9 @@ const expect = req('@playwright/test').expect.configure({ timeout: 20000 });
     const firstHotel = page.getByRole('link', { name: /^Conhecer / }).first();
     if (await firstHotel.isVisible()) {
       await firstHotel.click();
-      await expect(page.getByRole('heading', { name: 'Sua próxima hospedagem' })).toBeVisible();
+      // O título da página passou a ser o nome real da hospedagem; a seção de quartos tem âncora própria.
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page.locator('#quartos')).toBeAttached();
       await width('Detalhes');
       const thumbs = page.getByRole('button', { name: /^Ver foto / });
       if (await thumbs.count() > 1) {
