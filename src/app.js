@@ -69,6 +69,15 @@ app.use('/api/v1/hoteis', require('./routes/catalog.routes')('hoteis'));
 app.use('/api/v1/quartos', require('./routes/catalog.routes')('quartos'));
 app.use('/api/v1/guias', require('./routes/catalog.routes')('guias'));
 app.use('/api/v1/reservas', require('./routes/reservation.routes'));
+// Retorno do Checkout Pro: só redireciona para a tela de status, que consulta o backend.
+// Os parâmetros que o Mercado Pago acrescenta (status, payment_id...) são ignorados aqui.
+app.get('/api/v1/pagamentos/retorno', (req, res) => {
+  const id = typeof req.query.reserva === 'string' && /^[1-9]\d{0,19}$/.test(req.query.reserva) ? req.query.reserva : null;
+  res.set('Cache-Control', 'no-store');
+  res.redirect(303, id ? `/#/app/payment-status?reserva=${id}` : '/#/app/reservations');
+});
+app.get('/api/v1/pagamentos/configuracao', (_req, res) =>
+  res.json({ data: require('./services/checkout.service').config() }));
 app.use('/api/v1/pagamentos', require('./routes/payment.routes'));
 app.use('/api/v1/ocorrencias', require('./routes/occurrence.routes'));
 app.use('/api/v1/favoritos', require('./routes/favorite.routes'));

@@ -39,11 +39,15 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | PATCH | `/guias/:id` | ADMIN ou próprio guia interno | Guia não edita aprovação nem status |
 | DELETE | `/guias/:id` | ADMIN ou próprio guia interno | Desativação lógica |
 | GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas) |
-| POST | `/reservas` | Autenticado | Cria rascunho pendente sem preço/estoque |
+| POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação e a capacidade e calcula o total; sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
 | PATCH | `/reservas/:id` | Proprietário ou ADMIN | Edita observações de pendente |
-| DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela somente rascunho SEM pagamento |
+| DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela reserva PENDENTE sem pagamento pendente ou aprovado (tentativas recusadas/expiradas não impedem) |
+| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga ou checkout em andamento |
+| GET | `/reservas/:id/pagamento` | Proprietário ou ADMIN | Consulta o Mercado Pago e aplica a transição conferida (aprovado confirma a reserva); nunca devolve o ID da transação externa |
+| GET | `/pagamentos/retorno` | Público | URL de retorno do checkout: só redireciona (303) para a tela de status; não altera nada |
+| GET | `/pagamentos/configuracao` | Público | Informa se o pagamento online está ligado, sem segredos |
 | GET | `/pagamentos`, `/pagamentos/:id` | Proprietário ou ADMIN | Histórico próprio, sem transação externa no retorno ao cliente |
-| POST | `/pagamentos` | ADMIN | Bloqueia/valida a reserva na transação e cria lançamento PENDENTE, sem cobrança |
+| POST | `/pagamentos` | ADMIN | Lançamento preliminar PENDENTE, sem cobrança (legado; um checkout posterior do cliente expira esse lançamento) |
 | GET | `/ocorrencias`, `/ocorrencias/:id` | Autor ou ADMIN | Consulta próprio registro |
 | POST | `/ocorrencias` | Autenticado | Abre ocorrência; valida propriedade/coerência das reservas e alvos informados |
 | PATCH | `/ocorrencias/:id/analise` | ADMIN | Análise e decisão HUMANA, sem punição |
@@ -95,6 +99,12 @@ Rascunho de reserva: `POST /reservas` (não bloqueia disponibilidade):
 {"checkin":"2027-06-15","checkout":"2027-06-20","quantidade_hospedes":2,"observacoes":"Viagem demonstrativa"}
 ```
 
+Reserva de quarto, com total calculado no servidor: `POST /reservas`:
+
+```json
+{"checkin":"2027-06-15","checkout":"2027-06-20","quantidade_hospedes":2,"id_tipo_quarto":"9","quantidade_quartos":1}
+```
+
 Ocorrência: `POST /ocorrencias`:
 
 ```json
@@ -111,7 +121,7 @@ Análise humana: `PATCH /ocorrencias/1/analise` (ADMIN):
 
 - A classe `Hospedagem` é a tabela `tb_hotel`; `Quarto` corresponde a `tb_tipo_quarto`, refletindo o DER v4 (Parte 1).
 - Logs novos de autenticação, alterações, reservas, cancelamentos e decisões usam os destinos canônicos por domínio, com transação e sanitização. A `tb_log` permanece como arquivo histórico somente leitura. O documento técnico atribui logs a **RF32–RF34**, e RF26 ao chatbot (divergência em `message.txt`).
-- A política de pagamentos do diagrama de sequência (prazo de 7 dias) **ainda não é implementada**; nenhuma reserva pode ser confirmada por esta API preliminar. O fluxo real exige validação de disponibilidade, preço e webhook autenticamente verificado.
+- A reserva só é confirmada depois que o backend consulta o Mercado Pago e confere referência, valor, moeda e ambiente do pagamento (modo de teste). A política de prazo de 7 dias do diagrama de sequência, a disponibilidade por datas e o webhook assinado **ainda não são implementados**.
 - A ocorrência não gera penalidade automática. O módulo `tb_penalidade` existe no banco para etapa posterior, conforme o documento de punições.
 - Campo `senha_hash` jamais retorna por HTTP. `documento_identidade` de guias externos e internos não é divulgado em consulta pública. Conexões ficam em variáveis de ambiente.
 

@@ -29,7 +29,10 @@ ROLE = 'hospedja-ec2-role'
 DB_INSTANCE = 'hospedja-db'
 PUBLIC = 'https://44.201.28.10'
 APP_ACCOUNT = "'hospedja_app'@'%'"
-WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito']
+WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito',
+            'tb_reserva', 'tb_reserva_status', 'tb_item_reserva', 'tb_pagamento', 'tb_pagamento_status']
+# Pagamento (Mercado Pago, modo de teste): HOSPEDJA_PAYMENTS_ENABLED=true liga; o token fica só no SSM.
+MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'
 
 
 def required(name):
@@ -278,16 +281,33 @@ echo NGINX_UPLOAD_LIMIT_OK
     run(script, 'nginx', 300)
 
 
+def payments_config():
+    enabled = os.environ.get('HOSPEDJA_PAYMENTS_ENABLED', 'false').strip().lower()
+    if enabled not in ('true', 'false'):
+        raise SystemExit('HOSPEDJA_PAYMENTS_ENABLED deve ser true ou false.')
+    collector = os.environ.get('HOSPEDJA_MP_COLLECTOR_ID', '').strip()
+    if collector and not (collector.isdigit() and len(collector) <= 20):
+        raise SystemExit('HOSPEDJA_MP_COLLECTOR_ID deve ser numérico.')
+    if enabled == 'true':
+        # Confere só os metadados do parâmetro; o valor nunca é lido no computador local.
+        found = aws('ssm', 'describe-parameters', '--parameter-filters', f'Key=Name,Values={MP_TOKEN_PARAMETER}',
+                    '--region', REGION, '--output', 'json')['Parameters']
+        if not found or found[0].get('Type') != 'SecureString':
+            raise SystemExit(f'Crie {MP_TOKEN_PARAMETER} como SecureString antes de ligar o pagamento.')
+    return enabled, collector
+
+
 def phase_deploy():
     check_account()
     info = release_info()
     sender = required('HOSPEDJA_SES_FROM')
+    payments, collector = payments_config()
     script = f'''#!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
 cd {info['release']}
 test -z "$(git status --porcelain)"
-AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL='{sender}' APP_PUBLIC_URL={PUBLIC} bash aws/deploy-ec2.sh
+AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL='{sender}' APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID='{collector}' bash aws/deploy-ec2.sh
 docker inspect --format 'revision={{{{index .Config.Labels "org.opencontainers.image.revision"}}}} commit={{{{index .Config.Labels "com.hospedja.source-commit"}}}} status={{{{.State.Status}}}} user={{{{.Config.User}}}}' hospedja-api
 docker inspect --format '{{{{range .Mounts}}}}{{{{.Destination}}}} {{{{end}}}}' hospedja-api
 docker exec hospedja-api node scripts/preflight-deploy.js
@@ -318,7 +338,12 @@ def phase_verify():
     # E-mail inexistente: resposta genérica 202 sem envio de mensagem.
     checks['forgotPasswordGeneric'] = get('/api/v1/auth/forgot-password', 'POST', json.dumps({'email': 'nao-existe-p7@example.invalid'}).encode())[0]
     checks['publicHotels'] = get('/api/v1/hoteis')[0]
-    ok = checks['health'] == 200 and checks['contracts'] and checks['forgotPasswordGeneric'] == 202 and checks['publicHotels'] == 200 \
+    # Pagamento: rotas publicadas, retorno só redireciona e a chave confere com a pedida no deploy.
+    checks['paymentContracts'] = all(p in spec['paths'] for p in ['/api/v1/reservas/{id}/checkout', '/api/v1/reservas/{id}/pagamento', '/api/v1/pagamentos/retorno'])
+    checks['paymentsEnabled'] = json.loads(get('/api/v1/pagamentos/configuracao')[1])['data']['habilitado']
+    checks['paymentsExpected'] = os.environ.get('HOSPEDJA_PAYMENTS_ENABLED', 'false').strip().lower() == 'true'
+    checks['/api/v1/reservas/1/checkout'] = get('/api/v1/reservas/1/checkout', 'POST', b'{}')[0]
+    ok = checks['health'] == 200 and checks['contracts'] and checks['forgotPasswordGeneric'] == 202 and checks['publicHotels'] == 200         and checks['paymentContracts'] and checks['paymentsEnabled'] == checks['paymentsExpected'] and checks['/api/v1/reservas/1/checkout'] == 401 \
         and all(checks[p] == 401 for p in ['/api/v1/minhas-hospedagens', '/api/v1/solicitacoes-hospedagem', '/api/v1/admin/cadastros', '/api/v1/guias/me'])
     checks['ok'] = ok
     record('verify-public', checks)

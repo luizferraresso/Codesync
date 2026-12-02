@@ -899,9 +899,9 @@
     {
       "event": "RESERVA_CONFIRMADA",
       "domain": "RESERVA",
-      "producer": "FUTURE_BOOKING_SERVICE",
+      "producer": "src/services/checkout.service.js#paymentStatus",
       "operation": "UPDATE",
-      "phase": "FUTURE",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_reserva",
       "fieldsPolicy": "RESERVA",
@@ -913,9 +913,9 @@
     {
       "event": "PAGAMENTO_STATUS_ATUALIZADO",
       "domain": "PAGAMENTO",
-      "producer": "FUTURE_PAYMENT_RECONCILIATION",
+      "producer": "src/services/checkout.service.js#paymentStatus",
       "operation": "UPDATE",
-      "phase": "FUTURE",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_pagamento",
       "fieldsPolicy": "PAGAMENTO",
@@ -930,6 +930,20 @@
       "producer": "FUTURE_PAYMENT_SERVICE",
       "operation": "UPDATE",
       "phase": "FUTURE",
+      "legacyAliases": [],
+      "table": "tb_log_pagamento",
+      "fieldsPolicy": "PAGAMENTO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PAGAMENTO_CHECKOUT_INICIADO",
+      "domain": "PAGAMENTO",
+      "producer": "src/services/checkout.service.js#startCheckout",
+      "operation": "INSERT",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_pagamento",
       "fieldsPolicy": "PAGAMENTO",
@@ -1472,6 +1486,17 @@
       ],
       "legacyAction": "RESERVAS_DELETE",
       "entityIdRule": "ID da reserva, separado do histórico de status",
+      "failureEvent": "REQUISICAO_RECUSADA"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/reservas/:id/checkout",
+      "producer": "checkout.service.startCheckout",
+      "successEvents": [
+        "PAGAMENTO_CHECKOUT_INICIADO"
+      ],
+      "legacyAction": "RESERVAS_POST",
+      "entityIdRule": "ID do pagamento local criado; a referência externa é opaca e o ID da transação externa nunca entra no log",
       "failureEvent": "REQUISICAO_RECUSADA"
     },
     {

@@ -24,10 +24,19 @@ const schema = z.object({
   SES_FROM_EMAIL: z.string().email().optional(),
   AWS_REGION: z.string().min(1).default('us-east-1'),
   APP_PUBLIC_URL: z.string().url().refine(value => value.startsWith('https://'), 'APP_PUBLIC_URL exige HTTPS')
-    .default('https://44.201.28.10')
+    .default('https://44.201.28.10'),
+  // Pagamento (Checkout Pro do Mercado Pago). Desligado por padrão: sem token nada é exigido.
+  PAYMENTS_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  MP_ACCESS_TOKEN: z.string().optional(),
+  // Ambiente esperado dos pagamentos: false = credenciais/contas de teste.
+  MP_EXPECTED_LIVE_MODE: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  MP_EXPECTED_COLLECTOR_ID: z.preprocess(value => value === '' ? undefined : value, z.string().regex(/^\d{1,20}$/).optional()),
+  MP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000)
 }).superRefine((value, ctx) => {
   if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)
     ctx.addIssue({ code: 'custom', path: ['SES_FROM_EMAIL'], message: 'Obrigatorio com PASSWORD_RESET_ENABLED=true' });
+  if (value.PAYMENTS_ENABLED && !/^[A-Za-z0-9_-]{20,300}$/.test(value.MP_ACCESS_TOKEN || ''))
+    ctx.addIssue({ code: 'custom', path: ['MP_ACCESS_TOKEN'], message: 'Obrigatorio com PAYMENTS_ENABLED=true' });
 });
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {

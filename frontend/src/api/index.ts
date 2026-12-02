@@ -13,6 +13,9 @@ import type {
   GuideRecord,
   ReservationRecord,
   ReservationDraft,
+  CheckoutResult,
+  PaymentState,
+  PaymentConfig,
   AuditFilters,
   AuditPage,
   AuditDetail,
@@ -178,6 +181,25 @@ export const api = {
       '/reservas',
       json('POST', data),
     ),
+
+  reservation: (id: string, signal?: AbortSignal) =>
+    request<ReservationRecord>(`/reservas/${encodeURIComponent(id)}`, { signal }),
+
+  room: (id: string, signal?: AbortSignal) =>
+    request<RoomRecord>(`/quartos/${encodeURIComponent(id)}`, { signal }),
+
+  paymentConfig: (signal?: AbortSignal) =>
+    request<PaymentConfig>('/pagamentos/configuracao', { signal }),
+
+  // A chave identifica o clique: repetir a mesma tentativa nunca cria outra cobrança.
+  startCheckout: (id: string, idempotencyKey: string) =>
+    request<CheckoutResult>(`/reservas/${encodeURIComponent(id)}/checkout`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+
+  paymentStatus: (id: string, signal?: AbortSignal) =>
+    request<PaymentState>(`/reservas/${encodeURIComponent(id)}/pagamento`, { signal }),
 
   cancelDraft: (id: string) =>
     request<{ status: string }>(

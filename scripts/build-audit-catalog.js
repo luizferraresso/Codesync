@@ -52,8 +52,9 @@ event('OCORRENCIA_ANALISADA','OCORRENCIA','src/services/occurrence.service.js#re
 for (const domain of ['REDE','ATENDIMENTO','MENSAGEM','PENALIDADE']) {
   for (const [suffix,op] of [['CRIADO','INSERT'],['ALTERADO','UPDATE'],['ENCERRADO','UPDATE']]) event(domain+'_'+suffix,domain,'FUTURE_SERVICE_NOT_IMPLEMENTED',op,'FUTURE');
 }
-event('RESERVA_CONFIRMADA','RESERVA','FUTURE_BOOKING_SERVICE','UPDATE','FUTURE');
-event('PAGAMENTO_STATUS_ATUALIZADO','PAGAMENTO','FUTURE_PAYMENT_RECONCILIATION','UPDATE','FUTURE');
+event('RESERVA_CONFIRMADA','RESERVA','src/services/checkout.service.js#paymentStatus','UPDATE','CURRENT');
+event('PAGAMENTO_STATUS_ATUALIZADO','PAGAMENTO','src/services/checkout.service.js#paymentStatus','UPDATE','CURRENT');
+event('PAGAMENTO_CHECKOUT_INICIADO','PAGAMENTO','src/services/checkout.service.js#startCheckout','INSERT','CURRENT');
 event('PAGAMENTO_ESTORNO','PAGAMENTO','FUTURE_PAYMENT_SERVICE','UPDATE','FUTURE');
 
 const routes = [];
@@ -78,6 +79,7 @@ route('PATCH','/api/v1/admin/guias/:id/aprovar','guide-approval.service.approve'
 route('PATCH','/api/v1/admin/guias/:id/reprovar','guide-approval.service.reject',['GUIA_REPROVACAO'],'GUIA_REPROVACAO','ID do guia; motivo de auditoria controlado pelo servidor, não o texto livre enviado');
 for(const [method,eventName,fn]of [['POST','RESERVA_RASCUNHO_CRIADO','create'],['PATCH','RESERVA_ALTERADA','patch'],['DELETE','RESERVA_CANCELADA','cancelPendingDraft']])
   route(method,'/api/v1/reservas'+(method==='POST'?'':'/:id'),'reservation.service.'+fn,[eventName],'RESERVAS_'+method,'ID da reserva, separado do histórico de status');
+route('POST','/api/v1/reservas/:id/checkout','checkout.service.startCheckout',['PAGAMENTO_CHECKOUT_INICIADO'],'RESERVAS_POST','ID do pagamento local criado; a referência externa é opaca e o ID da transação externa nunca entra no log');
 route('POST','/api/v1/pagamentos','payment.service.createInternal',['PAGAMENTO_PRELIMINAR_CRIADO'],'PAGAMENTOS_POST','ID do pagamento preliminar; não representa captura externa');
 route('POST','/api/v1/ocorrencias','occurrence.service.create',['OCORRENCIA_CRIADA'],'OCORRENCIAS_POST','ID da ocorrência, sem conteúdo do relato');
 route('PATCH','/api/v1/ocorrencias/:id/analise','occurrence.service.review',['OCORRENCIA_ANALISADA'],'OCORRENCIAS_PATCH','ID da ocorrência, sem texto da análise');

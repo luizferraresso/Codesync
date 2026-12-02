@@ -54,7 +54,7 @@ const perTable = tables => [
   { g: 'GRANT SELECT ON `hospedja`.* TO `hospedja_app`@`%`' },
   ...tables.map(table => ({ g: `GRANT INSERT, UPDATE, DELETE ON \`hospedja\`.\`${table}\` TO \`hospedja_app\`@\`%\`` }))
 ];
-const professionalTables = [...require('../../database/migrations/005_professional_areas').writableTables, 'tb_favorito'];
+const professionalTables = [...require('../../database/migrations/005_professional_areas').writableTables, ...require('../../scripts/preflight-deploy').baseWritableTables];
 
 test('preflight bloqueia promoção se a conta da aplicação não pode gravar as tabelas novas', async () => {
   const db = database({ grants: perTable(['tb_hotel', 'tb_guia']) });

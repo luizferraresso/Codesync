@@ -158,8 +158,12 @@ const reservaCreate = z.object({
   checkin: date,
   checkout: date,
   quantidade_hospedes: positiveInt.max(100),
-  observacoes: optional(2000)
-}).strict().refine(x => x.checkout > x.checkin, 'Checkout deve ser posterior ao checkin');
+  observacoes: optional(2000),
+  // Quarto escolhido: o preço é sempre calculado no servidor; o cliente nunca envia valores.
+  id_tipo_quarto: bigintId.optional(),
+  quantidade_quartos: positiveInt.max(10).optional()
+}).strict().refine(x => x.checkout > x.checkin, 'Checkout deve ser posterior ao checkin')
+  .refine(x => x.quantidade_quartos === undefined || x.id_tipo_quarto !== undefined, 'Informe o quarto');
 
 const reservaPatch = z.object({
   observacoes: optional(2000)

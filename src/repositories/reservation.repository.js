@@ -25,4 +25,41 @@ async function anyPayment(id, tx = pool) {
   const [rows] = await tx.execute('SELECT 1 FROM tb_pagamento WHERE id_reserva = ? LIMIT 1', [id]);
   return rows.length > 0;
 }
-module.exports = { find, listFor, statusId, anyPayment };
+// Quarto e hotel para cotar a reserva, com os campos de publicação dos dois.
+async function roomForBooking(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT q.id_tipo_quarto, q.id_hotel, q.nome, q.capacidade, q.valor_diaria, q.quantidade_disponivel, q.status,
+            q.estado_publicacao, q.publicado_legado, h.nome AS hotel_nome, h.status AS hotel_status,
+            h.estado_publicacao AS hotel_estado_publicacao, h.publicado_legado AS hotel_publicado_legado
+     FROM tb_tipo_quarto q JOIN tb_hotel h ON h.id_hotel = q.id_hotel WHERE q.id_tipo_quarto = ?`, [id]);
+  return rows[0] || null;
+}
+async function items(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT i.id_item_reserva, i.id_tipo_quarto, i.quantidade, i.valor_diaria, i.valor_total,
+            q.nome AS quarto_nome, q.id_hotel, h.nome AS hotel_nome
+     FROM tb_item_reserva i JOIN tb_tipo_quarto q ON q.id_tipo_quarto = i.id_tipo_quarto
+     JOIN tb_hotel h ON h.id_hotel = q.id_hotel WHERE i.id_reserva = ? ORDER BY i.id_item_reserva`, [id]);
+  return rows;
+}
+// Pagamento mais recente da reserva (o fluxo de checkout mantém no máximo um PENDENTE).
+async function latestPayment(id, tx = pool, lock = false) {
+  const [rows] = await tx.execute(
+    `SELECT p.id_pagamento, p.id_reserva, p.id_status_pagamento, p.valor, p.metodo, p.transacao_externa_id, p.data_pagamento, p.criado_em,
+            s.codigo AS status_codigo
+     FROM tb_pagamento p JOIN tb_status_pagamento s ON s.id_status_pagamento = p.id_status_pagamento
+     WHERE p.id_reserva = ? ORDER BY p.id_pagamento DESC LIMIT 1 ${lock ? 'FOR UPDATE' : ''}`, [id]);
+  return rows[0] || null;
+}
+async function paymentStatusId(code, tx = pool) {
+  const [rows] = await tx.execute('SELECT id_status_pagamento FROM tb_status_pagamento WHERE codigo = ?', [code]);
+  if (!rows[0]) throw new Error(`Falta status de pagamento: ${code}. Execute aws/02_status_basicos.sql.`);
+  return rows[0].id_status_pagamento;
+}
+async function blockingPayment(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT 1 FROM tb_pagamento p JOIN tb_status_pagamento s ON s.id_status_pagamento = p.id_status_pagamento
+     WHERE p.id_reserva = ? AND s.codigo IN ('PENDENTE','APROVADO') LIMIT 1`, [id]);
+  return rows.length > 0;
+}
+module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentStatusId, blockingPayment };

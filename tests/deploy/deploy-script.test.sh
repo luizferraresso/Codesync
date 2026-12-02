@@ -6,6 +6,7 @@ STUBS="$(mktemp -d)"
 export PATH="$STUBS:$PATH"
 cat > "$STUBS/aws" <<'STUB'
 #!/usr/bin/env bash
+if [[ -n "${STATE:-}" ]]; then printf '%s\n' "$*" >> "$STATE/aws"; fi
 printf '%s\n' 'ficticio_apenas_teste_sem_credenciais_reais_32_chars'
 STUB
 cat > "$STUBS/git" <<'STUB'
@@ -78,6 +79,10 @@ for CASE in dirty build preflight candidate frontend promotion unhealthy success
     grep -q -- '--name hospedja-api .*-v hospedja-media:/var/lib/hospedja/media' "$STATE/commands"
     grep -q '^PASSWORD_RESET_ENABLED=false$' /etc/hospedja/api.env
     grep -q '^MEDIA_ROOT=/var/lib/hospedja/media$' /etc/hospedja/api.env
+    # Pagamento desligado por padrao: o token do Mercado Pago nem e lido do SSM.
+    grep -q '^PAYMENTS_ENABLED=false$' /etc/hospedja/api.env
+    if grep -q '^MP_ACCESS_TOKEN=' /etc/hospedja/api.env; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+    if grep -q 'MP_ACCESS_TOKEN' "$STATE/aws"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
   else
     [[ $status != 0 && $(cat "$STATE/hospedja-api") == old ]]
     if [[ $CASE == promotion || $CASE == unhealthy ]]; then
@@ -89,4 +94,21 @@ for CASE in dirty build preflight candidate frontend promotion unhealthy success
   printf 'OK deploy: %s\n' "$CASE"
 done
 [[ $(stat -c '%a' /etc/hospedja/api.env) == 600 ]]
-echo 'OK: 8 cenarios, frontend, rollback e permissoes; nenhuma chamada AWS real.'
+# Pagamento ligado: token lido do SSM (SecureString) e repassado so ao api.env.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID=123 bash /source/deploy-ec2.sh > "$STATE/output" 2>&1
+grep -q '^PAYMENTS_ENABLED=true$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_LIVE_MODE=false$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_COLLECTOR_ID=123$' /etc/hospedja/api.env
+grep -q '^MP_ACCESS_TOKEN=ficticio_apenas_teste_sem_credenciais_reais_32_chars$' /etc/hospedja/api.env
+grep -q -- '--name /hospedja/prod/MP_ACCESS_TOKEN --with-decryption' "$STATE/aws"
+if grep -q 'ficticio_apenas_teste' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+echo 'OK deploy: pagamento ligado'
+for value in sim 1; do
+  status=0; PAYMENTS_ENABLED=$value bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]]
+done
+status=0; PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID='1;x' bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+[[ $status == 2 ]]
+echo 'OK: 9 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'

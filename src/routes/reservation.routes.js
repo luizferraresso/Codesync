@@ -11,4 +11,7 @@ r.get('/:id',validate(z.object({id:s.bigintId}),'params'),c.get);
 r.post('/',validate(s.reservaCreate),c.create);
 r.patch('/:id',validate(z.object({id:s.bigintId}),'params'),validate(s.reservaPatch),c.patch);
 r.delete('/:id',validate(z.object({id:s.bigintId}),'params'),c.cancel);
+// Pagamento pelo Checkout Pro: o titular inicia; titular ou ADMIN consulta o estado conferido.
+r.post('/:id/checkout',validate(z.object({id:s.bigintId}),'params'),c.checkout);
+r.get('/:id/pagamento',validate(z.object({id:s.bigintId}),'params'),c.payment);
 module.exports=r;

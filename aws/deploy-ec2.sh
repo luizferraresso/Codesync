@@ -19,6 +19,15 @@ fi
 if [[ "$PASSWORD_RESET_ENABLED" == true && -z "$SES_FROM_EMAIL" ]]; then
   echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para ligar a recuperacao.' >&2; exit 2
 fi
+# Pagamento (Mercado Pago, modo de teste). Desligado por padrao; ligado, o token vem do SSM.
+PAYMENTS_ENABLED="${PAYMENTS_ENABLED:-false}"
+MP_EXPECTED_COLLECTOR_ID="${MP_EXPECTED_COLLECTOR_ID:-}"
+if [[ "$PAYMENTS_ENABLED" != true && "$PAYMENTS_ENABLED" != false ]]; then
+  echo 'PAYMENTS_ENABLED deve ser true ou false.' >&2; exit 2
+fi
+if [[ -n "$MP_EXPECTED_COLLECTOR_ID" && ! "$MP_EXPECTED_COLLECTOR_ID" =~ ^[0-9]{1,20}$ ]]; then
+  echo 'MP_EXPECTED_COLLECTOR_ID deve ser numerico.' >&2; exit 2
+fi
 # Fotos (P3): volume nomeado preservado entre deploys e rollbacks.
 MEDIA_VOLUME="hospedja-media"
 MEDIA_MOUNT="$MEDIA_VOLUME:/var/lib/hospedja/media"
@@ -86,9 +95,13 @@ printf '%s\n' \
   'JWT_EXPIRES_IN=1h' 'BCRYPT_ROUNDS=12' 'TRUST_PROXY_HOPS=1' \
   "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' \
   'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
-  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" > "$ENV_TMP"
+  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" \
+  "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" 'MP_EXPECTED_LIVE_MODE=false' > "$ENV_TMP"
 if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
-for KEY in DB_HOST DB_USER DB_PASSWORD JWT_SECRET; do
+if [[ -n "$MP_EXPECTED_COLLECTOR_ID" ]]; then printf '%s\n' "MP_EXPECTED_COLLECTOR_ID=$MP_EXPECTED_COLLECTOR_ID" >> "$ENV_TMP"; fi
+SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET)
+if [[ "$PAYMENTS_ENABLED" == true ]]; then SECRET_KEYS+=(MP_ACCESS_TOKEN); fi
+for KEY in "${SECRET_KEYS[@]}"; do
   VALUE="$(aws ssm get-parameter --name "$SCOPE/$KEY" --with-decryption \
     --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
   if [[ -z "$VALUE" || "$VALUE" == *$'\n'* || "$VALUE" == *$'\r'* ]]; then

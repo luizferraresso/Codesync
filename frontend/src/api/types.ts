@@ -127,9 +127,52 @@ export interface ReservationRecord {
   valor_total: number | string;
   taxas: number | string;
   observacoes: string | null;
+  itens?: ReservationItem[];
 }
 
 export type ReservationDraft = Pick<
   ReservationRecord,
   'checkin' | 'checkout' | 'quantidade_hospedes' | 'observacoes'
->;
+> & {
+  // O preço nunca é enviado: o servidor calcula a partir do quarto escolhido.
+  id_tipo_quarto?: string;
+  quantidade_quartos?: number;
+};
+
+export interface ReservationItem {
+  id_tipo_quarto: string;
+  quantidade: number;
+  valor_diaria: string | number;
+  valor_total: string | number;
+  quarto_nome: string;
+  id_hotel: string;
+  hotel_nome: string;
+}
+
+export interface CheckoutResult {
+  id_reserva: string;
+  id_pagamento: string;
+  checkout_url: string;
+}
+
+export interface PaymentState {
+  id_reserva: string;
+  status_reserva: string;
+  valor_total: string | number;
+  pagamentos_habilitados: boolean;
+  consulta: 'ATUALIZADA' | 'LOCAL' | 'INDISPONIVEL';
+  pagamento: null | {
+    id_pagamento: string;
+    status: 'PENDENTE' | 'APROVADO' | 'RECUSADO' | 'ESTORNADO' | 'EXPIRADO';
+    valor: string | number;
+    metodo: string | null;
+    data_pagamento: string | null;
+    criado_em: string;
+  };
+}
+
+export interface PaymentConfig {
+  habilitado: boolean;
+  provedor: string;
+  modo_teste: boolean;
+}

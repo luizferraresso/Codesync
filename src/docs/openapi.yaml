@@ -408,11 +408,23 @@ components:
         observacoes:
           type: string
           nullable: true
+        id_tipo_quarto:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+          description: Quarto publicado. Com ele o servidor calcula o total; o cliente nunca envia preço
+        quantidade_quartos:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Exige id_tipo_quarto; padrão 1
       required:
       - checkin
       - checkout
       - quantidade_hospedes
-      description: Somente rascunho PENDENTE; não cota, bloqueia disponibilidade nem cobra
+      description: >-
+        Reserva PENDENTE. Sem id_tipo_quarto é um rascunho de total zero. Com id_tipo_quarto, o servidor confere
+        publicação do hotel e do quarto, capacidade, quantidade cadastrada e no máximo 30 noites, e grava o item e o
+        total = diária × noites × quantidade (sem taxas). Não há disponibilidade por datas nem retenção de estoque.
     PagamentoCriar:
       type: object
       additionalProperties: false
@@ -1893,7 +1905,7 @@ paths:
     delete:
       tags:
       - Reservas
-      summary: Cancela somente rascunho sem pagamento
+      summary: Cancela reserva PENDENTE sem pagamento pendente ou aprovado
       responses:
         '200':
           description: Sucesso
@@ -1921,7 +1933,154 @@ paths:
         in: path
         required: true
         schema: *id006
-      description: Não cancela confirmação, não estorna pagamentos.
+      description: Não cancela confirmação, não estorna pagamentos. Tentativas recusadas ou expiradas não impedem o cancelamento.
+  /api/v1/reservas/{id}/checkout:
+    post:
+      tags:
+      - Pagamentos
+      summary: Inicia o pagamento da reserva no Checkout Pro do Mercado Pago (modo de teste) [titular]
+      description: >-
+        Exige reserva PENDENTE do próprio usuário, com quarto e total maior que zero. Cria um pagamento local PENDENTE,
+        monta a preferência no servidor (itens, BRL, referência opaca, URLs de retorno fixas) e devolve apenas a URL do
+        checkout, depois de validar o host. Cliques repetidos, com a mesma ou outra chave, reaproveitam a mesma
+        preferência pendente; um clique concorrente recebe 409. Nenhum dado de cartão passa pelo HospedJá.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: URL do checkout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id_reserva:
+                        type: string
+                      id_pagamento:
+                        type: string
+                      checkout_url:
+                        type: string
+                        format: uri
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '502':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+  /api/v1/reservas/{id}/pagamento:
+    get:
+      tags:
+      - Pagamentos
+      summary: Estado do pagamento da reserva, conferido no Mercado Pago [titular ou ADMIN]
+      description: >-
+        Com pagamento PENDENTE, consulta o Mercado Pago com o Access Token pela referência do pagamento e só aceita
+        pagamentos com a mesma referência, valor, moeda BRL, ambiente e recebedor esperados. Aprovado confirma o
+        pagamento e a reserva na mesma transação, com histórico e auditoria; recusado permite nova tentativa.
+        consulta = ATUALIZADA, LOCAL (sem consulta) ou INDISPONIVEL (provedor fora do ar). Não devolve o ID da
+        transação externa.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+      responses:
+        '200':
+          description: Estado atual
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id_reserva:
+                        type: string
+                      status_reserva:
+                        type: string
+                      valor_total:
+                        type: string
+                      pagamentos_habilitados:
+                        type: boolean
+                      consulta:
+                        type: string
+                        enum: [ATUALIZADA, LOCAL, INDISPONIVEL]
+                      pagamento:
+                        type: object
+                        nullable: true
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+  /api/v1/pagamentos/retorno:
+    get:
+      tags:
+      - Pagamentos
+      summary: Retorno do Checkout Pro
+      description: >-
+        URL de retorno cadastrada na preferência. Apenas redireciona (303) para /#/app/payment-status?reserva=ID.
+        Os parâmetros acrescentados pelo Mercado Pago são ignorados e nunca confirmam nada.
+      parameters:
+      - name: reserva
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '303':
+          description: Redireciona para a tela de status
+  /api/v1/pagamentos/configuracao:
+    get:
+      tags:
+      - Pagamentos
+      summary: Informa se o pagamento online está ligado
+      responses:
+        '200':
+          description: Configuração pública, sem segredos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      habilitado:
+                        type: boolean
+                      provedor:
+                        type: string
+                      modo_teste:
+                        type: boolean
   /api/v1/pagamentos:
     get:
       tags:

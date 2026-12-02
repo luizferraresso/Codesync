@@ -379,10 +379,18 @@ function RoomCard({
       </p>
 
       {detail ? (
-        <p className="notice mt-4">
-          A reserva deste quarto e a consulta de disponibilidade por data
-          estarão disponíveis em uma próxima etapa.
-        </p>
+        <>
+          <Link
+            className="primary-button block mt-4 text-center"
+            to={`/app/booking?quarto=${encodeURIComponent(room.id_tipo_quarto)}`}
+          >
+            Reservar este quarto
+          </Link>
+          <p className="text-xs text-gray-500 mt-3">
+            O total é calculado na reserva. Ainda não há consulta de
+            disponibilidade por data.
+          </p>
+        </>
       ) : (
         <Link
           className="secondary-button block mt-4 text-center"
