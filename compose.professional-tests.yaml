@@ -1,0 +1,59 @@
+# MySQL8.4 isolado para P1-P7. Sem portas e sem credenciais AWS.
+name: hospedja-professional-tests
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${P0_HML_ROOT_PASSWORD:?Execute setup-p0-hml.cjs}
+      MYSQL_DATABASE: hospedja
+      MYSQL_USER: hospedja_prof_tests
+      MYSQL_PASSWORD: ${P0_HML_DB_PASSWORD:?Execute setup-p0-hml.cjs}
+    volumes:
+      - professional_test_mysql:/var/lib/mysql
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./aws/02_status_basicos.sql:/docker-entrypoint-initdb.d/02-status.sql:ro
+      - ./docs/planos/p0/hml-init.sql:/docker-entrypoint-initdb.d/03-control.sql:ro
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+  tests:
+    build:
+      context: .
+      target: test
+    image: hospedja:professional-tests
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: test
+      RUN_DB_TESTS: '1'
+      DB_HOST: db
+      DB_NAME: hospedja
+      DB_PORT: 3306
+      DB_USER: hospedja_prof_tests
+      DB_PASSWORD: ${P0_HML_DB_PASSWORD:?Execute setup-p0-hml.cjs}
+      JWT_SECRET: ${P0_HML_JWT_SECRET:?Execute setup-p0-hml.cjs}
+      BCRYPT_ROUNDS: 10
+      LOG_LEVEL: error
+      MEDIA_ROOT: /tmp/hospedja-professional-tests-media
+      PASSWORD_RESET_ENABLED: 'true'
+      SES_FROM_EMAIL: teste@example.org
+      AWS_REGION: us-east-1
+      APP_PUBLIC_URL: https://44.201.28.10
+    volumes:
+      - ./docs/planos/p1:/app/docs/planos/p1:ro
+      - ./src:/app/src:ro
+      - ./database:/app/database:ro
+      - ./scripts:/app/scripts:ro
+      - ./tests:/app/tests:ro
+    networks: [isolated]
+    command: ["node", "scripts/migrate.js"]
+networks:
+  isolated:
+    internal: true
+volumes:
+  professional_test_mysql:

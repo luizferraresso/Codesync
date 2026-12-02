@@ -1,31 +1,20 @@
 ﻿'use strict';
 
 const pool = require('../config/database');
+const repository = require('../repositories/guide-approval.repository');
 const { fail } = require('../utils/errors');
 
 async function listPending(pagination = { limit: 100, offset: 0 }) {
-  const [rows] = await pool.execute(
-    `SELECT * FROM tb_guia
-     WHERE status_aprovacao = 'PENDENTE'
-     ORDER BY criado_em ASC, id_guia ASC
-     LIMIT ? OFFSET ?`,
-    [pagination.limit, pagination.offset]
-  );
-
-  return rows;
+  return repository.listPending(pagination);
 }
 
 async function get(id) {
-  const [rows] = await pool.execute(
-    'SELECT * FROM tb_guia WHERE id_guia = ? LIMIT 1',
-    [id]
-  );
-
-  if (!rows.length) {
+  const row=await repository.find(id);
+  if (!row) {
     fail(404, 'NAO_ENCONTRADO', 'Guia nao encontrado');
   }
 
-  return rows[0];
+  return row;
 }
 
 async function decide(user, id, decision, reason = null) {
@@ -38,36 +27,24 @@ async function decide(user, id, decision, reason = null) {
   try {
     await connection.beginTransaction();
 
-    const [rows] = await connection.execute(
-      'SELECT * FROM tb_guia WHERE id_guia = ? FOR UPDATE',
-      [id]
-    );
-
-    if (!rows.length) {
+    const guide=await repository.find(id,connection,true);
+    if (!guide) {
       fail(404, 'NAO_ENCONTRADO', 'Guia nao encontrado');
     }
 
-    const guide = rows[0];
-
+    // Schema005 usa o fluxo profissional central, que também verifica fotos,
+    // completude, versão e idempotência. A rota antiga não pode contorná-lo.
+    if(guide.versao!==undefined)fail(409,'FLUXO_ATUALIZADO','Use a decisao da fila de cadastros profissional');
     if (guide.status_aprovacao !== 'PENDENTE') {
       fail(409, 'STATUS_INVALIDO', 'Este cadastro ja recebeu uma decisao');
     }
 
-    await connection.execute(
-      `UPDATE tb_guia
-       SET status_aprovacao = ?, motivo_reprovacao = ?
-       WHERE id_guia = ?`,
-      [decision, decision === 'REPROVADO' ? reason : null, id]
-    );
-
-    const [updatedRows] = await connection.execute(
-      'SELECT * FROM tb_guia WHERE id_guia = ?',
-      [id]
-    );
+    await repository.decide(id,decision,decision==='REPROVADO'?reason:null,connection,guide.versao,user.id_usuario);
+    const updated=await repository.find(id,connection);
 
     await connection.commit();
 
-    return updatedRows[0];
+    return updated;
   } catch (error) {
     await connection.rollback();
     throw error;

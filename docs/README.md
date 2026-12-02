@@ -1,5 +1,15 @@
 # Documentação do HospedJá
 
+**Comece por aqui (02/12/2026):** [estado atual oficial](ESTADO_ATUAL.md) · [roteiro, checklist e plano B da apresentação de 03/12](APRESENTACAO_03-12.md) · [tutorial de cadastro pelas telas](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md). Os demais relatórios abaixo são históricos.
+
+Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
+
+Equipe: [tutorial de cadastro de hotéis, quartos e guias pela interface disponível](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md).
+
+Plano executado (P0–P7 entregues em 02/12/2026): [plano de ação para áreas de guia/hospedagem, acesso profissional, cadastro com fotos e recuperação de senha](planos/PLANO_AREAS_CADASTROS_FOTOS_RECUPERACAO.md).
+
+P0: [regras e contratos das áreas profissionais](planos/p0/P0_DEFINICOES_E_ACEITE.md), [resultado e limites da validação](planos/p0/RESULTADO_P0.md) e [homologação local isolada](planos/p0/HOMOLOGACAO.md).
+
 **Situação atual — 01/12/2026:** [relatório final de logs L0–L6](auditoria/L6_RESULTADO.md), [arquivo legado para apresentação dos 303 registros históricos](auditoria/ARQUIVO_LEGADO.md), [guia de validação local/AWS e configuração pessoal de ADMIN](auditoria/GUIA_VALIDACAO.md), [correções F01–F07](correcoes-2026-11-30/CORRECOES.md) e [planejamento de Mercado Pago](planos/PLANO_MERCADO_PAGO.md).
 
 **Histórico de 18/11/2026:** [entregas e plano anterior](STATUS_E_PLANO_COMPLETO_2026-11-18.md). Os relatórios datados abaixo preservam os resultados de suas próprias revisões; afirmações sobre ausência de frontend ou falta de testes Docker não descrevem a etapa atual.

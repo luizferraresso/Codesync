@@ -1,0 +1,11 @@
+{
+  "health": 200,
+  "contracts": true,
+  "/api/v1/minhas-hospedagens": 401,
+  "/api/v1/solicitacoes-hospedagem": 401,
+  "/api/v1/admin/cadastros": 401,
+  "/api/v1/guias/me": 401,
+  "forgotPasswordGeneric": 202,
+  "publicHotels": 200,
+  "ok": true
+}

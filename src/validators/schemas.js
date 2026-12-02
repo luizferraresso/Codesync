@@ -113,7 +113,7 @@ const hotelCreate = z.object({
 }).strict();
 
 const hotelPatch = hotelCreate.partial()
-  .extend({ status: z.enum(['ATIVO', 'INATIVO']).optional() })
+  .extend({ status: z.enum(['ATIVO', 'INATIVO']).optional(),versao_esperada:z.number().int().positive().max(2147483647).optional() })
   .strict();
 
 const quartoCreate = z.object({
@@ -129,7 +129,7 @@ const quartoCreate = z.object({
   status: z.enum(['DISPONIVEL', 'INDISPONIVEL', 'MANUTENCAO']).optional()
 }).strict();
 
-const quartoPatch = quartoCreate.omit({ id_hotel: true }).partial().strict();
+const quartoPatch = quartoCreate.omit({ id_hotel: true }).partial().extend({versao_esperada:z.number().int().positive().max(2147483647).optional()}).strict();
 
 const guiaCreate = z.object({
   id_usuario: bigintId.nullable().optional(),
@@ -151,6 +151,7 @@ const guiaCreate = z.object({
 const guiaPatch = guiaCreate
   .omit({ id_usuario: true, id_hotel: true, tipo_guia: true })
   .partial()
+  .extend({versao_esperada:z.number().int().positive().max(2147483647).optional()})
   .strict();
 
 const reservaCreate = z.object({

@@ -22,12 +22,17 @@ async function checkRelease(baseUrl) {
   }
   await get('/api-docs/');
   const spec = await (await get('/openapi.json')).json();
-  for (const endpoint of ['/api/v1/auth/register/guide', '/api/v1/admin/guias/pendentes']) {
+  for (const endpoint of ['/api/v1/auth/register/guide', '/api/v1/admin/guias/pendentes',
+    '/api/v1/solicitacoes-hospedagem', '/api/v1/minhas-hospedagens', '/api/v1/guias/me',
+    '/api/v1/admin/cadastros', '/api/v1/guias/me/fotos', '/api/v1/auth/forgot-password']) {
     if (!spec.paths?.[endpoint]) throw new Error(`Contrato ausente: ${endpoint}`);
   }
   await get('/api/v1/admin/guias/pendentes', 401);
   await get('/api/v1/usuarios/me', 401);
-  return { base: base.origin, frontend: true, assets: scripts.length, databaseHealth: true, guideRoutes: true };
+  // Áreas profissionais montadas e protegidas (404 aqui indicaria rotas ausentes na imagem).
+  for (const path of ['/api/v1/minhas-hospedagens', '/api/v1/solicitacoes-hospedagem', '/api/v1/admin/cadastros', '/api/v1/guias/me'])
+    await get(path, 401);
+  return { base: base.origin, frontend: true, assets: scripts.length, databaseHealth: true, guideRoutes: true, professionalRoutes: true };
 }
 module.exports = checkRelease;
 if (require.main === module) {

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "HospedJa - Android",
+    "sha": "eca26d3e89d40a4559c6afd7bfc4ad73b07221bc",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/luizferraresso/Codesync/actions/runs/46741230723"
+  },
+  {
+    "name": "HospedJa - Frontend",
+    "sha": "eca26d3e89d40a4559c6afd7bfc4ad73b07221bc",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/luizferraresso/Codesync/actions/runs/46741230687"
+  },
+  {
+    "name": "Checkpoint3 - API Tests",
+    "sha": "eca26d3e89d40a4559c6afd7bfc4ad73b07221bc",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/luizferraresso/Codesync/actions/runs/46741230671"
+  }
+]

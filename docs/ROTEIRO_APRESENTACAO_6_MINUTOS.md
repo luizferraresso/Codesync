@@ -1,5 +1,7 @@
 # Roteiro de apresentação — seis minutos
 
+> **Histórico (28/10/2026).** O roteiro atual está em [APRESENTACAO_03-12.md](APRESENTACAO_03-12.md) e o estado oficial em [ESTADO_ATUAL.md](ESTADO_ATUAL.md).
+
 **Revisão: 28/10/2026.** Substituir Integrante 1…5 pelos nomes confirmados. Apresentar evidências já existentes e deixar claros os limites, sem atribuir testes locais à AWS.
 
 | Tempo | Pessoa | Tela e fala sugerida |

@@ -13,10 +13,13 @@ module.exports = (resource) => {
     guias:[s.guiaCreate,s.guiaPatch]
   }[resource];
   router.get('/',optionalAuth,validate(s.pagination,'query'),c.list);
+  if(resource==='guias')router.get('/me',requireAuth,allowRoles('GUIA'),
+    require('../utils/errors').asyncHandler(async(req,res)=>res.json({data:await require('../services/catalog.service').me(req.user)})));
   router.get('/:id',optionalAuth,validate(z.object({id:s.bigintId}),'params'),c.get);
   router.post('/',requireAuth,validate(schemas[0]),c.create);
   router.patch('/:id',requireAuth,validate(z.object({id:s.bigintId}),'params'),validate(schemas[1]),c.patch);
-  router.delete('/:id',requireAuth,validate(z.object({id:s.bigintId}),'params'),c.remove);
+  router.delete('/:id',requireAuth,validate(z.object({id:s.bigintId}),'params'),
+    validate(z.object({versao_esperada:z.number().int().positive().max(2147483647).optional()}).strict()),c.remove);
   if(resource === 'hoteis') {
     const manager = require('../controllers/manager.controller');
     router.post('/:id/gestores',requireAuth,allowRoles('ADMIN'),

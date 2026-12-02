@@ -26,10 +26,11 @@ export function AccountScreen() {
         ['🔒', 'Segurança', 'Alterar sua senha', '/app/security'],
         ['♡', 'Favoritos', 'Lugares que você salvou', '/app/favorites'],
         ['📅', 'Minhas reservas', 'Acompanhar rascunhos e solicitações', '/app/reservations'],
-        ['🧭', 'Área do guia', 'Em desenvolvimento', '/guia'],
-        ['🏨', 'Área da hospedagem', 'Em desenvolvimento', '/hotel'],
         ['💬', 'Ajuda e SAC', 'Em desenvolvimento', '/app/chat'],
       ].map(([icon, label, subtitle, path]) => <Link key={path} to={path} className="card flex items-center gap-4"><span className="text-xl w-8 text-center" aria-hidden="true">{icon}</span><div className="flex-1"><p className="font-bold text-sm">{label}</p><p className="text-xs text-gray-500 mt-1">{subtitle}</p></div><span className="text-gray-400" aria-hidden="true">›</span></Link>)}
+      {user.tipo_usuario==='GUIA'&&<Link to="/guia" className="card"><p className="font-bold">Área do guia</p><p className="text-xs text-gray-500 mt-1">Meu cadastro, fotos e aprovação</p></Link>}
+      {['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN'].includes(user.tipo_usuario)&&<Link to="/hotel" className="card"><p className="font-bold">{user.tipo_usuario==='CLIENTE'?'Cadastrar minha hospedagem':'Área da hospedagem'}</p><p className="text-xs text-gray-500 mt-1">Dados, quartos, fotos e situação dos cadastros</p></Link>}
+      {user.tipo_usuario==='ADMIN'&&<Link to="/app/admin/cadastros" className="card border border-violet-200"><p className="font-bold">Administração de cadastros</p><p className="text-xs text-gray-500 mt-1">Analisar e aprovar hospedagens e guias</p></Link>}
       {canReadAudit(user.tipo_usuario) && <Link to="/app/admin/logs" className="card flex items-center gap-4 border border-violet-200"><span aria-hidden="true" className="text-violet-600 text-xl w-8 text-center">≡</span><div className="flex-1"><p className="font-bold text-sm">Logs de auditoria</p><p className="text-xs text-gray-500 mt-1">Eventos, resultados e alterações do sistema</p></div><span aria-hidden="true">›</span></Link>}
       <button className="mt-2 border border-red-200 rounded-2xl bg-red-50 text-red-700 font-semibold py-4" onClick={() => { logout(); navigate('/login', { replace: true }); }}>Sair da conta</button>
     </div>
@@ -94,5 +95,5 @@ export function PasswordScreen() {
     <label className="field-label">Nova senha<input type="password" autoComplete="new-password" className="form-input mt-2" value={next} onChange={e => setNext(e.target.value)} minLength={10} maxLength={72} required /></label>
     <label className="field-label">Confirmar nova senha<input type="password" autoComplete="new-password" className="form-input mt-2" value={confirm} onChange={e => setConfirm(e.target.value)} minLength={10} maxLength={72} required /></label>
     <button className="primary-button" disabled={loading}>{loading ? 'Alterando…' : 'Alterar senha'}</button>
-  </form><p className="notice">Autenticação em dois fatores e recuperação por e-mail estão previstas para uma próxima etapa.</p></Page>;
+  </form><Link className="text-violet-700 underline" to="/forgot-password">Recuperar senha por e-mail</Link></Page>;
 }

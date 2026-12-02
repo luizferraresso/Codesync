@@ -5,6 +5,7 @@ import Logo from '../components/Logo';
 import { useAuth } from '../context/AuthContext';
 import { messageOf } from '../api/client';
 import { ErrorNotice } from '../components/Page';
+import { loginDestination } from '../lib/navigation';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -26,9 +27,7 @@ export default function LoginScreen() {
       await login(email, password);
       const from = location.state?.from;
       navigate(
-        typeof from === 'string' && from.startsWith('/app/')
-          ? from
-          : '/app/home',
+        loginDestination(from),
         { replace: true }
       );
     } catch (error) {

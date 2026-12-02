@@ -13,7 +13,8 @@ module.exports = function frontend(directory) {
     scriptSrc: ["'self'"], scriptSrcAttr: ["'none'"],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    imgSrc: ["'self'", 'data:', 'https://images.unsplash.com'],
+    // blob: exibe fotos lidas pela API com autorização (PhotoManager) e prévias de upload.
+    imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com'],
     connectSrc: ["'self'"], objectSrc: ["'none'"],
     frameAncestors: ["'none'"], baseUri: ["'self'"],
     // Permite também a verificação local por HTTP; o proxy da AWS força HTTPS.

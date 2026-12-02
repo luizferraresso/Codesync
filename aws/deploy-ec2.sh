@@ -5,6 +5,23 @@ umask 077
 # sudo env AWS_REGION=us-east-1 CORS_ORIGINS=https://SEU_FRONTEND bash aws/deploy-ec2.sh
 AWS_REGION="${AWS_REGION:-us-east-1}"
 CORS_ORIGINS="${CORS_ORIGINS:-https://app.example.com}"
+# Origem HTTPS do WebView Capacitor Android (frontend/config/mobile.ts).
+if [[ ",$CORS_ORIGINS," != *",https://localhost,"* ]]; then
+  CORS_ORIGINS="$CORS_ORIGINS,https://localhost"
+fi
+# Recuperação de senha (P2): desligada por padrão. Para ligar, informe também o remetente verificado no SES.
+PASSWORD_RESET_ENABLED="${PASSWORD_RESET_ENABLED:-false}"
+SES_FROM_EMAIL="${SES_FROM_EMAIL:-}"
+APP_PUBLIC_URL="${APP_PUBLIC_URL:-https://44.201.28.10}"
+if [[ "$PASSWORD_RESET_ENABLED" != true && "$PASSWORD_RESET_ENABLED" != false ]]; then
+  echo 'PASSWORD_RESET_ENABLED deve ser true ou false.' >&2; exit 2
+fi
+if [[ "$PASSWORD_RESET_ENABLED" == true && -z "$SES_FROM_EMAIL" ]]; then
+  echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para ligar a recuperacao.' >&2; exit 2
+fi
+# Fotos (P3): volume nomeado preservado entre deploys e rollbacks.
+MEDIA_VOLUME="hospedja-media"
+MEDIA_MOUNT="$MEDIA_VOLUME:/var/lib/hospedja/media"
 SCOPE="/hospedja/prod"
 ENV_FILE="/etc/hospedja/api.env"
 APP="hospedja-api"
@@ -67,7 +84,10 @@ printf '%s\n' \
   'NODE_ENV=production' 'PORT=3000' 'DB_PORT=3306' 'DB_NAME=hospedja' \
   'DB_SSL_CA_PATH=/etc/hospedja/certs/global-bundle.pem' \
   'JWT_EXPIRES_IN=1h' 'BCRYPT_ROUNDS=12' 'TRUST_PROXY_HOPS=1' \
-  "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' > "$ENV_TMP"
+  "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' \
+  'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
+  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" > "$ENV_TMP"
+if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
 for KEY in DB_HOST DB_USER DB_PASSWORD JWT_SECRET; do
   VALUE="$(aws ssm get-parameter --name "$SCOPE/$KEY" --with-decryption \
     --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
@@ -99,8 +119,9 @@ if (( OLD_EXISTS )); then
   docker rename "$APP" "$PREVIOUS"
 fi
 REPLACEMENT_ATTEMPTED=1
+docker volume create "$MEDIA_VOLUME" >/dev/null
 docker run --name "$APP" -d --restart unless-stopped \
-  --env-file "$ENV_FILE" -v /etc/hospedja/certs:/etc/hospedja/certs:ro \
+  --env-file "$ENV_FILE" -v /etc/hospedja/certs:/etc/hospedja/certs:ro -v "$MEDIA_MOUNT" \
   -p 127.0.0.1:3000:3000 "$IMAGE" >/dev/null
 if ! wait_ready "$APP"; then
   docker logs --tail 60 "$APP" >&2; echo 'Nova API falhou; acionando rollback.' >&2; exit 1

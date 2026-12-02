@@ -33,6 +33,8 @@ COPY --chown=node:node scripts/audit-transition.js scripts/prepare-audit-readonl
 COPY --chown=node:node scripts/lib ./scripts/lib
 COPY --chown=node:node database/migrations ./database/migrations
 COPY --chown=node:node database/01_schema.sql ./database/01_schema.sql
+# Fotos (P3): volume persistente montado aqui no deploy; o volume nomeado herda o dono node.
+RUN mkdir -p /var/lib/hospedja/media && chown node:node /var/lib/hospedja/media && chmod 0700 /var/lib/hospedja/media
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD node -e "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

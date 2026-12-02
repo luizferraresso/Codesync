@@ -1,0 +1,7 @@
+{
+  "policyName": "hospedja-ses-password-recovery",
+  "actions": [
+    "ses:SendEmail"
+  ],
+  "restrictedToSender": true
+}

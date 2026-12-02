@@ -198,8 +198,8 @@ test('senha atual errada preserva sessão; sucesso exige novo login', async ({ p
   expect(await page.evaluate(() => sessionStorage.getItem('hospedja.session'))).toBeNull();
 });
 
-test('rotas futuras não simulam pagamentos, envio de e-mail ou verificação de identidade', async ({ page }) => {
-  for (const route of ['/app/payment', '/forgot-password', '/verify-2fa', '/guia/acesso/codigo', '/hotel/cadastro']) {
+test('rotas ainda não implementadas não simulam pagamentos ou verificação de identidade', async ({ page }) => {
+  for (const route of ['/app/payment', '/verify-2fa', '/guia/acesso/codigo', '/hotel/cadastro']) {
     await page.goto(`/#${route}`);
     await expect(page.getByRole('heading', { name: 'Estamos preparando esta experiência' })).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);

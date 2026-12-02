@@ -33,4 +33,21 @@ function plan({rows,database,account,tables}) {
   statements.push('-- Reconectar a aplicação; conferir SHOW GRANTS e testar leitura permitida/escrita negada. Não executar FLUSH PRIVILEGES.');
   return statements.join('\n')+'\n';
 }
-module.exports={analyze,plan};
+// Tabelas sem INSERT/UPDATE/DELETE efetivos para a conta atual (schema, *.* ou tabela; ALL PRIVILEGES conta).
+function missingWrites(rows,database,tables) {
+  if(!/^[a-zA-Z0-9_]+$/.test(database))throw new Error('INVALID_DATABASE_IDENTIFIER');
+  const granted=new Map();
+  for(const row of rows) {
+    const match=/^GRANT (.+) ON (\S+) TO /i.exec(String(Object.values(row)[0]));
+    if(!match)continue;
+    const scope=match[2].replace(/`/g,'').replace(/\\_/g,'_');
+    const rights=match[1].split(',').map(value=>value.trim().toUpperCase());
+    const all=rights.includes('ALL PRIVILEGES')||rights.includes('ALL');
+    for(const privilege of write)if(all||rights.includes(privilege)){
+      if(!granted.has(scope))granted.set(scope,new Set());granted.get(scope).add(privilege);
+    }
+  }
+  const has=(table,privilege)=>['*.*',database+'.*',database+'.'+table].some(scope=>granted.get(scope)?.has(privilege));
+  return tables.filter(table=>write.some(privilege=>!has(table,privilege)));
+}
+module.exports={analyze,plan,missingWrites};

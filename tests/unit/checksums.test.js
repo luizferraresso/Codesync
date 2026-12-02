@@ -35,3 +35,17 @@ test('segredos e evidências mutáveis ficam fora; fontes e relatórios são con
   expect(manifest).not.toContain('.env');
   expect(manifest).not.toContain('run.json');
 });
+
+test('build Android e configurações locais não alteram o manifesto de fontes', () => {
+  expect(run('--write').status).toBe(0);
+  for (const dir of ['frontend/android/app/build/outputs/apk/debug','frontend/android/.gradle','frontend/android/app/src/main/assets/public','frontend/android/capacitor-cordova-android-plugins','docs/mobile/evidencias']) {
+    fs.mkdirSync(path.join(folder, dir), { recursive: true });
+    fs.writeFileSync(path.join(folder, dir, 'gerado.bin'), 'gerado');
+  }
+  fs.writeFileSync(path.join(folder, 'frontend/android/local.properties'), 'sdk.dir=ficticio');
+  fs.mkdirSync(path.join(folder, 'frontend/android/app/src/main/res/xml'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'frontend/android/app/src/main/res/xml/config.xml'), '<widget/>');
+  expect(run().status).toBe(0);
+  fs.writeFileSync(path.join(folder, 'frontend/android/app/build.gradle'), 'fonte novo');
+  expect(run().stderr).toContain('Arquivo sem checksum: frontend/android/app/build.gradle');
+});

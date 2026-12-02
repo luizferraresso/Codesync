@@ -21,6 +21,8 @@ tags:
 - name: Pagamentos
 - name: Ocorrências
 - name: Administração
+- name: Áreas profissionais
+- name: Fotos
 components:
   securitySchemes:
     bearerAuth:
@@ -583,7 +585,7 @@ paths:
                     properties:
                       items: {type: array, items: {$ref: '#/components/schemas/LegacyAuditEvent'}}
                       nextCursor: {type: string, nullable: true}
-                      summary: {type: object, description: total, classified, unmapped, pending, matching, oldestAt, newestAt, highWatermark e readonly.}
+                      summary: {type: object, description: "total, classified, unmapped, pending, matching, oldestAt, newestAt, highWatermark e readonly."}
                       filters: {type: object}
                       limit: {type: integer}
         '401': {$ref: '#/components/responses/Erro'}
@@ -2141,3 +2143,2111 @@ paths:
         required: true
         schema: *id006
       description: Não gera punição automaticamente.
+
+  '/api/v1/auth/forgot-password':
+    post:
+      tags:
+        - "Autenticação"
+      summary: "Solicita recuperação de senha por e-mail"
+      description: "Resposta 202 genérica, exista ou não a conta. Token aleatório de uso único, válido por 20 minutos, guardado somente como hash. Envio pelo Amazon SES. 503 se a funcionalidade estiver desligada."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "email"
+              properties:
+                email:
+                  type: "string"
+                  format: "email"
+      responses:
+        '202':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/auth/reset-password':
+    post:
+      tags:
+        - "Autenticação"
+      summary: "Redefine a senha com o token recebido por e-mail"
+      description: "Consome o token, troca a senha e revoga todas as sessões anteriores. Não autentica automaticamente."
+      parameters:
+        - name: "Idempotency-Key"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Repetir a mesma chave devolve o resultado original."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "token"
+                - "nova"
+                - "confirmacao"
+              properties:
+                token:
+                  type: "string"
+                nova:
+                  type: "string"
+                  minLength: 10
+                  maxLength: 72
+                confirmacao:
+                  type: "string"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Lista as próprias solicitações de hospedagem"
+      description: "CLIENTE, GESTOR_HOSPEDAGEM ou ADMIN; somente as do usuário autenticado."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: "offset"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Cria solicitação de nova hospedagem (rascunho)"
+      description: "Hotel nasce INATIVO e em RASCUNHO; não aparece no catálogo até a aprovação do ADMIN."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "hotel"
+              properties:
+                hotel:
+                  type: "object"
+                  additionalProperties: true
+                endereco:
+                  type: "object"
+                  additionalProperties: true
+                cnpj:
+                  type: "string"
+                  nullable: true
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Consulta a própria solicitação"
+      description: "Solicitação de terceiro responde 404."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    patch:
+      tags:
+        - "Áreas profissionais"
+      summary: "Edita a solicitação"
+      description: "Exige versao_esperada; versão antiga responde 409."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                hotel:
+                  type: "object"
+                  additionalProperties: true
+                endereco:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/quartos':
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Adiciona tipo de quarto à solicitação"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "quarto"
+              properties:
+                quarto:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/quartos/{roomId}':
+    patch:
+      tags:
+        - "Áreas profissionais"
+      summary: "Edita tipo de quarto da solicitação"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                quarto:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/enviar':
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Envia a solicitação para aprovação"
+      description: "Exige dados completos, endereço, ao menos um quarto e fotos da hospedagem e de cada quarto."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "Idempotency-Key"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Repetir a mesma chave devolve o resultado original."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Lista hospedagens com vínculo ativo [GESTOR_HOSPEDAGEM]"
+      description: "Inclui hospedagens não publicadas do próprio gestor."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: "offset"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Consulta hospedagem própria"
+      description: "Sem vínculo ativo responde 404."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/dados':
+    patch:
+      tags:
+        - "Áreas profissionais"
+      summary: "Edita dados ou endereço da hospedagem"
+      description: "Alteração editorial devolve a hospedagem para RASCUNHO até nova aprovação."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                hotel:
+                  type: "object"
+                  additionalProperties: true
+                endereco:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/quartos':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Lista quartos da hospedagem própria"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: "offset"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Adiciona tipo de quarto"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "quarto"
+              properties:
+                quarto:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/quartos/{roomId}':
+    patch:
+      tags:
+        - "Áreas profissionais"
+      summary: "Edita tipo de quarto"
+      description: "Diária, quantidade e situação mudam na hora (auditado); demais campos exigem nova aprovação."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                quarto:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/enviar':
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Envia a hospedagem para aprovação"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "Idempotency-Key"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Repetir a mesma chave devolve o resultado original."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Consulta a própria ficha de guia [GUIA]"
+      description: "Inclui ficha pendente ou reprovada, sem documentos pessoais."
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    patch:
+      tags:
+        - "Áreas profissionais"
+      summary: "Edita a própria ficha de guia [GUIA]"
+      description: "Diária muda na hora; demais campos devolvem a ficha para RASCUNHO."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                alteracoes:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/enviar':
+    post:
+      tags:
+        - "Áreas profissionais"
+      summary: "Envia a ficha de guia para aprovação [GUIA]"
+      description: "Exige dados profissionais completos e ao menos uma foto."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Idempotency-Key"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Repetir a mesma chave devolve o resultado original."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/admin/cadastros':
+    get:
+      tags:
+        - "Administração"
+      summary: "Fila de cadastros de hospedagens e guias [ADMIN]"
+      description: "Filtros opcionais por tipo e situação."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "tipo"
+          in: "query"
+          schema:
+            type: "string"
+            enum:
+              - "HOTEL"
+              - "GUIA"
+        - name: "estado"
+          in: "query"
+          schema:
+            type: "string"
+            enum:
+              - "RASCUNHO"
+              - "ENVIADA"
+              - "APROVADA"
+              - "REPROVADA"
+        - name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: "offset"
+          in: "query"
+          schema:
+            type: "integer"
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/admin/cadastros/{domain}/{recordId}':
+    get:
+      tags:
+        - "Administração"
+      summary: "Detalhe do cadastro para análise [ADMIN]"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "domain"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            enum:
+              - "HOTEL"
+              - "GUIA"
+        - name: "recordId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    patch:
+      tags:
+        - "Administração"
+      summary: "Correção administrativa do cadastro [ADMIN]"
+      description: "Registrada na auditoria com o ADMIN como autor."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "domain"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            enum:
+              - "HOTEL"
+              - "GUIA"
+        - name: "recordId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                hotel:
+                  type: "object"
+                  additionalProperties: true
+                endereco:
+                  type: "object"
+                  additionalProperties: true
+                alteracoes:
+                  type: "object"
+                  additionalProperties: true
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/admin/cadastros/{domain}/{recordId}/decisao':
+    post:
+      tags:
+        - "Administração"
+      summary: "Aprova ou reprova o cadastro [ADMIN]"
+      description: "Reprovação exige motivo (10 a 500 caracteres). Aprovar hospedagem de CLIENTE cria o vínculo, altera o perfil para GESTOR_HOSPEDAGEM e revoga as sessões anteriores do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "domain"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            enum:
+              - "HOTEL"
+              - "GUIA"
+        - name: "recordId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "Idempotency-Key"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Repetir a mesma chave devolve o resultado original."
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+                - "decisao"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                decisao:
+                  type: "string"
+                  enum:
+                    - "APROVADA"
+                    - "REPROVADA"
+                motivo:
+                  type: "string"
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos da própria ficha de guia"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto da própria ficha de guia"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem da própria ficha de guia"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto da própria ficha de guia"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/admin/guias/{guideId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos de guia [ADMIN]"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "guideId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto de guia [ADMIN]"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "guideId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/admin/guias/{guideId}/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem de guia [ADMIN]"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "guideId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto de guia [ADMIN]"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "guideId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos da hospedagem"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto da hospedagem"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem da hospedagem"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto da hospedagem"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/quartos/{roomId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos do quarto"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto do quarto"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/quartos/{roomId}/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem do quarto"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto do quarto"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos da hospedagem em solicitação"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto da hospedagem em solicitação"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem da hospedagem em solicitação"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto da hospedagem em solicitação"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/quartos/{roomId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Lista fotos do quarto em solicitação"
+      description: "Inclui fotos pendentes do titular."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    post:
+      tags:
+        - "Fotos"
+      summary: "Envia foto do quarto em solicitação"
+      description: "A imagem é reprocessada (sem EXIF) e o cadastro volta para RASCUNHO até nova aprovação. Máximo de 10 fotos."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'multipart/form-data':
+            schema:
+              type: "object"
+              required:
+                - "arquivo"
+                - "versao_esperada"
+              properties:
+                arquivo:
+                  type: "string"
+                  format: "binary"
+                  description: "JPEG, PNG ou WebP; até 5 MiB e 16 megapixels"
+                versao_esperada:
+                  type: "integer"
+                legenda:
+                  type: "string"
+                  maxLength: 150
+      responses:
+        '201':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/solicitacoes-hospedagem/{applicationId}/quartos/{roomId}/fotos/{photoId}':
+    patch:
+      tags:
+        - "Fotos"
+      summary: "Altera legenda, capa ou ordem do quarto em solicitação"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+                legenda:
+                  type: "string"
+                  nullable: true
+                principal:
+                  type: "boolean"
+                ordem:
+                  type: "integer"
+                  minimum: 0
+                  maximum: 9
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+    delete:
+      tags:
+        - "Fotos"
+      summary: "Remove foto do quarto em solicitação"
+      description: "Exclusão lógica auditada."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "applicationId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              required:
+                - "versao_esperada"
+              properties:
+                versao_esperada:
+                  type: "integer"
+                  minimum: 1
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/hoteis/{hotelId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Fotos publicadas"
+      description: "Somente de cadastros aprovados; demais respondem 404."
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/quartos/{roomId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Fotos publicadas"
+      description: "Somente de cadastros aprovados; demais respondem 404."
+      parameters:
+        - name: "roomId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/{guideId}/fotos':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Fotos publicadas"
+      description: "Somente de cadastros aprovados; demais respondem 404."
+      parameters:
+        - name: "guideId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/media/{domain}/{photoId}':
+    get:
+      tags:
+        - "Fotos"
+      summary: "Arquivo da foto (WebP)"
+      description: "Pública se o cadastro estiver aprovado; caso contrário, só titular ou ADMIN."
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: "domain"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            enum:
+              - "HOTEL"
+              - "QUARTO"
+              - "GUIA"
+        - name: "photoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Sucesso; dados em data"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
