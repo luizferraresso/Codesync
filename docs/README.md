@@ -1,10 +1,12 @@
 # Documentação do HospedJá
 
+**Comece por aqui (02/12/2026):** [estado atual oficial](ESTADO_ATUAL.md) · [roteiro, checklist e plano B da apresentação de 03/12](APRESENTACAO_03-12.md) · [tutorial de cadastro pelas telas](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md). Os demais relatórios abaixo são históricos.
+
 Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
 
 Equipe: [tutorial de cadastro de hotéis, quartos e guias pela interface disponível](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md).
 
-Próxima etapa: [plano de ação para áreas de guia/hospedagem, acesso profissional, cadastro com fotos e recuperação de senha](planos/PLANO_AREAS_CADASTROS_FOTOS_RECUPERACAO.md).
+Plano executado (P0–P7 entregues em 02/12/2026): [plano de ação para áreas de guia/hospedagem, acesso profissional, cadastro com fotos e recuperação de senha](planos/PLANO_AREAS_CADASTROS_FOTOS_RECUPERACAO.md).
 
 P0: [regras e contratos das áreas profissionais](planos/p0/P0_DEFINICOES_E_ACEITE.md), [resultado e limites da validação](planos/p0/RESULTADO_P0.md) e [homologação local isolada](planos/p0/HOMOLOGACAO.md).
 

@@ -1,6 +1,41 @@
 # Tutorial da equipe: cadastrar hotéis, quartos e guias no HospedJa
 
-Este guia descreve os recursos disponíveis em **01/12/2026**. Os integrantes devem combinar previamente quais estabelecimentos, quartos e guias irão cadastrar, para evitar duplicações.
+Este guia descreve os recursos disponíveis em **02/12/2026**. Os integrantes devem combinar previamente quais estabelecimentos, quartos e guias irão cadastrar, para evitar duplicações.
+
+> **Atualização de 02/12/2026:** o cadastro completo de hospedagens, quartos, guias e fotos passou a ser feito **pelas telas do site e do Android**, com aprovação pela tela **Administração de cadastros**. Siga a seção **0** abaixo. As seções 2 a 8 (Swagger) continuam válidas como alternativa técnica.
+
+## 0. Fluxo recomendado pelas telas
+
+### Hospedagem (qualquer integrante com conta de cliente)
+
+1. Entre no site com sua conta e abra **Perfil → Cadastrar minha hospedagem → Cadastrar minha hospedagem**.
+2. **1. Dados da hospedagem:** nome, descrição, categoria, comodidades (uma por linha) e horários de check-in/checkout. Clique em **Salvar dados e continuar**. O rascunho fica salvo e pode ser retomado depois em **Perfil → Área da hospedagem → Minhas solicitações**.
+3. **2. Endereço:** rua, número, cidade, UF e CEP. **Salvar endereço e continuar**.
+4. **3. Quartos e fotos:** **Adicionar tipo de quarto**, preencha nome, tipo, descrição, capacidade, diária e quantidade e clique em **Salvar novo quarto**. Depois clique em **Editar quarto e fotos** e envie ao menos uma foto do quarto.
+5. **4. Fotos da hospedagem:** envie ao menos uma foto (JPEG, PNG ou WebP, até 5 MiB). A primeira vira capa; use **Definir capa**, **Mover antes/depois** e **Remover foto** para organizar.
+6. **5. Revisar e enviar:** confira e clique em **Enviar para aprovação**. Sem foto, quarto ou campo obrigatório, a tela informa o que falta.
+
+### Guia
+
+1. Na tela de cadastro do site (**Criar conta**), escolha **Sou Guia** e preencha o formulário.
+2. Entre com a conta de guia e abra **Perfil → Área do guia**. Complete **Meu cadastro**, envie ao menos uma foto em **Fotos** e use **Situação da aprovação → Enviar para aprovação**.
+
+### Aprovação (ADMIN)
+
+1. **Perfil → Administração de cadastros**. Filtre por tipo e situação (padrão: enviados para aprovação).
+2. Abra o cadastro, confira **Dados**, **Endereço**, **Quartos** e **Fotos**. O ADMIN pode corrigir dados e fotos.
+3. Em **Aprovar ou reprovar**, clique em **Aprovar cadastro** (publica no catálogo) ou escreva o motivo e clique em **Reprovar cadastro** (o titular corrige e reenvia).
+4. Ao aprovar a hospedagem de um cliente, a conta dele vira **gestor da hospedagem**: ele precisa **entrar novamente** e passa a ver **Gerenciar hospedagem** em **Área da hospedagem**.
+
+### Depois de publicado
+
+- **Diária, quantidade e situação do quarto** mudam na hora, sem nova aprovação.
+- **Nome, descrição, endereço, comodidades e fotos** devolvem o cadastro para rascunho e o retiram do catálogo até nova aprovação. Planeje essas alterações **antes** da apresentação.
+- Todas as ações ficam em **Perfil → Logs de auditoria**.
+
+### Recuperação de senha
+
+Na tela de login, **Esqueci a senha** envia um link válido por 20 minutos. Na apresentação, o envio está liberado **somente para o e-mail verificado no Amazon SES** (modo sandbox); outros endereços recebem a mesma resposta genérica, mas a mensagem não é entregue.
 
 **Site AWS:** https://44.201.28.10/
 
@@ -10,7 +45,7 @@ O e-mail e a senha mencionados neste guia pertencem ao **aplicativo HospedJa**. 
 
 **Commit e PR não transferem dados do banco local para a AWS.** Para os cadastros aparecerem no site hospedado e no Android, toda a equipe deve usar os endereços AWS acima. Um cadastro feito em `localhost` permanece naquele ambiente local.
 
-**Como funciona hoje:** há formulário público de cadastro de guias no site. Hotéis, quartos, vínculos de gestores e aprovação de guias são administrados pelos formulários **Try it out** do Swagger. O painel completo com botões de cadastro de hotéis/quartos ainda não foi implementado no frontend. Os dados cadastrados por essa interface aparecem no site e no aplicativo Android, pois ambos usam a mesma API AWS e o mesmo banco.
+**Alternativa pelo Swagger (seções 2 a 8):** hotéis, quartos, vínculos de gestores e aprovação de guias também podem ser administrados pelos formulários **Try it out** do Swagger. Os dados aparecem no site e no aplicativo Android, pois ambos usam a mesma API AWS e o mesmo banco.
 
 ## 1. Separar contas e responsabilidades
 
@@ -252,27 +287,15 @@ Condições para aparecer publicamente:
 
 | Recurso | Condição |
 | --- | --- |
-| Hotel | `status = ATIVO` |
-| Quarto | `status = DISPONIVEL` e hotel correspondente `ATIVO` |
-| Guia | `status = ATIVO` e `status_aprovacao = APROVADO` |
+| Hotel | `status = ATIVO` e cadastro **aprovado** (ou cadastrado antes de 02/12 e ainda não editado) |
+| Quarto | `status = DISPONIVEL`, quarto aprovado e hotel correspondente publicado |
+| Guia | `status = ATIVO`, `status_aprovacao = APROVADO` e ficha aprovada |
 
-As imagens são ilustrativas e avaliações comerciais não são inventadas. Reserva de quarto com disponibilidade por datas e pagamento comercial ainda não estão implementados; os rascunhos disponíveis não confirmam uma hospedagem.
+Avaliações comerciais não são inventadas. Reserva de quarto com disponibilidade por datas e pagamento comercial ainda não estão implementados; os rascunhos disponíveis não confirmam uma hospedagem.
 
-### Fotos dos hotéis e quartos: recurso ainda pendente
+### Fotos
 
-**Ainda não é possível enviar fotos para um hotel ou tipo de quarto pelo site, Swagger ou Android.** Os formulários atuais não possuem seletor de arquivos, e a API de hotéis/quartos não aceita campos de foto ou URL de imagem. Acrescentar `foto`, `imagem` ou `image_url` ao JSON resulta em erro de validação; colocar um link na descrição também não cria uma galeria.
-
-As imagens e representações ilustrativas atuais do frontend não são fotos vinculadas aos cadastros do banco. Por isso, este tutorial não apresenta um botão de upload inexistente.
-
-Enquanto a funcionalidade não for implementada, os integrantes podem preparar os materiais:
-
-1. Separem as fotos que a equipe tem autorização para utilizar.
-2. Identifiquem a hospedagem correspondente pelo nome e pelo `id_hotel` retornado no cadastro.
-3. Para cada foto de quarto, anotem também o `id_tipo_quarto`, para não confundir quartos de hotéis diferentes.
-4. Indiquem qual imagem deverá ser a capa e a ordem desejada das demais.
-5. Mantenham essa relação junto aos arquivos para o cadastro futuro. Essa organização não envia imagens ao sistema.
-
-A publicação das fotos exige uma etapa adicional de desenvolvimento: armazenamento de arquivos, vínculo com hotel/quarto, validação e permissões de envio e uma interface de galeria/upload. Copiar arquivos para uma pasta local, fazer commit deles ou enviá-los isoladamente para a AWS não estabelece esse vínculo automaticamente.
+Fotos são enviadas pelas telas (seção 0). O servidor converte para WebP, remove metadados (EXIF/localização) e guarda os arquivos em um volume persistente da EC2. Foto de cadastro não aprovado só é visível ao titular e ao ADMIN. Use apenas imagens que a equipe tem autorização para utilizar. Hotéis sem foto continuam com a arte ilustrativa.
 
 ## 10. Conferir a auditoria dos cadastros
 

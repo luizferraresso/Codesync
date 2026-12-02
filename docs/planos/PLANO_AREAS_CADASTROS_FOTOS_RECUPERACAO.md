@@ -4,7 +4,14 @@ Data: **01/12/2026**. Base inspecionada: `branch-Luiz`, após o commit `0f2082b`
 
 **Status: planejamento para execução futura.** Este documento não implanta funcionalidades, não executa migrações e não provisiona serviços AWS. Os nomes de rotas/tabelas novos abaixo são propostas de contrato; serão consolidados no início da implementação.
 
-**P0 executada:** [definições, decisões e contratos](p0/P0_DEFINICOES_E_ACEITE.md), [resultado da validação](p0/RESULTADO_P0.md) e [homologação local](p0/HOMOLOGACAO.md). P1–P7 permanecem futuras.
+**P0 executada:** [definições, decisões e contratos](p0/P0_DEFINICOES_E_ACEITE.md), [resultado da validação](p0/RESULTADO_P0.md) e [homologação local](p0/HOMOLOGACAO.md).
+
+**Atualização de 02/12/2026: P1–P7 implementadas** com as simplificações registradas em [ESTADO_ATUAL](../ESTADO_ATUAL.md):
+- edição publicada volta a rascunho, sem versão paralela;
+- fotos em volume da EC2, e não no S3;
+- SES em sandbox.
+
+Os testes estão em `docs/planos/p1/` e a operação AWS em `docs/planos/p7/`. O texto abaixo preserva o planejamento original.
 
 ## 1. Resultado esperado
 

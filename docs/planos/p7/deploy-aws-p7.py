@@ -132,7 +132,12 @@ def phase_upload():
     if subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, capture_output=True, text=True).stdout.strip():
         raise SystemExit('Há alterações não commitadas; publique somente um commit revisado.')
     commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-    data = subprocess.run(['git', 'archive', '--format=tar.gz', 'HEAD'], cwd=root, capture_output=True, check=True).stdout
+    # Somente o que o Dockerfile usa (PDFs/relatórios de docs/ e entrega/ ficam fora: ~0,6 MB em vez de ~10 MB).
+    extra = subprocess.run(['git', 'ls-files', 'compose*.yaml', 'jest*.cjs'], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    paths = ['src', 'frontend', 'scripts', 'database', 'aws', 'tests', 'tdd', '.github', 'Dockerfile', '.dockerignore',
+             'package.json', 'package-lock.json', '.gitattributes', 'docs/auditoria/catalogo-eventos.v1.json',
+             'docs/auditoria/schema-L0.sql', *extra]
+    data = subprocess.run(['git', 'archive', '--format=tar.gz', 'HEAD', '--', *paths], cwd=root, capture_output=True, check=True).stdout
     sha = hashlib.sha256(data).hexdigest()
     target = '/var/tmp/hospedja-p7-' + sha[:16]
     release = '/opt/hospedja-releases/p7-' + commit[:12]
