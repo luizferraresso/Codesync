@@ -18,7 +18,7 @@ export function AccountScreen() {
       <div className="flex items-center gap-4"><span className="w-16 h-16 rounded-2xl bg-white/20 border-2 border-white/60 flex items-center justify-center text-2xl text-white font-bold" aria-hidden="true">{user.nome.slice(0, 1)}</span>
         <div className="min-w-0"><h1 className="font-display font-bold text-xl text-white break-words">{user.nome}</h1><p className="text-violet-200 text-xs mt-1 break-all">{user.email}</p><p className="text-violet-200 text-xs mt-2">{user.tipo_usuario.replaceAll('_', ' ')}</p></div>
       </div>
-      <div className="mt-5 bg-white/15 rounded-2xl px-4 py-3 text-white text-sm"><strong>{favorites.length}</strong> hospedagens favoritas nesta sessão</div>
+      <div className="mt-5 bg-white/15 rounded-2xl px-4 py-3 text-white text-sm"><strong>{favorites.length}</strong> {favorites.length === 1 ? 'hospedagem favorita' : 'hospedagens favoritas'}</div>
     </header>
     <div className="p-5 flex flex-col gap-3">
       {[

@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import Logo from '../components/Logo';
 import { Empty, ErrorNotice, Page } from '../components/Page';
@@ -77,13 +77,20 @@ function HotelArtwork({ small = false }: { small?: boolean }) {
 }
 
 function HotelCard({ hotel }: { hotel: HotelRecord }) {
-  const { rooms, favorites, toggleFavorite } = useCatalog();
+  const { rooms, favorites, pendingFavorites, toggleFavorite } = useCatalog();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const prices = rooms
     .filter((room) => String(room.id_hotel) === String(hotel.id_hotel))
     .map((room) => Number(room.valor_diaria));
 
-  const liked = favorites.includes(String(hotel.id_hotel));
+  const id = String(hotel.id_hotel);
+  const liked = favorites.includes(id);
+  const saving = pendingFavorites.includes(id);
+  // Visitante entra na conta e volta para a mesma tela para salvar o favorito.
+  const onFavorite = () => user ? toggleFavorite(id) : navigate('/login', { state: { from: pathname } });
 
   return (
     <article className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden transition-all hover:shadow-md hover:-translate-y-1">
@@ -100,8 +107,11 @@ function HotelCard({ hotel }: { hotel: HotelRecord }) {
             liked ? 'Remover dos' : 'Adicionar aos'
           } favoritos: ${hotel.nome}`}
           aria-pressed={liked}
-          onClick={() => toggleFavorite(String(hotel.id_hotel))}
-          className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white flex items-center justify-center text-violet-700 shadow-sm text-xl hover:bg-violet-50 transition-colors"
+          aria-busy={saving}
+          disabled={saving}
+          title={user ? undefined : 'Entre na sua conta para salvar favoritos'}
+          onClick={onFavorite}
+          className="absolute top-5 right-5 w-10 h-10 rounded-full bg-white flex items-center justify-center text-violet-700 shadow-sm text-xl hover:bg-violet-50 transition-colors disabled:opacity-60"
         >
           {liked ? '♥' : '♡'}
         </button>
@@ -148,7 +158,7 @@ export function CatalogScreen({
   favoritesOnly?: boolean;
   explore?: boolean;
 }) {
-  const { hotels, loading, error, favorites } = useCatalog();
+  const { hotels, loading, error, favorites, favoritesLoading, favoriteError } = useCatalog();
   const { user } = useAuth();
 
   const [query, setQuery] = useState('');
@@ -254,7 +264,15 @@ export function CatalogScreen({
 
         {favoritesOnly && (
           <p className="text-xs text-gray-500">
-            Seus favoritos ficam disponíveis durante esta sessão.
+            {favoritesLoading
+              ? 'Carregando seus favoritos…'
+              : 'Seus favoritos ficam salvos na sua conta, no site e no app.'}
+          </p>
+        )}
+
+        {favoriteError && (
+          <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-2xl px-4 py-3">
+            {favoriteError}
           </p>
         )}
 

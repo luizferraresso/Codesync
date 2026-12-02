@@ -184,4 +184,13 @@ export const api = {
       `/reservas/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
     ),
+
+  favorites: (signal?: AbortSignal) =>
+    request<{ id_hotel: string; data_adicao: string }[]>('/favoritos', { signal }),
+
+  setFavorite: (hotelId: string, favorite: boolean) =>
+    request<{ id_hotel: string; favorito: boolean }>(
+      `/favoritos/${encodeURIComponent(hotelId)}`,
+      { method: favorite ? 'PUT' : 'DELETE' },
+    ),
 };

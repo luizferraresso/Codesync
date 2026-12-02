@@ -47,8 +47,11 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | GET | `/ocorrencias`, `/ocorrencias/:id` | Autor ou ADMIN | Consulta próprio registro |
 | POST | `/ocorrencias` | Autenticado | Abre ocorrência; valida propriedade/coerência das reservas e alvos informados |
 | PATCH | `/ocorrencias/:id/analise` | ADMIN | Análise e decisão HUMANA, sem punição |
+| GET | `/favoritos` | Autenticado | Lista os IDs das hospedagens favoritas da própria conta |
+| PUT | `/favoritos/:hotelId` | Autenticado | Favorita hospedagem publicada (idempotente; rascunho ou inexistente = 404; limite 200) |
+| DELETE | `/favoritos/:hotelId` | Autenticado | Remove dos favoritos da própria conta (idempotente) |
 
-Endereços, fotos, favoritados, hóspedes, histórico, SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
+Endereços, fotos, hóspedes, histórico, SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
 
 ## Sessão, paginação e limites
 

@@ -223,11 +223,6 @@ export default function App() {
                     />
 
                     <Route
-                      path="favorites"
-                      element={<CatalogScreen favoritesOnly />}
-                    />
-
-                    <Route
                       path="hotel/:id"
                       element={<HotelDetailScreen />}
                     />
@@ -253,6 +248,8 @@ export default function App() {
                     />
 
                     <Route element={<RequireAuth />}>
+                      {/* Favoritos são da conta: visitante entra e volta para esta tela. */}
+                      <Route path="favorites" element={<CatalogScreen favoritesOnly />} />
                       <Route element={<RequireRoles roles={['ADMIN']}/> }>
                         <Route path="admin/cadastros" element={<AdminRegistrationsScreen/>}/>
                         <Route path="admin/cadastros/:domain/:recordId" element={<AdminRegistrationDetailScreen/>}/>

@@ -49,7 +49,8 @@ async function preflight(pool, env) {
   // Desde a L3 a conta da aplicação recebe escrita por tabela: tabelas novas exigem GRANT explícito.
   const [[{database}]]=await pool.query('SELECT DATABASE() AS `database`');
   const [grantRows]=await pool.query('SHOW GRANTS FOR CURRENT_USER()');
-  const missing=require('../src/audit/grants').missingWrites(grantRows,database,professional.writableTables);
+  // tb_favorito existe desde o schema base; agora a API grava nela (favoritos da conta).
+  const missing=require('../src/audit/grants').missingWrites(grantRows,database,[...professional.writableTables,'tb_favorito']);
   if(missing.length)throw new Error('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em '+missing.join(', '));
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);

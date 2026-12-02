@@ -54,7 +54,7 @@ const perTable = tables => [
   { g: 'GRANT SELECT ON `hospedja`.* TO `hospedja_app`@`%`' },
   ...tables.map(table => ({ g: `GRANT INSERT, UPDATE, DELETE ON \`hospedja\`.\`${table}\` TO \`hospedja_app\`@\`%\`` }))
 ];
-const professionalTables = require('../../database/migrations/005_professional_areas').writableTables;
+const professionalTables = [...require('../../database/migrations/005_professional_areas').writableTables, 'tb_favorito'];
 
 test('preflight bloqueia promoção se a conta da aplicação não pode gravar as tabelas novas', async () => {
   const db = database({ grants: perTable(['tb_hotel', 'tb_guia']) });
@@ -65,6 +65,8 @@ test('preflight aceita GRANT por tabela nas tabelas novas e informa só a faltan
   await expect(preflight(database({ grants: perTable(professionalTables) }), { NODE_ENV: 'test' })).resolves.toBeUndefined();
   const partial = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_recuperacao_senha')) });
   await expect(preflight(partial, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_recuperacao_senha$/);
+  const noFavorites = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_favorito')) });
+  await expect(preflight(noFavorites, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_favorito$/);
 });
 
 test('ALL PRIVILEGES no schema (banco local de testes) satisfaz a verificação', async () => {
