@@ -17,6 +17,7 @@ A branch também recebeu a atualização de documentação `0d272cb` (PR #11), s
 - Reservas e pagamento seguem o padrão visual. Chaves de idempotência, validação do endereço do checkout, cálculo pelo servidor e consulta da situação do pagamento foram preservados.
 - Web abre diretamente no catálogo; Android exibe a introdução até ela ser concluída ou pulada. A preferência local é independente da sessão da conta.
 - Corrigido o corte no topo do Motorola: `StatusBar.overlaysWebView` fica desativado na configuração e na inicialização. Um teste instrumentado compara a posição real do WebView com a área da barra de status.
+- No Android 15 ou posterior, o contêiner nativo reserva explicitamente os insets das barras e do recorte. Isso preserva o conteúdo quando o sistema aplica edge-to-edge ao target 35, sem remover a verificação instrumentada. Referência: [Android Developers](https://developer.android.com/develop/ui/views/layout/edge-to-edge).
 
 ## Validação
 
@@ -30,13 +31,13 @@ A branch também recebeu a atualização de documentação `0d272cb` (PR #11), s
 | Responsividade | Testadas larguras de 360, 390, 720, 768, 1280 e 1440 px; sem deslocamento horizontal nas telas verificadas |
 | Android | APK gerado; testes locais e lint aprovados |
 | Motorola G60s / Android 12 | 4 testes instrumentados aprovados, incluindo proteção do topo |
-| Interface no aparelho | 7 verificações aprovadas com sessão ADMIN; nenhum envio de cadastro, senha, e-mail ou pagamento |
+| Interface no aparelho | 7 verificações da versão visual aprovadas com sessão ADMIN; após o ajuste nativo para Android 15, 6 leituras públicas aprovadas e área profissional dispensada por sessão ausente |
 
 Os cenários novos de navegador cobrem entrada direta na web, busca com e sem acentos, 0/1/2/6 hospedagens, galeria por teclado, perfis de cliente/guia/gestor/ADMIN, progresso do cadastro e largura das telas principais. A largura de 720 px também verifica a composição em um espaço equivalente à metade de uma tela de 1440 px; não representa um teste completo de todos os níveis de zoom do navegador.
 
 Os testes de navegador usam respostas simuladas. No aparelho, as leituras usaram a API e as fotos publicadas na AWS; o script bloqueia métodos de envio durante a conferência e nunca lê credenciais. As áreas profissionais foram abertas com a sessão inserida pelo responsável no próprio celular. O formulário foi focado com teclado aberto, sem preencher nem salvar dados.
 
-Evidências: [aparelho](evidencias/aparelho.json), [captura do catálogo no aparelho](evidencias/catalogo-aparelho.png) e as capturas locais nesta pasta. A evidência de assinatura e o hash do APK estão em [apk.json](../../mobile/evidencias/apk.json); a instrumentação fica em [physical-device.json](../../mobile/evidencias/physical-device.json).
+Evidências: [aparelho — última conferência](evidencias/aparelho.json), [conferência com ADMIN da versão visual](evidencias/aparelho-admin-validado.json), [captura do catálogo no aparelho](evidencias/catalogo-aparelho.png) e as capturas locais nesta pasta. A evidência de assinatura e o hash do APK estão em [apk.json](../../mobile/evidencias/apk.json); a instrumentação fica em [physical-device.json](../../mobile/evidencias/physical-device.json).
 
 ## Reprodução
 

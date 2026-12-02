@@ -92,7 +92,8 @@ public class MobileIntegrationTest {
                 int statusBarTop = insets == null ? 0 : insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
                 topPlacement.set(new int[] { location[1], statusBarTop });
             });
-            assertTrue("Barra de status sobrepoe o topo do aplicativo", topPlacement.get()[0] >= topPlacement.get()[1]);
+            assertTrue("Barra de status sobrepoe o topo do aplicativo: WebView=" + topPlacement.get()[0]
+                + ", barra=" + topPlacement.get()[1], topPlacement.get()[0] >= topPlacement.get()[1]);
             assertEquals("\"https://localhost\"", evaluate(view, "location.origin"));
             String base = JSONObject.quote(api());
             evaluate(view, "location.hash='/app/home';window.__mobileProbe=null;(async()=>{try{const base=" + base + ";const h=await fetch(base+'/hoteis');const g=await fetch(base+'/guias');const q=await fetch(base+'/quartos');const denied=await fetch(base+'/usuarios/me');const body=await h.json();window.__mobileProbe={ok:h.status===200&&g.status===200&&q.status===200&&Array.isArray(body.data)&&denied.status===401};}catch{window.__mobileProbe={ok:false};}})();");
