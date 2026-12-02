@@ -34,7 +34,8 @@ Android (Capacitor)        ─┘                              │
 | SES | Permissão de envio só para o remetente verificado; e-mail de recuperação aceito pelo SES |
 | Deploy | Candidato aprovado, preflight e verificação de release OK; versão anterior preservada para rollback |
 | Verificação pública HTTPS | Health, Swagger, rotas novas protegidas (401), recuperação 202, catálogo 200 |
-| APK | Gerado com as telas novas: `entrega-mobile/HospedJa-android-aws-debug.apk` |
+| Recuperação de senha em produção | Validada pelo responsável: e-mail recebido, senha trocada, senha antiga recusada e nova aceita |
+| APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
 

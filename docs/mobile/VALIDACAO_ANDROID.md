@@ -106,3 +106,15 @@ O runner físico instala somente o aplicativo e seu pacote de testes. Não desin
 - [SDK e ferramentas oficiais Android](https://developer.android.com/studio).
 - [Testes instrumentados Android](https://developer.android.com/training/testing/instrumented-tests).
 - [Automação de WebView Android pelo Playwright](https://playwright.dev/docs/api/class-androidwebview).
+
+## Atualização de 02/12/2026: APK com as áreas profissionais
+
+APK novo (SHA-256 `859094a1…c046`) instalado no mesmo Moto G60s, Android 12, apontando para `https://44.201.28.10/api/v1`.
+
+| Conjunto | Resultado |
+| --- | --- |
+| Instrumentados (pacote, HTTPS real, CORS, catálogo, 401) | 4 de 4 |
+| Telas novas, só leitura (`test-professional-phone.cjs`): perfil, fila administrativa, área da hospedagem, formulário com teclado virtual, Voltar, catálogo, recuperação de senha | 8 de 8 |
+| Regressão autenticada (`test-authenticated-phone.cjs`): logs, arquivo legado, queda de rede, Voltar, sessão após reiniciar | 7 de 7 |
+
+A sessão ADMIN foi aberta pelo responsável no próprio aparelho, depois da troca de senha. Os testes não criam cadastros, não enviam fotos e não disparam e-mail em produção. O envio de fotos pela galeria do celular será exercitado pela equipe ao cadastrar os dados de demonstração.

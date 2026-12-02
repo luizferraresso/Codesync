@@ -1,0 +1,45 @@
+{
+  "checkedAtUtc": "2026-12-02T03:13:18.816Z",
+  "physicalDevice": true,
+  "model": "moto g(60)s",
+  "apkSha256": "859094a1b73518fa06ba9f33cc6125af95ef9b8528191d59edcc69252db0c046",
+  "credentialsRead": false,
+  "productionBusinessWrites": false,
+  "emailSent": false,
+  "checks": [
+    {
+      "name": "Sessão ADMIN válida após a troca de senha (novo login)",
+      "status": "PASS"
+    },
+    {
+      "name": "Perfil mostra os atalhos das áreas profissionais para o ADMIN",
+      "status": "PASS"
+    },
+    {
+      "name": "Fila administrativa carrega da API AWS com filtro \"Todas\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Área da hospedagem lista solicitações e hospedagens do ADMIN",
+      "status": "PASS"
+    },
+    {
+      "name": "Formulário em etapas abre e aceita foco com teclado virtual (nada foi salvo)",
+      "status": "PASS"
+    },
+    {
+      "name": "Botão Voltar retorna do formulário para a área da hospedagem",
+      "status": "PASS"
+    },
+    {
+      "name": "Catálogo atualizado na AWS (0 foto(s) publicada(s) exibida(s))",
+      "status": "PASS"
+    },
+    {
+      "name": "Tela de recuperação de senha abre no app (sem enviar pedido)",
+      "status": "PASS"
+    }
+  ],
+  "catalogPhotosRendered": 0,
+  "success": true
+}
