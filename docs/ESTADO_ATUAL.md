@@ -27,7 +27,7 @@ Android (Capacitor)        ─┘                              │
 
 | Etapa | Resultado |
 | --- | --- |
-| Commit publicado | `0f412b1` (`main`, PR #12); histórico das atualizações abaixo |
+| Commit publicado | `83ed227` (`main`, PR #14); histórico das atualizações abaixo |
 | Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
 | Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
 | Nginx | Limite de upload de 6 MB |
@@ -40,8 +40,8 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 05h37 | Commit `3659861` (PR #8): **favoritos salvos na conta** (`/api/v1/favoritos`). Sem migração (`tb_favorito` já existia); o preflight passou a exigir e confirmou o GRANT de escrita em `tb_favorito`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK e rotas de favoritos protegidas (401) |
 | Atualização 02/12, 10h17 | Commit `fed0f6a` (PR #10): **reserva de quarto com total calculado no servidor e pagamento pelo Mercado Pago (modo de teste)**, publicado com `PAYMENTS_ENABLED=false` (o token ainda não está no SSM). Sem migração; o preflight confirmou o GRANT de escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK: rotas de pagamento publicadas, checkout protegido (401), configuração `habilitado=false` e retorno redirecionando (303) para a tela de status. APK atualizado posteriormente com o redesenho (linha seguinte) |
 | Atualização 02/12, 11h41 | Commit `0f412b1` (PR #12): **novo design responsivo** no catálogo, galeria, autenticação, perfil e áreas profissionais; navegação e campos padronizados. CI verde (API, MySQL, Frontend e Android 15). Sem migração; pagamento permanece desligado. Candidato aprovado, preflight e verificação pública OK; versão anterior preservada para rollback. Conferência em navegador desktop/mobile sem operações de negócio |
-| Em revisão (não publicado) | Branch `feat/cep-endereco-e-ux`: endereço pelo CEP (ViaCEP), localização pública (bairro, cidade e UF) no catálogo e melhorias de navegação, hospedagem, fotos, formulários e reservas. Sem merge, deploy ou APK instalado; detalhes, testes e limites em `docs/planos/design/cep-ux/README.md` |
-| APK | Atualizado com design, favoritos, reserva e telas de pagamento; corrigido o corte no topo do Motorola e os insets do Android 15. Instalado no Moto G60s (Android 12), 4 testes instrumentados aprovados. SHA-256 `5ab565b45c21…`; histórico e limites das conferências em `docs/planos/design/IMPLEMENTACAO.md` |
+| Atualização 02/12, 13h42 | Commit `83ed227` (PR #14): **endereço preenchido pelo CEP** (ViaCEP, chamado do navegador e do APK; CSP `connect-src` com `https://viacep.com.br`), **localização pública** (bairro, cidade e UF) no catálogo e melhorias de navegação (aba Favoritos no lugar de Explorar, com redirecionamento), hospedagem, quartos, fotos ampliadas, formulários e reservas. CI verde na `main` (API, MySQL, Frontend e Android). Sem migração; pagamento continua desligado. Fluxo status → upload → deploy → verify: preflight e verificação pública OK; versão anterior preservada para rollback. Conferência pública só de leitura: CSP, localização sem campos privados, catálogo e detalhe em 390 e 1440 px. Detalhes em `docs/planos/design/cep-ux/README.md` |
+| APK | SHA-256 `9ee52b09693c8385…`, com CEP e as melhorias do PR #14, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas e 33 de interface), só com leitura em produção. Anterior: atualizado com design, favoritos, reserva e telas de pagamento; corrigido o corte no topo do Motorola e os insets do Android 15. Instalado no Moto G60s (Android 12), 4 testes instrumentados aprovados. SHA-256 `5ab565b45c21…`; histórico e limites das conferências em `docs/planos/design/IMPLEMENTACAO.md` |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
 
@@ -50,8 +50,8 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Área | O que funciona |
 | --- | --- |
 | Conta | Cadastro de cliente e guia, login, perfil, troca de senha e **recuperação por e-mail** |
-| Catálogo | Hospedagens, quartos e guias aprovados, com **fotos**, busca e filtros |
-| Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
+| Catálogo | Hospedagens, quartos e guias aprovados, com **fotos** (ampliação com contador), **bairro, cidade e UF**, busca e filtros |
+| Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço com **preenchimento pelo CEP**, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
 | Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
 | Administração | Fila de cadastros com correção, aprovação e reprovação com motivo; logs de auditoria e arquivo legado |
 | Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site e app) |
@@ -98,9 +98,9 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 <!-- Números finais atualizados após a publicação de 02/12/2026. -->
 | Conjunto | Resultado |
 | --- | --- |
-| Backend unitário/HTTP (Jest) | 654 testes, 43 suítes (656 na branch em revisão `feat/cep-endereco-e-ux`) |
-| Frontend unitário | 22 testes (38 na branch em revisão) |
-| Navegador com respostas simuladas (Playwright) | 37 testes (58 na branch em revisão, com o ViaCEP simulado) |
+| Backend unitário/HTTP (Jest) | 656 testes, 43 suítes |
+| Frontend unitário | 38 testes |
+| Navegador com respostas simuladas (Playwright) | 58 testes (ViaCEP sempre simulado) |
 | Navegador → API → MySQL reais (homologação local) | 4 testes: cadastro com fotos, aprovação, catálogo, gestor |
 | Fluxo HTTP completo com MySQL 8.4 real | 13 cenários, também com uma conta com as mesmas permissões da produção |
 | Áreas profissionais, fotos e senha com MySQL 8.4 real | 14 + 17 cenários |
@@ -118,6 +118,7 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 | Fotos em volume da EC2 | S3 com CDN |
 | Servidor recusa foto acima de 16 MP; o site e o app reduzem a foto no aparelho para até 2560 px (≤ 12 MP) antes do envio, então câmeras de celular funcionam normalmente | Também aceitar resoluções maiores direto no servidor, com mensagem específica |
 | APK de depuração (debug) | Build de release assinado |
+| Consulta de CEP pelo ViaCEP, serviço gratuito sem SLA; se ele falhar, o endereço é preenchido à mão | Provedor contratado ou proxy próprio com cache e monitoramento |
 | Sessão de 1 hora sem renovação | Refresh token |
 | Sem disponibilidade por datas e SAC | Próximos incrementos já planejados (`docs/planos/`) |
 | Pagamento só em modo de teste, confirmado por consulta ativa (sem webhook, reconciliação ou estorno) | Webhook assinado, worker de reconciliação, estorno e credenciais de produção |

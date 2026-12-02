@@ -1,8 +1,8 @@
 {
-  "sourceCommit": "0f412b13d10967ac12bd84067f0d8c871faf0da4",
-  "sha256": "33760e1323e3fc96bd389c799ddbd6c6cbdd7d4668789387c333dda326ce04cd",
-  "bytes": 637090,
-  "release": "/opt/hospedja-releases/p7-0f412b13d109",
-  "revision": "c9e6b53336428af2639d219d26fe9dc240bd53a6",
-  "parts": 54
+  "sourceCommit": "83ed227d62b6e0387f4cbc94d50914fc06f65d2a",
+  "sha256": "3dc34a093b816659cf8d7c841d567ac9d3985302b00b4a1b5ff57f98977ce753",
+  "bytes": 660975,
+  "release": "/opt/hospedja-releases/p7-83ed227d62b6",
+  "revision": "ab042d3201adc1e48f60fc2db182e8b321f3fd5b",
+  "parts": 56
 }
