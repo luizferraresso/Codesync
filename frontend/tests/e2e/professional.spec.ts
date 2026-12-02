@@ -132,6 +132,16 @@ test('foto de câmera de 16 MP é reduzida no aparelho antes do envio',async({pa
   expect(state.requests.filter(item=>item.method==='POST'&&item.path.endsWith('/fotos'))).toHaveLength(1);
 });
 
+test('ficha de guia em rascunho explica o próximo passo e não oferece decisão ao ADMIN',async({page})=>{
+  const state=await fixture(page,'ADMIN');
+  await page.route('**/api/v1/admin/cadastros/GUIA/2',route=>route.fulfill({json:{data:{domain:'GUIA',guia:{...state.guide,id_guia:'2',estado:'RASCUNHO',status_aprovacao:'PENDENTE'}}}}));
+  await page.goto('/#/app/admin/cadastros/GUIA/2');await page.getByRole('button',{name:'Aprovar ou reprovar',exact:true}).click();
+  await expect(page.getByText('Este cadastro ainda está em rascunho',{exact:false})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Aprovar cadastro',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Reprovar cadastro',exact:true})).toBeDisabled();
+  expect(state.requests.filter(item=>item.path.endsWith('/decisao'))).toHaveLength(0);
+});
+
 test('recuperação usa resposta genérica e reset remove token do endereço',async({page})=>{
   const state=await fixture(page);
   await page.goto('/#/forgot-password');await page.getByLabel('E-mail da conta').fill('teste@example.test');await page.getByRole('button',{name:'Enviar instruções'}).click();await expect(page.getByRole('status')).toContainText('Se houver uma conta elegível');

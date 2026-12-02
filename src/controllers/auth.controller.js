@@ -21,7 +21,7 @@ const registerGuide = asyncHandler(async (req, res) => {
     data: {
       user,
       status_aprovacao: 'PENDENTE',
-      message: 'Cadastro recebido. Aguarde a aprovação da equipe HospedJá.'
+      message: 'Conta de guia criada. Para enviar à aprovação, entre com sua conta, abra Perfil → Área do guia, adicione ao menos uma foto e clique em Enviar para aprovação.'
     }
   });
 });

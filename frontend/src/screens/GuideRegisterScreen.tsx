@@ -84,7 +84,7 @@ export default function GuideRegisterScreen() {
 
       setSuccessMessage(
         result.message ||
-          'Cadastro recebido! Aguarde a aprovação da equipe HospedJá.',
+          'Conta de guia criada. Para enviar à aprovação, entre com sua conta, abra Perfil → Área do guia, adicione ao menos uma foto e clique em Enviar para aprovação.',
       );
     } catch (submitError) {
       setError(messageOf(submitError));
@@ -146,9 +146,11 @@ export default function GuideRegisterScreen() {
             </p>
 
             <p className="text-sm text-violet-800 mt-2 leading-relaxed">
-              Nossa equipe analisará suas informações profissionais.
-              Enquanto a aprovação estiver pendente, seu perfil não
-              aparecerá no catálogo público de guias.
+              1. Entre com o e-mail e a senha que você acabou de criar.
+              <br />2. Abra Perfil → Área do guia e confira seus dados.
+              <br />3. Em Fotos, adicione ao menos uma foto.
+              <br />4. Em Situação, clique em Enviar para aprovação.
+              <br />Depois da aprovação da equipe HospedJá, seu perfil aparece no catálogo de guias.
             </p>
           </div>
 
@@ -356,9 +358,9 @@ export default function GuideRegisterScreen() {
             Atenção: aprovação necessária
           </p>
           <p className="text-xs text-violet-800 mt-1 leading-relaxed">
-            Após o envio, seu cadastro ficará pendente de análise pela
-            equipe HospedJá. Seu perfil só será disponibilizado no catálogo
-            depois da aprovação.
+            Esta etapa cria sua conta e a ficha em rascunho. Depois de entrar,
+            adicione ao menos uma foto na Área do guia e envie para aprovação.
+            Seu perfil só aparece no catálogo depois da aprovação.
           </p>
         </div>
 
