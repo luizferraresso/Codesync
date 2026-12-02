@@ -8,8 +8,8 @@
   "forgotPasswordGeneric": 202,
   "publicHotels": 200,
   "paymentContracts": true,
-  "paymentsEnabled": false,
-  "paymentsExpected": false,
+  "paymentsEnabled": true,
+  "paymentsExpected": true,
   "/api/v1/reservas/1/checkout": 401,
   "ok": true
 }
