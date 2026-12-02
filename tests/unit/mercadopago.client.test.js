@@ -89,6 +89,12 @@ describe('variáveis de ambiente do pagamento', () => {
   test('ligado sem token impede a inicialização, sem mostrar valores', () => {
     expect(() => load({ PAYMENTS_ENABLED: 'true', MP_ACCESS_TOKEN: '' })).toThrow('Variaveis de ambiente invalidas: MP_ACCESS_TOKEN');
   });
+  test('live_mode=true (conta vendedora de teste) exige o recebedor', () => {
+    expect(() => load({ PAYMENTS_ENABLED: 'true', MP_ACCESS_TOKEN: TOKEN, MP_EXPECTED_LIVE_MODE: 'true', MP_EXPECTED_COLLECTOR_ID: '' }))
+      .toThrow('Variaveis de ambiente invalidas: MP_EXPECTED_COLLECTOR_ID');
+    expect(load({ PAYMENTS_ENABLED: 'true', MP_ACCESS_TOKEN: TOKEN, MP_EXPECTED_LIVE_MODE: 'true', MP_EXPECTED_COLLECTOR_ID: '456' }))
+      .toMatchObject({ MP_EXPECTED_LIVE_MODE: true, MP_EXPECTED_COLLECTOR_ID: '456' });
+  });
   test('ligado com token válido', () => {
     expect(load({ PAYMENTS_ENABLED: 'true', MP_ACCESS_TOKEN: TOKEN, MP_EXPECTED_COLLECTOR_ID: '123' })).toMatchObject({ PAYMENTS_ENABLED: true, MP_EXPECTED_COLLECTOR_ID: '123' });
   });

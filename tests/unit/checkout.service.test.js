@@ -6,11 +6,13 @@ jest.mock('../../src/audit/transaction', () => ({ run: jest.fn() }));
 jest.mock('../../src/services/domain-audit.service', () => ({ record: jest.fn(), independent: jest.fn() }));
 jest.mock('../../src/repositories/reservation.repository');
 jest.mock('../../src/integrations/mercadopago.client', () => ({ createPreference: jest.fn(), searchPayments: jest.fn() }));
+jest.mock('../../src/utils/logger', () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }));
 const env = require('../../src/config/env');
 const transaction = require('../../src/audit/transaction');
 const audit = require('../../src/services/domain-audit.service');
 const repo = require('../../src/repositories/reservation.repository');
 const mp = require('../../src/integrations/mercadopago.client');
+const logger = require('../../src/utils/logger');
 const { ApiError } = require('../../src/utils/errors');
 const service = require('../../src/services/checkout.service');
 
@@ -25,7 +27,7 @@ const approved = (extra = {}) => ({ id: '9001', status: 'approved', transaction_
 
 beforeEach(() => {
   jest.resetAllMocks();
-  env.PAYMENTS_ENABLED = true; env.MP_EXPECTED_COLLECTOR_ID = undefined;
+  env.PAYMENTS_ENABLED = true; env.MP_EXPECTED_COLLECTOR_ID = undefined; env.MP_EXPECTED_LIVE_MODE = false;
   attemptRows = [];
   reservation = { id_reserva: '5', id_usuario: '2', status_codigo: 'PENDENTE', id_status_reserva: 1, valor_total: '700.00', checkin: '2099-01-01' };
   payment = null;
@@ -184,6 +186,23 @@ describe('consulta ativa e confirmação', () => {
     mp.searchPayments.mockResolvedValue([approved()]);
     await service.paymentStatus(client, '5');
     expect(sql('UPDATE')).toHaveLength(0);
+  });
+  test('conta vendedora de teste (live_mode=true): confirma só com o recebedor configurado', async () => {
+    env.MP_EXPECTED_LIVE_MODE = true; env.MP_EXPECTED_COLLECTOR_ID = '555';
+    mp.searchPayments.mockResolvedValue([approved({ live_mode: true, collector_id: '999' }), approved({ live_mode: false })]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE')).toHaveLength(0);
+    expect(logger.warn.mock.calls.map(([, data]) => data.divergencias)).toEqual(['recebedor', 'ambiente']);
+    mp.searchPayments.mockResolvedValue([approved({ live_mode: true })]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE tb_reserva SET')).toHaveLength(1);
+    expect(service.config().modo_teste).toBe(true);
+  });
+  test('o log de divergência traz só os nomes das conferências, sem valores do provedor', async () => {
+    mp.searchPayments.mockResolvedValue([approved({ transaction_amount: 1, currency_id: 'USD', live_mode: true })]);
+    await service.paymentStatus(client, '5');
+    expect(logger.warn).toHaveBeenCalledWith('mercadopago_payment_divergent', { id_pagamento: '77', divergencias: 'moeda,valor,ambiente' });
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(/USD|9001|555/);
   });
   test('recebedor configurado e correto confirma', async () => {
     env.MP_EXPECTED_COLLECTOR_ID = '555';

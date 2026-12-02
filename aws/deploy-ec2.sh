@@ -22,11 +22,19 @@ fi
 # Pagamento (Mercado Pago, modo de teste). Desligado por padrao; ligado, o token vem do SSM.
 PAYMENTS_ENABLED="${PAYMENTS_ENABLED:-false}"
 MP_EXPECTED_COLLECTOR_ID="${MP_EXPECTED_COLLECTOR_ID:-}"
+# true = credenciais APP_USR da conta vendedora de teste (pagamentos com live_mode=true); exige o recebedor.
+MP_EXPECTED_LIVE_MODE="${MP_EXPECTED_LIVE_MODE:-false}"
 if [[ "$PAYMENTS_ENABLED" != true && "$PAYMENTS_ENABLED" != false ]]; then
   echo 'PAYMENTS_ENABLED deve ser true ou false.' >&2; exit 2
 fi
 if [[ -n "$MP_EXPECTED_COLLECTOR_ID" && ! "$MP_EXPECTED_COLLECTOR_ID" =~ ^[0-9]{1,20}$ ]]; then
   echo 'MP_EXPECTED_COLLECTOR_ID deve ser numerico.' >&2; exit 2
+fi
+if [[ "$MP_EXPECTED_LIVE_MODE" != true && "$MP_EXPECTED_LIVE_MODE" != false ]]; then
+  echo 'MP_EXPECTED_LIVE_MODE deve ser true ou false.' >&2; exit 2
+fi
+if [[ "$MP_EXPECTED_LIVE_MODE" == true && -z "$MP_EXPECTED_COLLECTOR_ID" ]]; then
+  echo 'MP_EXPECTED_LIVE_MODE=true exige MP_EXPECTED_COLLECTOR_ID (conta vendedora de teste).' >&2; exit 2
 fi
 # Fotos (P3): volume nomeado preservado entre deploys e rollbacks.
 MEDIA_VOLUME="hospedja-media"
@@ -96,7 +104,7 @@ printf '%s\n' \
   "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' \
   'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
   "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" \
-  "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" 'MP_EXPECTED_LIVE_MODE=false' > "$ENV_TMP"
+  "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" "MP_EXPECTED_LIVE_MODE=$MP_EXPECTED_LIVE_MODE" > "$ENV_TMP"
 if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
 if [[ -n "$MP_EXPECTED_COLLECTOR_ID" ]]; then printf '%s\n' "MP_EXPECTED_COLLECTOR_ID=$MP_EXPECTED_COLLECTOR_ID" >> "$ENV_TMP"; fi
 SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET)
