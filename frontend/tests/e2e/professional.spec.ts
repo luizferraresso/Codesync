@@ -113,6 +113,25 @@ test('foto inválida é recusada e imagem válida usa multipart com prévia',asy
   await expect(page.getByAltText('Foto de teste')).toBeVisible();
 });
 
+test('foto de câmera de 16 MP é reduzida no aparelho antes do envio',async({page})=>{
+  const state=await fixture(page,'GUIA');let uploaded:Buffer|null=null;
+  await page.route('**/api/v1/guias/me/fotos',async route=>{if(route.request().method()==='POST')uploaded=route.request().postDataBuffer();return route.fallback();});
+  await page.goto('/#/guia');await page.getByRole('button',{name:'Fotos',exact:true}).click();
+  const big=await page.evaluate(async()=>{const c=document.createElement('canvas');c.width=4624;c.height=3472;const x=c.getContext('2d')!;
+    const g=x.createLinearGradient(0,0,4624,3472);g.addColorStop(0,'#7c3aed');g.addColorStop(1,'#f59e0b');x.fillStyle=g;x.fillRect(0,0,4624,3472);
+    const b:Blob=await new Promise(r=>c.toBlob(v=>r(v!),'image/jpeg',0.92));return Array.from(new Uint8Array(await b.arrayBuffer()));});
+  await page.getByLabel('Selecionar foto').setInputFiles({name:'IMG_camera.jpg',mimeType:'image/jpeg',buffer:Buffer.from(big)});
+  await expect(page.getByAltText('Prévia da foto selecionada')).toBeVisible();
+  const size=await page.getByAltText('Prévia da foto selecionada').evaluate((img:HTMLImageElement)=>new Promise<[number,number]>(r=>{const done=()=>r([img.naturalWidth,img.naturalHeight]);img.complete?done():img.onload=done;}));
+  expect(size).toEqual([2560,1922]);
+  await page.getByRole('button',{name:'Enviar foto',exact:true}).click();
+  await expect(page.getByText('Foto enviada.',{exact:false})).toBeVisible();
+  expect(uploaded).not.toBeNull();const body=uploaded!.toString('latin1');
+  expect(body).toContain('filename="IMG_camera.jpg"');expect(body).toContain('Content-Type: image/jpeg');
+  expect(uploaded!.length).toBeLessThan(5*1024*1024);
+  expect(state.requests.filter(item=>item.method==='POST'&&item.path.endsWith('/fotos'))).toHaveLength(1);
+});
+
 test('recuperação usa resposta genérica e reset remove token do endereço',async({page})=>{
   const state=await fixture(page);
   await page.goto('/#/forgot-password');await page.getByLabel('E-mail da conta').fill('teste@example.test');await page.getByRole('button',{name:'Enviar instruções'}).click();await expect(page.getByRole('status')).toContainText('Se houver uma conta elegível');
