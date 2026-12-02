@@ -4,7 +4,7 @@
 
 Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
 
-Em revisão: [endereço pelo CEP e melhorias de navegação e design](planos/design/cep-ux/README.md) (branch `feat/cep-endereco-e-ux`, não publicada).
+Publicado em 02/12 (`83ed227`): [endereço pelo CEP e melhorias de navegação e design](planos/design/cep-ux/README.md).
 
 Equipe: [tutorial de cadastro de hotéis, quartos e guias pela interface disponível](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md).
 
