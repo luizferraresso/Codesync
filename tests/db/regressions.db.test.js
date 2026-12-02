@@ -22,11 +22,11 @@ async function createDraft(user=owner) {
       userIds.push(user.id_usuario);
       if(suffix==='owner') owner=user; else if(suffix==='other') other=user; else admin=user;
     }
-    const [hotel]=await pool.execute('INSERT INTO tb_hotel (nome) VALUES (?)',[nonce]);
+    const [hotel]=await pool.execute("INSERT INTO tb_hotel (nome,estado_publicacao) VALUES (?,'APROVADA')",[nonce]);
     hotelId=String(hotel.insertId);hotelIds.push(hotelId);
-    const [room]=await pool.execute('INSERT INTO tb_tipo_quarto (id_hotel,nome,tipo,capacidade,valor_diaria) VALUES (?,?,?,?,?)',[hotelId,'Regressao','STANDARD',2,100]);
+    const [room]=await pool.execute("INSERT INTO tb_tipo_quarto (id_hotel,nome,tipo,capacidade,valor_diaria,estado_publicacao) VALUES (?,?,?,?,?,'APROVADA')",[hotelId,'Regressao','STANDARD',2,100]);
     roomId=String(room.insertId);
-    const [guide]=await pool.execute("INSERT INTO tb_guia (nome,tipo_guia,status_aprovacao) VALUES (?,'EXTERNO','APROVADO')",[nonce]);
+    const [guide]=await pool.execute("INSERT INTO tb_guia (nome,tipo_guia,status_aprovacao,estado_publicacao) VALUES (?,'EXTERNO','APROVADO','APROVADA')",[nonce]);
     guideId=String(guide.insertId);
   });
   afterAll(async()=>{
