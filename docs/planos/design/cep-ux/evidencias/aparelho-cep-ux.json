@@ -1,0 +1,48 @@
+{
+  "checkedAtUtc": "2026-12-02T16:20:35.939Z",
+  "model": "moto g(60)s",
+  "apkSha256": "9ee52b09693c838503ec4632742ea45ebc630dc7923194e713d12997795350c3",
+  "credentialsRead": false,
+  "productionBusinessWrites": false,
+  "checks": [
+    "Abas Início, Favoritos, Guias, Reservas e Perfil; /app/explore volta ao Início",
+    "Nome (580 px) e preço (607 px) do primeiro hotel na primeira tela",
+    "Detalhe: nome real no título, preço inicial e \"Ver quartos\" levam à seção de quartos",
+    "Quartos com fatos em texto natural (Até 3 hóspedes, 1 cama, 55 m²) e reserva do quarto certo",
+    "Fotos ampliadas (versão display, 3 foto(s)); Voltar do Android fecha a ampliação",
+    "Cadastro: primeiro campo a 306 px, erros junto aos campos e foco visível com teclado (nada enviado)",
+    "Perfil: SAC informado como indisponível, sem link",
+    "Resumo da reserva antes de salvar (nada foi reservado)",
+    "CEP real (encontrado) com máscara e teclado numérico; nada salvo (CEP salvo preservado)",
+    "Aplicativo reabre no catálogo com o topo visível"
+  ],
+  "skipped": [],
+  "measures": {
+    "hotels": 1,
+    "home": {
+      "viewport": [
+        432,
+        890
+      ],
+      "name": 580,
+      "nameBottom": 603,
+      "price": 607,
+      "priceBottom": 639,
+      "navTop": 818
+    },
+    "roomsSection": 1325,
+    "firstRoomFacts": [
+      "Até 3 hóspedes",
+      "1 cama",
+      "55 m²"
+    ],
+    "lightboxVariant": "display",
+    "primeiroCampo/register": 306,
+    "primeiroCampo/forgot-password": 286,
+    "viaCepReal": "encontrado"
+  },
+  "bookingHref": "#/app/booking?quarto=3",
+  "sessionPresent": true,
+  "blockedWrites": 0,
+  "success": true
+}

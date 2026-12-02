@@ -2,7 +2,7 @@
 
 Implementado em 02/12/2026 na branch `feat/cep-endereco-e-ux`, a partir da `main` `b18bb8b`, que contém o PR #12 (redesign e correção do topo no Android) e o PR #13 (documentação). O trabalho foi feito numa worktree separada.
 
-**Situação:** a entrega está em revisão por PR. **Não houve merge, deploy na AWS nem instalação no celular.** O site público e o APK de entrega continuam na versão `0f412b1`.
+**Situação:** o PR #14 foi validado no Android físico com autorização do responsável. O merge e o deploy seguem o fluxo do projeto; o resultado do deploy fica registrado em `docs/ESTADO_ATUAL.md`.
 
 ## 1. Endereço automático pelo CEP
 
@@ -128,11 +128,40 @@ Capturas (dados e imagens de teste, sem fotos ou cadastros reais), na pasta [`ca
 | Android | `android:apk` e `android:test` (testes locais, lint e APK de instrumentação): BUILD SUCCESSFUL. APK com `overlaysWebView: false`, API `https://44.201.28.10/api/v1` e código do CEP; SHA-256 `9ee52b09693c8385…` |
 | Responsividade | Sem rolagem horizontal em 360, 390, 720, 768, 1280 e 1440 px nas telas do teste de design e nas capturas |
 
+### Android físico (Moto G60s, Android 12), com autorização do responsável
+
+O APK `9ee52b09693c8385…` foi instalado com `install -r`, que preserva os dados. A sessão ADMIN foi aberta pelo responsável no próprio aparelho. As conferências usaram a API e as fotos reais da AWS, **somente com leitura**: a conferência nova bloqueia na WebView qualquer envio que não seja GET, e o contador de envios bloqueados terminou em 0.
+
+| Conjunto | Resultado |
+| --- | --- |
+| `docs/mobile/test-device.py`: instrumentados (pacote, HTTPS real, CORS, catálogo, 401, proteção do topo) | **4/4** |
+| `docs/mobile/test-design-phone.cjs`: conferência visual | **7/7**, sem itens pulados |
+| `docs/mobile/test-cep-ux-phone.cjs` (novo) | **10/10**, sem itens pulados (detalhes abaixo) |
+| `docs/mobile/test-professional-phone.cjs` | **8/8** |
+| `docs/mobile/test-authenticated-phone.cjs` | **8/8** |
+
+Itens verificados pelo script novo:
+- abas e redirecionamento de `/app/explore`;
+- nome e preço do primeiro hotel na primeira tela: 580 e 607 px, com a barra inferior em 818 px, num viewport de 432 × 890;
+- título com o nome real e "Ver quartos";
+- quartos com "Até 3 hóspedes", "1 cama" e "55 m²", e o link de reserva do quarto certo;
+- fotos ampliadas na versão de exibição, e o Voltar do Android fecha a ampliação;
+- erros do cadastro junto aos campos, com o campo em foco visível com o teclado aberto;
+- SAC sem link;
+- resumo da reserva, sem salvar;
+- **CEP real pelo ViaCEP** na edição do Hotel Horizonte Tower: máscara, teclado numérico e preenchimento, **sem salvar**;
+- topo visível depois de reiniciar o app.
+
+Evidências: `docs/mobile/evidencias/` e [`evidencias/`](evidencias/), que contém `aparelho-cep-ux.json` e capturas do início, do detalhe, dos quartos, das fotos ampliadas, do resumo da reserva e do CEP.
+
+Ajustes nos scripts do aparelho:
+- `test-authenticated-phone.cjs` deixou de clicar no coração de favoritos. Desde o PR #8 os favoritos ficam no servidor, então o clique gravaria no RDS de produção.
+- O mesmo script passou a usar o rótulo "Administrador", como o `test-professional-phone.cjs`.
+
+A cópia de entrega `entrega-mobile/HospedJa-android-aws-debug.apk` foi atualizada pelo `verify-android-apk.py`. A versão anterior ficou guardada como `HospedJa-android-aws-debug-anterior-0f412b1.apk`.
+
 ### Não executado
 
-- **Instalação e testes no Moto G60s.** O APK não foi instalado no aparelho da apresentação, e o `verify-android-apk.py` não foi rodado porque copia o APK por cima do arquivo de entrega em `entrega-mobile`. Os ajustes de insets do Android 15 e do topo do Motorola estão no código nativo, que não mudou. A conferência física com teclado aberto depende de autorização para instalar.
-- **ViaCEP real pelo navegador ou APK.** Os testes simulam o serviço. A única chamada real foi feita com `curl`, só leitura, com o CEP de exemplo da documentação.
-- **Deploy na AWS e leitura em produção.** Aguardam autorização. Sem deploy, a produção continua sem `localizacao` e com a CSP antiga. O frontend novo trata a ausência de `localizacao`.
 - Zoom de 200% e leitor de tela foram avaliados só pelo código e pelos papéis ARIA verificados no Playwright.
 
 ## 8. Reprodução
