@@ -2,7 +2,7 @@
 
 Implementado em 02/12/2026 na branch `feat/cep-endereco-e-ux`, a partir da `main` `b18bb8b`, que contém o PR #12 (redesign e correção do topo no Android) e o PR #13 (documentação). O trabalho foi feito numa worktree separada.
 
-**Situação:** o PR #14 foi validado no Android físico com autorização do responsável. O merge e o deploy seguem o fluxo do projeto; o resultado do deploy fica registrado em `docs/ESTADO_ATUAL.md`.
+**Situação:** validado no Moto G60s, mesclado na `main` (PR #14, commit `83ed227`) e **publicado na AWS em 02/12/2026, às 13h42 de Brasília**. Veja a seção 9.
 
 ## 1. Endereço automático pelo CEP
 
@@ -177,3 +177,27 @@ node docs/planos/design/cep-ux/capturas.cjs http://127.0.0.1:4173 <pasta> depois
 ```
 
 O build web e o build Android usam a mesma pasta `frontend/dist`. Rode-os em sequência e reconstrua o web antes do Playwright.
+
+## 9. Publicação na AWS (02/12/2026, 13h42)
+
+Autorizada pelo responsável depois da validação no aparelho. O merge do PR #14 foi feito com o CI verde. A `main` mesclada (`83ed227`) passou novamente em API, MySQL, Frontend e Android antes do deploy.
+
+| Fase | Resultado |
+| --- | --- |
+| `status` | RDS `available`, privado, MySQL 8.4; role da EC2 só com `hospedja-secrets-read` e `hospedja-ses-password-recovery`; SES verificado |
+| `upload` | Pacote do commit `83ed227` conferido por SHA-256 na EC2; imagem `hospedja:ab042d3201ad` construída |
+| `deploy` | Preflight (TLS, sessão, migrações 003–005) e checagem HTTP do candidato aprovados; volume de fotos montado; contêiner anterior preservado e parado para rollback |
+| `verify` | Health 200; contratos publicados; rotas profissionais e checkout protegidos (401); recuperação genérica 202; catálogo 200; pagamento desligado, como esperado |
+
+Sem migração e sem mudança de banco, IAM, Nginx, certificado ou IP. A chave de pagamento continua `false`.
+
+Conferência pública, só com leitura (o navegador bloqueava métodos diferentes de GET):
+- CSP com `connect-src 'self' https://viacep.com.br`;
+- bundle novo publicado;
+- `GET /api/v1/hoteis` e `/hoteis/{id}` com `localizacao` (bairro "Centro Financeiro", cidade "São Paulo", UF "SP"), sem rua, número, CEP ou CNPJ;
+- no navegador, em 390 e 1440 px: `/app/explore` redireciona para o Início, a localização aparece no cartão, o título do detalhe é "Hotel Horizonte Tower", não há erro de CSP, não há rolagem horizontal e nenhuma escrita ocorreu;
+- no celular de 390 px, nome e preço do primeiro hotel aparecem em 557 e 609 px.
+
+Capturas: `evidencias/producao-*.png`. As evidências operacionais sem segredos estão em `docs/planos/p7/evidencias/` (`release.json`, `aws-build.json`, `aws-deploy.json` e `verify-public.json`).
+
+**Rollback:** o contêiner anterior (`hospedja-api-previous-20261202164254-…`, versão `0f412b1`) ficou preservado na EC2. Não houve migração, então voltar à versão anterior não exige nenhuma mudança no banco.
