@@ -4,12 +4,12 @@
   "minSdk": 23,
   "targetSdk": 35,
   "build": "SUCCESSFUL",
-  "apkSha256": "7aa296667e0f4a0c0ee1feeeb0f3e4b1e185c77b6af53fa17df93df9772de982",
-  "bytes": 4353661,
+  "apkSha256": "84691f79ddef31ae960707d0b2fe305e10621c8f301c21247338d548ea4cbc37",
+  "bytes": 4234738,
   "signatureV2Verified": true,
   "apiBaseUrl": "https://44.201.28.10/api/v1",
   "nativeOrigin": "https://localhost",
   "remoteFrontendLoaded": false,
   "delivery": "C:\\Arquivos de Aula\\Codesync\\entrega-mobile\\HospedJa-android-aws-debug.apk",
-  "physicalDeviceValidated": false
+  "physicalDeviceValidated": true
 }

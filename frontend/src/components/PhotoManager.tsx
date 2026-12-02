@@ -4,28 +4,35 @@ import {professional,type Photo} from '../api/professional';
 import {messageOf} from '../api/client';
 import {Empty,ErrorNotice} from './Page';
 import {preparePhoto} from '../lib/photo-resize';
+import Icon from './Icon';
 
 export function PhotoImage({photo,alt,thumbnail=false,className='w-full h-48 object-cover rounded-xl'}:{photo:Photo;alt:string;thumbnail?:boolean;className?:string}) {
-  const [source,setSource]=useState('');
+  const [source,setSource]=useState(''),[failed,setFailed]=useState(false),[pending,setPending]=useState(true);
   const value=(thumbnail?photo.thumbnail_url:photo.url_leitura)||photo.url_leitura||'';
-  useEffect(()=>{const controller=new AbortController();let local='';setSource('');
-    if(value)void readMedia(value,controller.signal).then(blob=>{if(!controller.signal.aborted){local=URL.createObjectURL(blob);setSource(local);}}).catch(()=>{});
+  useEffect(()=>{const controller=new AbortController();let local='';setSource('');setFailed(false);setPending(true);
+    if(value)void readMedia(value,controller.signal).then(blob=>{if(!controller.signal.aborted){local=URL.createObjectURL(blob);setSource(local);}}).catch(()=>{if(!controller.signal.aborted)setFailed(true);}).finally(()=>{if(!controller.signal.aborted)setPending(false);});
+    else setPending(false);
     return()=>{controller.abort();if(local)URL.revokeObjectURL(local);};
   },[value]);
-  return source?<img src={source} alt={alt} className={className} loading="lazy"/>:<div className={`${className} bg-violet-50 flex items-center justify-center text-sm text-gray-500`} role="img" aria-label={alt}>Imagem indisponível</div>;
+  if(pending)return <div className={`${className} bg-violet-50`} role="status" aria-label={`Carregando imagem: ${alt}`} data-photo-state="loading"/>;
+  return source&&!failed?<img src={source} alt={alt} className={className} loading="lazy" data-photo-state="ready" onError={()=>setFailed(true)}/>:<div className={`${className} bg-violet-50 flex flex-col gap-2 items-center justify-center text-sm text-gray-600`} role="img" aria-label={alt} data-photo-state="error"><Icon name="image" size={26}/><span>Imagem indisponível</span></div>;
 }
 
 export function PhotoGallery({photos,title}:{photos:Photo[];title:string}) {
+  const [selectedId,setSelectedId]=useState('');
   if(!photos.length)return null;
-  return <section aria-label={`Fotos de ${title}`} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{[...photos].sort((a,b)=>Number(b.principal)-Number(a.principal)||a.ordem-b.ordem).map(photo=><figure key={photo.id}><PhotoImage photo={photo} alt={photo.legenda||title}/>{photo.legenda&&<figcaption className="text-xs text-gray-600 mt-2">{photo.legenda}</figcaption>}</figure>)}</section>;
+  const sorted=[...photos].sort((a,b)=>Number(b.principal)-Number(a.principal)||a.ordem-b.ordem);
+  const selected=sorted.find(photo=>photo.id===selectedId)||sorted[0];
+  return <section aria-label={`Fotos de ${title}`} className="photo-gallery"><figure className="gallery-main"><PhotoImage photo={selected} alt={selected.legenda||title} className="gallery-image"/>{selected.legenda&&<figcaption className="gallery-caption">{selected.legenda}</figcaption>}</figure>{sorted.length>1&&<div className="gallery-thumbnails" role="group" aria-label="Selecionar foto">{sorted.map((photo,index)=><button key={photo.id} type="button" className="gallery-thumbnail" aria-pressed={selected.id===photo.id} aria-label={`Ver foto ${index+1} de ${title}`} onClick={()=>setSelectedId(photo.id)}><PhotoImage photo={photo} alt={photo.legenda||`Foto ${index+1}`} thumbnail className="gallery-thumbnail-image"/></button>)}</div>}</section>;
 }
 
 export function PublishedPhotos({resource,id,title,version,cover=false,fallback}:{resource:'hoteis'|'quartos'|'guias';id:string;title:string;version?:number;cover?:boolean;fallback?:ReactNode}) {
-  const [photos,setPhotos]=useState<Photo[]>([]);
-  useEffect(()=>{let current=true;void professional.photos(`/${resource}/${encodeURIComponent(id)}/fotos`).then(result=>{if(current)setPhotos(result.items);}).catch(()=>{if(current)setPhotos([]);});return()=>{current=false;};},[resource,id,version]);
+  const [photos,setPhotos]=useState<Photo[]>([]),[loading,setLoading]=useState(true);
+  useEffect(()=>{let current=true;setPhotos([]);setLoading(true);void professional.photos(`/${resource}/${encodeURIComponent(id)}/fotos`).then(result=>{if(current)setPhotos(result.items);}).catch(()=>{if(current)setPhotos([]);}).finally(()=>{if(current)setLoading(false);});return()=>{current=false;};},[resource,id,version]);
+  if(loading)return <div className={cover?'photo-cover bg-violet-50':'gallery-image bg-violet-50'} role="status" aria-label={`Carregando fotos de ${title}`}/>;
   if(!photos.length)return <>{fallback||null}</>;
   const selected=[...photos].sort((a,b)=>Number(b.principal)-Number(a.principal)||a.ordem-b.ordem);
-  return cover?<PhotoImage photo={selected[0]} alt={`Foto de ${title}`} thumbnail className="w-full h-40 md:h-48 object-cover rounded-2xl"/>:<PhotoGallery photos={selected} title={title}/>;
+  return cover?<PhotoImage photo={selected[0]} alt={`Foto de ${title}`} thumbnail className="photo-cover"/>:<PhotoGallery photos={selected} title={title}/>;
 }
 
 export default function PhotoManager({path,version,onChange,disabled=false}:{path:string;version:number;onChange:()=>Promise<void>;disabled?:boolean}) {

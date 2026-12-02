@@ -20,7 +20,7 @@ const {_android}=req('playwright'),expect=req('@playwright/test').expect.configu
     page=await(await device.webView({pkg:'br.com.codesync.hospedja'})).page();
     await page.waitForFunction(()=>Boolean(document.getElementById('root')?.children.length));
     await navigate('/app/profile');
-    const admin=page.getByText('ADMIN',{exact:true}),retry=page.getByRole('button',{name:'Tentar novamente',exact:true});
+    const admin=page.getByText('Administrador',{exact:true}),retry=page.getByRole('button',{name:'Tentar novamente',exact:true});
     const login=page.getByRole('button',{name:'Entrar',exact:true});
     await expect(admin.or(retry).or(login).first()).toBeVisible();
     if(await login.isVisible())throw Error('Sessão ausente: entre com a conta ADMIN no próprio celular e repita.');
@@ -63,6 +63,8 @@ const {_android}=req('playwright'),expect=req('@playwright/test').expect.configu
     await navigate('/app/home');
     await expect(page.getByRole('button',{name:'Atualizar catálogo',exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Atualizar catálogo',exact:true}).click();
+    await page.waitForFunction(()=>!document.querySelector('[aria-label^="Carregando fotos de"], [data-photo-state="loading"]'));
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('img[src^="blob:"]')).every(img=>img.complete&&img.naturalWidth>0));
     const photos=await page.locator('img[src^="blob:"]').count();
     result.catalogPhotosRendered=photos;
     check(`Catálogo atualizado na AWS (${photos} foto(s) publicada(s) exibida(s))`);

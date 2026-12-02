@@ -11,7 +11,7 @@ const config: CapacitorConfig = {
   server: { androidScheme: 'https', hostname: new URL(androidOrigin).hostname },
   plugins: {
     SplashScreen: { launchShowDuration: 1200, backgroundColor: '#7C3AED' },
-    StatusBar: { style: 'DARK', backgroundColor: '#7C3AED' },
+    StatusBar: { style: 'DARK', backgroundColor: '#442079', overlaysWebView: false },
   },
 };
 

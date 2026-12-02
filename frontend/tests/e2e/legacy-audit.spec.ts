@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('hospedja.session', 'token-ficticio-e2e'));
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.origin !== 'http://127.0.0.1:4173') return route.abort();
+    if (url.origin !== `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT || 4173}`) return route.abort();
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const respond = (data: unknown) => route.fulfill({ json: { data } });
     if (url.pathname === '/api/v1/usuarios/me') return respond({ ...user, tipo_usuario: role });

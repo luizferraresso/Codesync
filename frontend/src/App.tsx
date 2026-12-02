@@ -93,21 +93,9 @@ function RequireAuth() {
 }
 
 function Layout() {
-  const location = useLocation();
-
-  const rootTabs = [
-    '/app/home',
-    '/app/explore',
-    '/app/search',
-    '/app/guides',
-    '/app/reservations',
-    '/app/profile',
-  ];
-
-  const showNavigation = rootTabs.includes(location.pathname);
   return (
-    <div className={showNavigation ? 'md:pt-16' : undefined}>
-      {showNavigation && <BottomNav />}
+    <div className="site-shell">
+      <BottomNav />
       <Outlet />
     </div>
   );
@@ -138,8 +126,8 @@ export default function App() {
         <CatalogProvider>
           <ScrollToTop />
 
-          <div className="min-h-screen w-full bg-white">
-            <div className="relative w-full min-h-screen bg-white">
+          <div className="min-h-screen w-full bg-gray-50">
+            <div className="relative w-full min-h-screen bg-gray-50">
               <button
                 className="skip-link"
                 onClick={() =>
@@ -192,6 +180,7 @@ export default function App() {
                     }
                   />
 
+                  <Route element={<Layout/>}>
                   <Route element={<RequireAuth/>}>
                     <Route element={<RequireRoles roles={['GUIA']}/> }>{['/guia','/guia/resumo','/guia/cadastro','/guia/fotos','/guia/situacao'].map(path=><Route key={path} path={path} element={<GuideAreaScreen/>}/>)}</Route>
                     <Route element={<RequireRoles roles={['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN']}/> }>
@@ -202,6 +191,7 @@ export default function App() {
                     <Route element={<RequireRoles roles={['GESTOR_HOSPEDAGEM','ADMIN']}/> }><Route path="/hotel/gerenciar/:hotelId" element={<ManagedHotelScreen/>}/></Route>
                   </Route>
 
+                  </Route>
                   <Route path="/app" element={<Layout />}>
                     <Route
                       index
