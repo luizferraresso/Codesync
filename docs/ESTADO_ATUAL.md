@@ -36,6 +36,7 @@ Android (Capacitor)        ─┘                              │
 | Verificação pública HTTPS | Health, Swagger, rotas novas protegidas (401), recuperação 202, catálogo 200 |
 | Recuperação de senha em produção | Validada pelo responsável: e-mail recebido, senha trocada, senha antiga recusada e nova aceita |
 | Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
+| Atualização 02/12, 01h52 | Commit `1adc5a4` (PR #7): cadastro de guia explica que a ficha precisa ser enviada à aprovação; ADMIN só decide cadastros enviados. Só frontend e uma mensagem da API, sem migração; verificação pública OK |
 | APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
