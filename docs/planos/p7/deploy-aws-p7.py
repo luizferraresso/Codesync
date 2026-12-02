@@ -29,7 +29,7 @@ ROLE = 'hospedja-ec2-role'
 DB_INSTANCE = 'hospedja-db'
 PUBLIC = 'https://44.201.28.10'
 APP_ACCOUNT = "'hospedja_app'@'%'"
-WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha']
+WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito']
 
 
 def required(name):

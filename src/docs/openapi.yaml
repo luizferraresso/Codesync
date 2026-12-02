@@ -20,6 +20,7 @@ tags:
 - name: Reservas
 - name: Pagamentos
 - name: Ocorrências
+- name: Favoritos
 - name: Administração
 - name: Áreas profissionais
 - name: Fotos
@@ -2143,6 +2144,60 @@ paths:
         required: true
         schema: *id006
       description: Não gera punição automaticamente.
+
+  /api/v1/favoritos:
+    get:
+      tags: [Favoritos]
+      summary: Lista as hospedagens favoritas da conta autenticada
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: IDs das hospedagens favoritas, mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id_hotel: {type: string}
+                        data_adicao: {type: string, format: date-time}
+        '401': {$ref: '#/components/responses/Erro'}
+  /api/v1/favoritos/{hotelId}:
+    parameters:
+    - name: hotelId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[1-9][0-9]*$'}
+    put:
+      tags: [Favoritos]
+      summary: Favorita uma hospedagem publicada (idempotente)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Hospedagem favoritada
+          content:
+            application/json:
+              schema: {type: object, properties: {data: {type: object, properties: {id_hotel: {type: string}, favorito: {type: boolean}}}}}
+        '401': {$ref: '#/components/responses/Erro'}
+        '404': {$ref: '#/components/responses/Erro'}
+        '409': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+    delete:
+      tags: [Favoritos]
+      summary: Remove uma hospedagem dos favoritos (idempotente)
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Hospedagem removida dos favoritos
+          content:
+            application/json:
+              schema: {type: object, properties: {data: {type: object, properties: {id_hotel: {type: string}, favorito: {type: boolean}}}}}
+        '401': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
 
   '/api/v1/auth/forgot-password':
     post:

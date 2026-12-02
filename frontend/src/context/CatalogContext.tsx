@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { messageOf } from '../api/client';
 import type { HotelRecord, RoomRecord, GuideRecord } from '../api/types';
@@ -8,7 +8,9 @@ import { useLocation } from 'react-router-dom';
 type Catalog = {
   hotels: HotelRecord[]; rooms: RoomRecord[]; guides: GuideRecord[];
   loading: boolean; error: string; retry: () => void;
-  favorites: string[]; toggleFavorite: (id: string) => void;
+  // Favoritos ficam no servidor (tb_favorito) e acompanham a conta em qualquer aparelho.
+  favorites: string[]; favoritesLoading: boolean; favoriteError: string;
+  pendingFavorites: string[]; toggleFavorite: (id: string) => void;
 };
 const Context = createContext<Catalog | null>(null);
 export function CatalogProvider({ children }: { children: ReactNode }) {
@@ -34,7 +36,26 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', refreshVisible);
     };
   }, [retry]);
-  useEffect(() => { setFavorites([]); }, [user?.id_usuario]);
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  const [favoriteError, setFavoriteError] = useState('');
+  const [pendingFavorites, setPendingFavorites] = useState<string[]>([]);
+  // Respostas de outra conta (logout/login durante a requisição) são descartadas.
+  const owner = useRef<string | null>(null);
+  const pending = useRef(new Set<string>());
+  const userId = user ? String(user.id_usuario) : null;
+  useEffect(() => {
+    owner.current = userId;
+    pending.current = new Set(); setPendingFavorites([]);
+    setFavorites([]); setFavoriteError('');
+    if (!userId) { setFavoritesLoading(false); return; }
+    const controller = new AbortController();
+    setFavoritesLoading(true);
+    api.favorites(controller.signal)
+      .then(items => { if (!controller.signal.aborted) setFavorites(items.map(item => String(item.id_hotel))); })
+      .catch(e => { if (!controller.signal.aborted) setFavoriteError(`Não foi possível carregar seus favoritos: ${messageOf(e)}`); })
+      .finally(() => { if (!controller.signal.aborted) setFavoritesLoading(false); });
+    return () => controller.abort();
+  }, [userId]);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
@@ -53,9 +74,29 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt, user?.id_usuario]);
-  const toggleFavorite = useCallback((id: string) => setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]), []);
-  const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, favorites, toggleFavorite }),
-    [hotels, rooms, guides, loading, error, retry, favorites, toggleFavorite]);
+  const favoritesRef = useRef(favorites);
+  useEffect(() => { favoritesRef.current = favorites; }, [favorites]);
+  const toggleFavorite = useCallback((id: string) => {
+    const account = owner.current;
+    if (!account || pending.current.has(id)) return;
+    const next = !favoritesRef.current.includes(id);
+    const apply = (favorite: boolean) => setFavorites(prev => favorite
+      ? (prev.includes(id) ? prev : [id, ...prev]) : prev.filter(x => x !== id));
+    pending.current.add(id); setPendingFavorites([...pending.current]);
+    setFavoriteError(''); apply(next);
+    api.setFavorite(id, next)
+      .catch(e => {
+        if (owner.current !== account) return;
+        apply(!next);
+        setFavoriteError(`Não foi possível ${next ? 'salvar' : 'remover'} o favorito: ${messageOf(e)}`);
+      })
+      .finally(() => {
+        if (owner.current !== account) return;
+        pending.current.delete(id); setPendingFavorites([...pending.current]);
+      });
+  }, []);
+  const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite }),
+    [hotels, rooms, guides, loading, error, retry, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useCatalog() {

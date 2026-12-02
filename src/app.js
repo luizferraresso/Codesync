@@ -71,6 +71,7 @@ app.use('/api/v1/guias', require('./routes/catalog.routes')('guias'));
 app.use('/api/v1/reservas', require('./routes/reservation.routes'));
 app.use('/api/v1/pagamentos', require('./routes/payment.routes'));
 app.use('/api/v1/ocorrencias', require('./routes/occurrence.routes'));
+app.use('/api/v1/favoritos', require('./routes/favorite.routes'));
 
 // HashRouter: somente / e /index.html servem a SPA; APIs desconhecidas continuam 404 JSON.
 app.use(

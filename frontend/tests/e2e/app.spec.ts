@@ -9,13 +9,15 @@ let failLogin = false;
 let duplicate = false;
 let expired = false;
 let offlineCatalog = false;
+let favorites: string[] = [];
+let failFavorite = false;
 let guides: Record<string, unknown>[] = [];
 let lastRegistration: Record<string, unknown> | null;
 let lastProfile: Record<string, unknown> | null;
 let lastDraft: Record<string, unknown> | null;
 
 test.beforeEach(async ({ page }) => {
-  profile = { ...user }; reservations = []; failLogin = false; duplicate = false; expired = false; offlineCatalog = false;
+  profile = { ...user }; reservations = []; failLogin = false; duplicate = false; expired = false; offlineCatalog = false; favorites = []; failFavorite = false;
   lastRegistration = null; lastProfile = null; lastDraft = null;
   guides = [];
   await page.route('**/*', async route => {
@@ -44,6 +46,14 @@ test.beforeEach(async ({ page }) => {
     if (path === '/hoteis') return offlineCatalog ? error(503, 'INDISPONIVEL', 'Serviço indisponível') : respond([hotel]);
     if (path === '/quartos') return respond([room]);
     if (path === '/guias') return respond(guides);
+    if (path === '/favoritos' && method === 'GET') return respond(favorites.map(id_hotel => ({ id_hotel, data_adicao: '2026-12-02T10:00:00.000Z' })));
+    const favorite = /^\/favoritos\/(\d+)$/.exec(path);
+    if (favorite) {
+      if (failFavorite) return error(503, 'INDISPONIVEL', 'Serviço indisponível');
+      const id = favorite[1];
+      favorites = method === 'PUT' ? [...new Set([id, ...favorites])] : favorites.filter(item => item !== id);
+      return respond({ id_hotel: id, favorito: method === 'PUT' });
+    }
     if (path === '/reservas' && method === 'POST') {
       lastDraft = body;
       const item = { ...body, id_reserva: '12', codigo_confirmacao: 'HJ-TESTE', status_codigo: 'PENDENTE', valor_total: '0.00', taxas: '0.00' };
@@ -131,8 +141,16 @@ test('catálogo usa registros do serviço, favoritos e detalhes sem avaliações
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/#/app/home');
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  // Visitante é levado ao login e volta ao catálogo para favoritar.
+  await page.getByRole('button', { name: `Adicionar aos favoritos: ${hotel.nome}` }).click();
+  await expect(page).toHaveURL(/#\/login$/);
+  await page.getByLabel('E-mail', { exact: true }).fill(user.email);
+  await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/#\/app\/home$/);
   await page.getByRole('button', { name: `Adicionar aos favoritos: ${hotel.nome}` }).click();
   await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
+  expect(favorites).toEqual([hotel.id_hotel]);
   await page.getByRole('link', { name: /HOTEL Hotel de integração/ }).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   await expect(page.getByText('Quarto duplo', { exact: true })).toBeVisible();
@@ -248,4 +266,23 @@ test('catálogo revalida guias ao navegar, retomar a aba e atualizar manualmente
   await page.getByRole('button', { name: 'Atualizar catálogo', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Guia atualizado em outra aba' })).toHaveCount(0);
   await expect(page.getByText('Nenhum guia encontrado.', { exact: false })).toBeVisible();
+});
+
+test('favoritos ficam salvos na conta e voltam após recarregar; falha do servidor desfaz a marcação', async ({ page }) => {
+  favorites = [hotel.id_hotel];
+  await login(page, '/app/favorites');
+  await expect(page.getByRole('heading', { name: 'Hospedagens salvas' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
+  failFavorite = true;
+  await page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` }).click();
+  await expect(page.getByRole('alert')).toContainText('Não foi possível remover o favorito');
+  await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
+  failFavorite = false;
+  await page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` }).click();
+  await expect(page.getByText('Nenhuma hospedagem encontrada com esses filtros.')).toBeVisible();
+  expect(favorites).toEqual([]);
+  await page.goto('/#/app/profile');
+  await expect(page.getByText('0 hospedagens favoritas')).toBeVisible();
 });
