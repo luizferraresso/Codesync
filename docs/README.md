@@ -4,6 +4,8 @@
 
 Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
 
+Em revisão: [endereço pelo CEP e melhorias de navegação e design](planos/design/cep-ux/README.md) (branch `feat/cep-endereco-e-ux`, não publicada).
+
 Equipe: [tutorial de cadastro de hotéis, quartos e guias pela interface disponível](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md).
 
 Plano executado (P0–P7 entregues em 02/12/2026): [plano de ação para áreas de guia/hospedagem, acesso profissional, cadastro com fotos e recuperação de senha](planos/PLANO_AREAS_CADASTROS_FOTOS_RECUPERACAO.md).

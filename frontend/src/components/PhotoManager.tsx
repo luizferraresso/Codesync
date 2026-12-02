@@ -1,4 +1,4 @@
-import {useEffect,useId,useState,type ReactNode} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {readMedia} from '../api';
 import {professional,type Photo} from '../api/professional';
 import {messageOf} from '../api/client';
@@ -6,24 +6,75 @@ import {Empty,ErrorNotice} from './Page';
 import {preparePhoto} from '../lib/photo-resize';
 import Icon from './Icon';
 
-export function PhotoImage({photo,alt,thumbnail=false,className='w-full h-48 object-cover rounded-xl'}:{photo:Photo;alt:string;thumbnail?:boolean;className?:string}) {
-  const [source,setSource]=useState(''),[failed,setFailed]=useState(false),[pending,setPending]=useState(true);
-  const value=(thumbnail?photo.thumbnail_url:photo.url_leitura)||photo.url_leitura||'';
-  useEffect(()=>{const controller=new AbortController();let local='';setSource('');setFailed(false);setPending(true);
+type Variant='thumbnail'|'display'|'auto';
+// Miniatura (até 480 px) para áreas pequenas; versão de exibição (até 1920 px) quando a área, na densidade da tela, pede mais.
+function pickVariant(variant:Variant,width:number):'thumbnail'|'display'{
+  if(variant!=='auto')return variant;
+  const density=Math.min(window.devicePixelRatio||1,3);
+  return width>0&&width*density<=520?'thumbnail':'display';
+}
+export function PhotoImage({photo,alt,thumbnail=false,variant,className='w-full h-48 object-cover rounded-xl'}:{photo:Photo;alt:string;thumbnail?:boolean;variant?:Variant;className?:string}) {
+  const [source,setSource]=useState(''),[failed,setFailed]=useState(false),[pending,setPending]=useState(true),[chosen,setChosen]=useState<'thumbnail'|'display'|null>(null);
+  const box=useRef<HTMLDivElement>(null);
+  const wanted:Variant=variant||(thumbnail?'thumbnail':'display');
+  useLayoutEffect(()=>{setChosen(pickVariant(wanted,box.current?.clientWidth||0));},[wanted]);
+  const value=chosen?((chosen==='thumbnail'?photo.thumbnail_url:photo.url_leitura)||photo.url_leitura||photo.thumbnail_url||''):'';
+  useEffect(()=>{if(!chosen)return;const controller=new AbortController();let local='';setSource('');setFailed(false);setPending(true);
     if(value)void readMedia(value,controller.signal).then(blob=>{if(!controller.signal.aborted){local=URL.createObjectURL(blob);setSource(local);}}).catch(()=>{if(!controller.signal.aborted)setFailed(true);}).finally(()=>{if(!controller.signal.aborted)setPending(false);});
     else setPending(false);
     return()=>{controller.abort();if(local)URL.revokeObjectURL(local);};
-  },[value]);
-  if(pending)return <div className={`${className} bg-violet-50`} role="status" aria-label={`Carregando imagem: ${alt}`} data-photo-state="loading"/>;
-  return source&&!failed?<img src={source} alt={alt} className={className} loading="lazy" data-photo-state="ready" onError={()=>setFailed(true)}/>:<div className={`${className} bg-violet-50 flex flex-col gap-2 items-center justify-center text-sm text-gray-600`} role="img" aria-label={alt} data-photo-state="error"><Icon name="image" size={26}/><span>Imagem indisponível</span></div>;
+  },[value,chosen]);
+  if(pending)return <div ref={box} className={`${className} bg-violet-50`} role="status" aria-label={`Carregando imagem: ${alt}`} data-photo-state="loading"/>;
+  return source&&!failed?<img src={source} alt={alt} className={className} loading="lazy" decoding="async" draggable={false} data-photo-state="ready" data-variant={chosen||undefined} onError={()=>setFailed(true)}/>:<div className={`${className} bg-violet-50 flex flex-col gap-2 items-center justify-center text-sm text-gray-600`} role="img" aria-label={alt} data-photo-state="error"><Icon name="image" size={26}/><span>Imagem indisponível</span></div>;
+}
+
+// Gesto horizontal: arrastar mais de 48 px troca de foto; toques curtos continuam como clique.
+function useSwipe(onPrevious:()=>void,onNext:()=>void){
+  const start=useRef<{x:number;y:number}|null>(null),moved=useRef(false);
+  return {
+    onPointerDown:(event:React.PointerEvent)=>{if(event.pointerType!=='mouse'){start.current={x:event.clientX,y:event.clientY};moved.current=false;}},
+    onPointerUp:(event:React.PointerEvent)=>{const origin=start.current;start.current=null;if(!origin)return;const dx=event.clientX-origin.x,dy=event.clientY-origin.y;
+      if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5){moved.current=true;if(dx<0)onNext();else onPrevious();}},
+    onPointerCancel:()=>{start.current=null;},
+    onClickCapture:(event:React.MouseEvent)=>{if(moved.current){event.preventDefault();event.stopPropagation();moved.current=false;}},
+  };
+}
+
+function PhotoLightbox({photos,index,title,onIndex,onClose}:{photos:Photo[];index:number;title:string;onIndex:(index:number)=>void;onClose:()=>void}) {
+  const ref=useRef<HTMLDialogElement>(null);
+  const total=photos.length,photo=photos[index];
+  const previous=()=>onIndex((index-1+total)%total),next=()=>onIndex((index+1)%total);
+  const swipe=useSwipe(previous,next);
+  useEffect(()=>{const dialog=ref.current;const trigger=document.activeElement as HTMLElement|null;dialog?.showModal();return()=>{if(dialog?.open)dialog.close();trigger?.focus?.();};},[]);
+  return <dialog ref={ref} className="lightbox" aria-label={`Fotos de ${title}`} onClose={onClose} onKeyDown={event=>{if(total>1&&event.key==='ArrowLeft'){event.preventDefault();previous();}if(total>1&&event.key==='ArrowRight'){event.preventDefault();next();}}}>
+    <div className="lightbox-bar"><p aria-live="polite">Foto {index+1} de {total}</p><button type="button" className="lightbox-close" onClick={()=>ref.current?.close()} aria-label="Fechar fotos"><Icon name="back" size={20}/><span>Fechar</span></button></div>
+    <figure className="lightbox-stage" {...swipe}>
+      <PhotoImage key={photo.id} photo={photo} alt={photo.legenda||`${title}, foto ${index+1}`} variant="display" className="lightbox-image"/>
+      {photo.legenda&&<figcaption>{photo.legenda}</figcaption>}
+    </figure>
+    {total>1&&<div className="lightbox-nav"><button type="button" onClick={previous} aria-label="Foto anterior"><Icon name="back" size={22}/></button><button type="button" onClick={next} aria-label="Próxima foto"><Icon name="chevron" size={22}/></button></div>}
+  </dialog>;
 }
 
 export function PhotoGallery({photos,title}:{photos:Photo[];title:string}) {
-  const [selectedId,setSelectedId]=useState('');
-  if(!photos.length)return null;
+  const [selectedId,setSelectedId]=useState(''),[expanded,setExpanded]=useState(false);
   const sorted=[...photos].sort((a,b)=>Number(b.principal)-Number(a.principal)||a.ordem-b.ordem);
-  const selected=sorted.find(photo=>photo.id===selectedId)||sorted[0];
-  return <section aria-label={`Fotos de ${title}`} className="photo-gallery"><figure className="gallery-main"><PhotoImage photo={selected} alt={selected.legenda||title} className="gallery-image"/>{selected.legenda&&<figcaption className="gallery-caption">{selected.legenda}</figcaption>}</figure>{sorted.length>1&&<div className="gallery-thumbnails" role="group" aria-label="Selecionar foto">{sorted.map((photo,index)=><button key={photo.id} type="button" className="gallery-thumbnail" aria-pressed={selected.id===photo.id} aria-label={`Ver foto ${index+1} de ${title}`} onClick={()=>setSelectedId(photo.id)}><PhotoImage photo={photo} alt={photo.legenda||`Foto ${index+1}`} thumbnail className="gallery-thumbnail-image"/></button>)}</div>}</section>;
+  const index=Math.max(0,sorted.findIndex(photo=>photo.id===selectedId));
+  const selected=sorted[index];
+  const total=sorted.length;
+  const go=(next:number)=>setSelectedId(sorted[(next+total)%total]?.id||'');
+  const swipe=useSwipe(()=>go(index-1),()=>go(index+1));
+  if(!selected)return null;
+  return <section aria-label={`Fotos de ${title}`} className="photo-gallery"><figure className="gallery-main" {...swipe}>
+      <button type="button" className="gallery-open" aria-label={`Ampliar foto ${index+1} de ${total}`} onClick={()=>setExpanded(true)}><PhotoImage photo={selected} alt={selected.legenda||title} variant="auto" className="gallery-image"/></button>
+      {total>1&&<><span className="gallery-counter" aria-hidden="true">{index+1}/{total}</span>
+        <button type="button" className="gallery-arrow is-prev" aria-label="Foto anterior" onClick={()=>go(index-1)}><Icon name="back" size={20}/></button>
+        <button type="button" className="gallery-arrow is-next" aria-label="Próxima foto" onClick={()=>go(index+1)}><Icon name="chevron" size={20}/></button></>}
+      {selected.legenda&&<figcaption className="gallery-caption">{selected.legenda}</figcaption>}
+    </figure>
+    {total>1&&<div className="gallery-thumbnails" role="group" aria-label="Selecionar foto">{sorted.map((photo,position)=><button key={photo.id} type="button" className="gallery-thumbnail" aria-pressed={selected.id===photo.id} aria-label={`Ver foto ${position+1} de ${title}`} onClick={()=>setSelectedId(photo.id)}><PhotoImage photo={photo} alt={photo.legenda||`Foto ${position+1}`} thumbnail className="gallery-thumbnail-image"/></button>)}</div>}
+    {expanded&&<PhotoLightbox photos={sorted} index={index} title={title} onIndex={position=>setSelectedId(sorted[position].id)} onClose={()=>setExpanded(false)}/>}
+  </section>;
 }
 
 export function PublishedPhotos({resource,id,title,version,cover=false,fallback}:{resource:'hoteis'|'quartos'|'guias';id:string;title:string;version?:number;cover?:boolean;fallback?:ReactNode}) {
@@ -32,7 +83,7 @@ export function PublishedPhotos({resource,id,title,version,cover=false,fallback}
   if(loading)return <div className={cover?'photo-cover bg-violet-50':'gallery-image bg-violet-50'} role="status" aria-label={`Carregando fotos de ${title}`}/>;
   if(!photos.length)return <>{fallback||null}</>;
   const selected=[...photos].sort((a,b)=>Number(b.principal)-Number(a.principal)||a.ordem-b.ordem);
-  return cover?<PhotoImage photo={selected[0]} alt={`Foto de ${title}`} thumbnail className="photo-cover"/>:<PhotoGallery photos={selected} title={title}/>;
+  return cover?<PhotoImage photo={selected[0]} alt={selected[0].legenda||`Foto de ${title}`} variant="auto" className="photo-cover"/>:<PhotoGallery photos={selected} title={title}/>;
 }
 
 export default function PhotoManager({path,version,onChange,disabled=false}:{path:string;version:number;onChange:()=>Promise<void>;disabled?:boolean}) {

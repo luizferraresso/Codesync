@@ -56,7 +56,7 @@ test('cliente salva cadastro de hospedagem em etapas e envia com idempotência',
   await page.getByRole('button',{name:'Salvar dados e continuar'}).click();
   await expect(page).toHaveURL(/solicitacoes\/3/);
   await expect(page.getByRole('heading',{name:'Endereço comercial'})).toBeVisible();
-  await page.getByLabel('Rua',{exact:true}).fill('Rua da apresentação');
+  await page.getByLabel('Rua ou logradouro',{exact:true}).fill('Rua da apresentação');
   await page.getByRole('button',{name:'Salvar endereço e continuar'}).click();
   await page.getByRole('button',{name:'Adicionar tipo de quarto'}).click();
   await page.getByLabel('Nome do tipo de quarto').fill('Quarto família');

@@ -42,7 +42,10 @@ async function managedHotel(userId,hotelId,executor=pool,lock=false) {
 async function publicList(type,{limit=100,offset=0}={},executor=pool) {
   model(type);
   const queries={
-    hoteis:`SELECT h.* FROM tb_hotel h WHERE h.status='ATIVO' AND ${published('h')} ORDER BY h.id_hotel DESC LIMIT ? OFFSET ?`,
+    // Localização pública: só bairro, cidade e UF do endereço comercial aprovado (sem rua, número ou CEP).
+    hoteis:`SELECT h.*,e.bairro AS localizacao_bairro,e.cidade AS localizacao_cidade,e.estado AS localizacao_uf
+      FROM tb_hotel h LEFT JOIN tb_endereco e ON e.id_hotel=h.id_hotel
+      WHERE h.status='ATIVO' AND ${published('h')} ORDER BY h.id_hotel DESC LIMIT ? OFFSET ?`,
     quartos:`SELECT q.* FROM tb_tipo_quarto q JOIN tb_hotel h ON h.id_hotel=q.id_hotel
       WHERE q.status='DISPONIVEL' AND h.status='ATIVO' AND ${published('q')} AND ${published('h')}
       ORDER BY q.id_tipo_quarto DESC LIMIT ? OFFSET ?`,
@@ -67,6 +70,10 @@ async function publicItem(type,id,executor=pool) {
   const [rows]=await executor.execute(queries[type],[id]);
   return rows[0] || null;
 }
+async function publicLocation(hotelId,executor=pool) {
+  const [rows]=await executor.execute('SELECT bairro AS localizacao_bairro,cidade AS localizacao_cidade,estado AS localizacao_uf FROM tb_endereco WHERE id_hotel=?',[hotelId]);
+  return rows[0] || null;
+}
 async function activeGuide(userId,executor=pool) {
   const [rows]=await executor.execute("SELECT 1 FROM tb_usuario WHERE id_usuario=? AND status='ATIVO' AND tipo_usuario='GUIA'",[userId]);
   return rows.length>0;
@@ -84,4 +91,4 @@ async function updateVersioned(type,id,data,version,executor=pool) {
   const [result]=await executor.execute(`UPDATE ${cfg.table} SET ${fields.map(key=>key+'=?').join(',')},versao=versao+1 WHERE ${cfg.pk}=? AND versao=?`,[...fields.map(key=>data[key]),id,version]);
   return result.affectedRows;
 }
-module.exports={model,find,ownGuide,managesHotel,listManagedHotels,managedHotel,publicList,publicItem,activeGuide,updateVersioned,published};
+module.exports={model,find,ownGuide,managesHotel,listManagedHotels,managedHotel,publicList,publicItem,publicLocation,activeGuide,updateVersioned,published};

@@ -24,7 +24,9 @@ test('serve HTML sem cache e mantém CSP sem script inline e acesso ao backend n
   expect(response.text).toContain('HospedJá');
   expect(response.headers['cache-control']).toBe('no-store');
   expect(response.headers['content-security-policy']).toContain("script-src 'self'");
-  expect(response.headers['content-security-policy']).toContain("connect-src 'self'");
+  // Única origem externa de conexão: o ViaCEP (consulta de CEP); nada de curingas.
+  const connect = response.headers['content-security-policy'].split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'));
+  expect(connect).toBe("connect-src 'self' https://viacep.com.br");
   expect(response.headers['content-security-policy']).toContain("frame-ancestors 'none'");
 });
 test('assets possuem cache e URLs inexistentes de API e assets continuam 404 JSON', async () => {

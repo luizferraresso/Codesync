@@ -2,7 +2,7 @@
   "deviceModel": "moto g(60)s",
   "androidVersion": "12",
   "sdk": 31,
-  "apkSha256": "5ab565b45c21d98b68ad260bf4f3de70fdd418abc459e1619e2c88f6233f7e61",
+  "apkSha256": "9ee52b09693c838503ec4632742ea45ebc630dc7923194e713d12997795350c3",
   "passed": 4,
   "success": true,
   "httpsCertificateBypassed": false,

@@ -1,0 +1,59 @@
+{
+  "versao": "antes",
+  "data": "2026-12-02T15:46:54.935Z",
+  "dados": "simulados no navegador",
+  "medidas": {
+    "celular-390:inicio": {
+      "nomePrimeiroHotel": 842,
+      "precoPrimeiroHotel": 931,
+      "larguraSemRolagem": true
+    },
+    "celular-390:detalhe": {
+      "secaoQuartos": 1448,
+      "primeiroQuarto": 1448,
+      "larguraSemRolagem": true
+    },
+    "celular-360:inicio": {
+      "nomePrimeiroHotel": 857,
+      "precoPrimeiroHotel": 946,
+      "larguraSemRolagem": true
+    },
+    "celular-360:detalhe": {
+      "secaoQuartos": 1481,
+      "primeiroQuarto": 1481,
+      "larguraSemRolagem": true
+    },
+    "tablet-768:inicio": {
+      "nomePrimeiroHotel": 847,
+      "precoPrimeiroHotel": 937,
+      "larguraSemRolagem": true
+    },
+    "tablet-768:detalhe": {
+      "secaoQuartos": 1444,
+      "primeiroQuarto": 1444,
+      "larguraSemRolagem": true
+    },
+    "desktop-1440:inicio": {
+      "nomePrimeiroHotel": 899,
+      "precoPrimeiroHotel": 989,
+      "larguraSemRolagem": true
+    },
+    "desktop-1440:detalhe": {
+      "secaoQuartos": 1349,
+      "primeiroQuarto": 1349,
+      "larguraSemRolagem": true
+    },
+    "celular-390:login": {
+      "primeiroCampo": 409
+    },
+    "celular-390:cadastro": {
+      "primeiroCampo": 511
+    },
+    "desktop-1440:login": {
+      "primeiroCampo": 338
+    },
+    "desktop-1440:cadastro": {
+      "primeiroCampo": 260
+    }
+  }
+}

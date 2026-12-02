@@ -73,7 +73,7 @@ test('galeria troca a foto principal por teclado e mantém a legenda corresponde
 test('telas principais mantêm largura e ações acessíveis do celular ao desktop', async ({ page }) => {
   await fixture(page, { signedIn: true });
   const routes = [
-    ['/app/home', 'Para onde vamos hoje?'], ['/app/hotel/7', 'Sua próxima hospedagem'],
+    ['/app/home', 'Para onde vamos hoje?'], ['/app/hotel/7', hotel.nome],
     ['/app/profile', 'Pessoa de demonstração'], ['/hotel/cadastrar', 'Cadastrar minha hospedagem'],
     ['/register', 'Novas viagens. Boas histórias.'], ['/register/guia', 'Seu próximo encontro com o mundo.'],
     ['/forgot-password', 'Recuperar senha'], ['/app/booking?quarto=9', 'Reservar quarto'],

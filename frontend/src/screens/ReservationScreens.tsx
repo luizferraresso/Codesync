@@ -5,7 +5,7 @@ import { messageOf } from '../api/client';
 import type { HotelRecord, ReservationRecord, RoomRecord } from '../api/types';
 import { Empty, ErrorNotice, Page } from '../components/Page';
 import { draftError } from '../lib/validation';
-import { money, shortDate } from '../lib/format';
+import { money, plural, reservationState, roomFacts, shortDate } from '../lib/format';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Icon from '../components/Icon';
 import { PayButton, usePaymentConfig } from './PaymentScreens';
@@ -44,9 +44,10 @@ export function ReservationsListScreen() {
     {loading && <p role="status" className="text-sm text-gray-500">Consultando suas reservas…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
     {!loading && !error && (items.length ? items.map(r => <article key={r.id_reserva} className="card flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Reserva #{r.id_reserva}</h2><span className={`status-badge status-${r.status_codigo}`}>{r.status_codigo}</span></div>
-      <p className="text-gray-700 text-sm">{shortDate(r.checkin)} → {shortDate(r.checkout)}</p>
-      <p className="text-sm text-gray-500">{r.quantidade_hospedes} hóspede(s)</p>
+      {(() => { const state = reservationState(r.status_codigo, r.valor_total); return <><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Reserva #{r.id_reserva}</h2><span className={`status-badge reservation-${state.tone}`}>{state.label}</span></div><p className="text-xs text-gray-500">{state.help}</p></>; })()}
+      {r.itens?.map(item => <p key={item.id_tipo_quarto} className="text-sm font-semibold text-gray-800">{item.hotel_nome} · {item.quarto_nome}{item.quantidade > 1 ? ` · ${plural(item.quantidade, 'quarto', 'quartos')}` : ''}</p>)}
+      <p className="text-gray-700 text-sm">{shortDate(r.checkin)} → {shortDate(r.checkout)} · {plural(nightsBetween(r.checkin.slice(0, 10), r.checkout.slice(0, 10)), 'noite', 'noites')}</p>
+      <p className="text-sm text-gray-500">{plural(r.quantidade_hospedes, 'hóspede', 'hóspedes')}</p>
       {Number(r.valor_total) > 0 ? <p className="font-semibold text-2xl text-gray-900">{money(r.valor_total)}</p> : <p className="text-sm text-gray-500">Rascunho sem quarto escolhido</p>}
       <p className="text-xs text-gray-500 break-all">Protocolo: {r.codigo_confirmacao}</p>
       {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p>}
@@ -101,7 +102,7 @@ export function DraftScreen() {
     if (invalid) { setError(invalid); return; }
     if (room) {
       if (nightsBetween(checkin, checkout) > MAX_NIGHTS) { setError(`A reserva pode ter no máximo ${MAX_NIGHTS} noites.`); return; }
-      if (guests > room.capacidade * rooms) { setError(`Este quarto acomoda até ${room.capacidade} hóspede(s) por unidade.`); return; }
+      if (guests > room.capacidade * rooms) { setError(`Este quarto acomoda até ${plural(room.capacidade, 'hóspede', 'hóspedes')} por unidade. Ajuste os hóspedes ou a quantidade de quartos.`); return; }
     }
     setLoading(true);
     try {
@@ -117,7 +118,7 @@ export function DraftScreen() {
       <div className="card text-center flex flex-col items-center gap-4"><div className="payment-result-icon"><Icon name="check" size={32}/></div>
         <h2 className="font-display text-xl font-bold">{priced ? 'Reserva aguardando pagamento' : 'Rascunho salvo'}</h2>
         {priced ? <>
-          {created.itens?.map(item => <p key={item.id_tipo_quarto} className="text-sm text-gray-600">{item.hotel_nome} · {item.quarto_nome} · {item.quantidade} quarto(s)</p>)}
+          {created.itens?.map(item => <p key={item.id_tipo_quarto} className="text-sm text-gray-600">{item.hotel_nome} · {item.quarto_nome} · {plural(item.quantidade, 'quarto', 'quartos')}</p>)}
           <p className="text-sm text-gray-600">{shortDate(created.checkin)} → {shortDate(created.checkout)}</p>
           <p role="status" className="font-bold text-gray-900 text-3xl">{money(created.valor_total)}</p>
           <p className="text-xs text-gray-500">Valor calculado pelo servidor. A reserva só é confirmada depois que o Mercado Pago aprovar o pagamento.</p>
@@ -133,7 +134,7 @@ export function DraftScreen() {
       <section className="card flex flex-col gap-1">
         <p className="text-xs text-gray-500">{hotel?.nome ?? 'Hospedagem'}</p>
         <h2 className="font-display font-bold text-lg">{room.nome}</h2>
-        <p className="text-sm text-gray-600">Até {room.capacidade} hóspede(s) por quarto · {money(room.valor_diaria)} / diária</p>
+        <p className="text-sm text-gray-600">{roomFacts(room).join(' · ')} · {money(room.valor_diaria)} / diária</p>
       </section>)
       : <p className="notice">Salve suas datas e a quantidade de hóspedes como rascunho. Para reservar com valor e pagamento, escolha um quarto na página da hospedagem.</p>}
     {(!validRoom || room) && <form onSubmit={save} className="card flex flex-col gap-5">
@@ -145,7 +146,22 @@ export function DraftScreen() {
       {room && <label className="field-label">Quantidade de quartos<input className="form-input mt-2" type="number" min={1} max={Math.max(1, Math.min(10, room.quantidade_disponivel))} value={rooms} onChange={e => setRooms(Number(e.target.value))} required /></label>}
       </div>
       <label className="field-label">Observações (opcional)<textarea rows={4} maxLength={2000} className="form-input mt-2 resize-y" value={notes} onChange={e => setNotes(e.target.value)} /></label>
-      {room && quote && <p className="text-sm text-gray-700" aria-live="polite">Estimativa: {quote.nights} noite(s) × {rooms} quarto(s) = <strong>{money(quote.total)}</strong>. O valor final é calculado pelo servidor.</p>}
+      {room && <section className="booking-summary" aria-labelledby="resumo-reserva" aria-live="polite">
+        <h2 id="resumo-reserva">Resumo antes de salvar</h2>
+        <dl>
+          <div><dt>Hospedagem</dt><dd>{hotel?.nome ?? 'Hospedagem'}</dd></div>
+          <div><dt>Quarto</dt><dd>{room.nome}</dd></div>
+          <div><dt>Datas</dt><dd>{checkin && checkout ? `${shortDate(checkin)} → ${shortDate(checkout)}` : 'Escolha a entrada e a saída'}</dd></div>
+          <div><dt>Noites</dt><dd>{quote ? plural(quote.nights, 'noite', 'noites') : '—'}</dd></div>
+          <div><dt>Hóspedes</dt><dd>{guests > 0 ? plural(guests, 'hóspede', 'hóspedes') : '—'}</dd></div>
+          <div><dt>Quartos</dt><dd>{plural(rooms, 'quarto', 'quartos')}</dd></div>
+          <div><dt>Diária</dt><dd>{money(room.valor_diaria)}</dd></div>
+          <div className="is-total"><dt>Estimativa total</dt><dd>{quote ? money(quote.total) : '—'}</dd></div>
+        </dl>
+        {quote && <p className="text-sm text-gray-700">Estimativa: {quote.nights} noite(s) × {rooms} quarto(s) = <strong>{money(quote.total)}</strong>. O valor final é calculado pelo servidor.</p>}
+        <p className="text-xs text-gray-500">Ao salvar, a reserva fica <strong>aguardando pagamento</strong>; ela só é confirmada depois que o pagamento for aprovado. Não há consulta de disponibilidade por data.</p>
+      </section>}
+      {!room && <p className="text-xs text-gray-500">Um rascunho guarda só as datas e os hóspedes: não escolhe quarto, não tem valor e não reserva nada.</p>}
       <button className="primary-button" disabled={loading}>{loading ? 'Salvando…' : room ? 'Reservar' : 'Salvar rascunho'}</button>
     </form>}
   </Page>;

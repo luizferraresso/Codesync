@@ -17,7 +17,7 @@ const {_android}=req('playwright'),expect=req('@playwright/test').expect.configu
     page=await(await device.webView({pkg:'br.com.codesync.hospedja'})).page();
     await page.waitForFunction(()=>Boolean(document.getElementById('root')?.children.length));
     await navigate('/app/profile');
-    const admin=page.getByText('ADMIN',{exact:true}),retryProfile=page.getByRole('button',{name:'Tentar novamente',exact:true});
+    const admin=page.getByText('Administrador',{exact:true}),retryProfile=page.getByRole('button',{name:'Tentar novamente',exact:true});
     await expect(admin.or(retryProfile).first()).toBeVisible();
     if(await retryProfile.isVisible()){await retryProfile.click();result.initialNetworkRetry=true;}
     await expect(admin).toBeVisible();
@@ -57,11 +57,12 @@ const {_android}=req('playwright'),expect=req('@playwright/test').expect.configu
     check('Falha de rede e recuperação no próprio aplicativo');
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Arquivo legado desloca a página no celular');
     await navigate('/app/home');await expect(page.getByRole('button',{name:'Atualizar catálogo',exact:true})).toBeVisible();
+    // Favoritos são salvos no servidor desde o PR #8: clicar no coração gravaria no RDS de produção.
+    // A conferência só confirma que o botão existe e expõe o estado, sem alterá-lo.
     const favorite=page.getByRole('button',{name:/favoritos:/}).first();
     if(await favorite.count()){
-      const original=await favorite.getAttribute('aria-pressed');await favorite.click();await expect(favorite).toHaveAttribute('aria-pressed',original==='true'?'false':'true');
-      await favorite.click();await expect(favorite).toHaveAttribute('aria-pressed',original);
-      check('Favoritos locais alterados e restaurados sem escrita no RDS');
+      await expect(favorite).toHaveAttribute('aria-pressed',/^(true|false)$/);
+      check('Favoritos exibem o estado salvo na conta, sem alteração no RDS');
     }
     check('Catálogo e navegação sem deslocamento horizontal');
     await navigate('/app/guides');await page.waitForFunction(()=>location.hash==='#/app/guides');
@@ -75,7 +76,7 @@ const {_android}=req('playwright'),expect=req('@playwright/test').expect.configu
     page=await(await device.webView({pkg:'br.com.codesync.hospedja'})).page();
     await page.waitForFunction(()=>Boolean(document.getElementById('root')?.children.length));
     await navigate('/app/profile');
-    const restoredAdmin=page.getByText('ADMIN',{exact:true}),retryRestored=page.getByRole('button',{name:'Tentar novamente',exact:true});
+    const restoredAdmin=page.getByText('Administrador',{exact:true}),retryRestored=page.getByRole('button',{name:'Tentar novamente',exact:true});
     await expect(restoredAdmin.or(retryRestored).first()).toBeVisible();
     if(await retryRestored.isVisible()){await retryRestored.click();result.restartNetworkRetry=true;}
     await expect(restoredAdmin).toBeVisible();

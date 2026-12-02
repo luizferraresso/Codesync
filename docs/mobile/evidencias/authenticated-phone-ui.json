@@ -1,8 +1,8 @@
 {
-  "checkedAtUtc": "2026-12-02T03:13:30.525Z",
+  "checkedAtUtc": "2026-12-02T16:21:08.353Z",
   "physicalDevice": true,
   "model": "moto g(60)s",
-  "apkSha256": "859094a1b73518fa06ba9f33cc6125af95ef9b8528191d59edcc69252db0c046",
+  "apkSha256": "9ee52b09693c838503ec4632742ea45ebc630dc7923194e713d12997795350c3",
   "credentialsRead": false,
   "productionBusinessWrites": false,
   "checks": [
@@ -20,6 +20,10 @@
     },
     {
       "name": "Falha de rede e recuperação no próprio aplicativo",
+      "status": "PASS"
+    },
+    {
+      "name": "Favoritos exibem o estado salvo na conta, sem alteração no RDS",
       "status": "PASS"
     },
     {

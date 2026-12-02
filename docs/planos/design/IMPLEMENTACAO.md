@@ -1,5 +1,7 @@
 # HospedJá — melhorias de design
 
+> **Etapa seguinte (02/12/2026, em revisão):** endereço pelo CEP e ajustes de navegação, hospedagem, fotos, formulários e reservas em [cep-ux/README.md](cep-ux/README.md).
+
 Implementação em 02/12/2026, na branch `feat/design-hospedja-isolado`, baseada na `main` `fed0f6a`, que já contém a integração de pagamento. Trabalho realizado em uma worktree separada.
 
 A branch também recebeu a atualização de documentação `0d272cb` (PR #11), sem conflito com o pagamento.

@@ -28,6 +28,10 @@ function output(type, item, user) {
     guias:['id_guia','nome','descricao','especialidade','area_atuacao','servicos_oferecidos','valor_diaria','status','status_aprovacao']
   }[type];
   const safe=Object.fromEntries(keys.filter(key=>Object.hasOwn(item,key)).map(key=>[key,item[key]]));
+  if (type==='hoteis') {
+    const cidade=item.localizacao_cidade, uf=item.localizacao_uf;
+    safe.localizacao=cidade&&uf?{bairro:item.localizacao_bairro||null,cidade,uf}:null;
+  }
   if (type!=='quartos') {
     if(item.publicar_email)safe.email=item.email;
     if(item.publicar_telefone)safe.telefone=item.telefone;
@@ -52,6 +56,7 @@ async function get(type, id, user) {
     fail(404,'NAO_ENCONTRADO','Registro nao encontrado');
   if(type==='guias' && item.tipo_guia==='INTERNO' && !await professional.activeGuide(item.id_usuario))
     fail(404,'NAO_ENCONTRADO','Registro nao encontrado');
+  if(type==='hoteis')return output(type,{...item,...await professional.publicLocation(id)},user);
   return output(type,item,user);
 }
 async function owns(type, user, item) {

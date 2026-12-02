@@ -31,7 +31,8 @@ export function AccountScreen() {
     <header className="profile-summary"><span className="profile-avatar" aria-hidden="true">{user.nome.slice(0,1)}</span><div className="min-w-0"><p>{roles[user.tipo_usuario]||'Minha conta'}</p><h1>{user.nome}</h1><p className="mt-1">{user.email}</p><span className="profile-favorites"><Icon name="heart" size={17}/>{favorites.length} {favorites.length===1?'hospedagem favorita':'hospedagens favoritas'}</span></div></header>
     <div className="profile-columns"><div className="profile-group"><h2>Sua conta e suas viagens</h2>{menu(personal)}</div><div className="flex flex-col gap-7">
       {!!professional.length&&<div className="profile-group"><h2>Área profissional</h2>{menu(professional)}</div>}
-      <div className="profile-group"><h2>Precisa de ajuda?</h2>{menu([{icon:'message',label:'Ajuda e SAC',subtitle:'Em desenvolvimento',path:'/app/chat'}])}</div>
+      {/* O SAC ainda não funciona: informar sem oferecer um caminho que leve a uma tela indisponível. */}
+      <div className="profile-group"><h2>Precisa de ajuda?</h2><div className="profile-menu"><div className="profile-menu-item is-static"><span className="profile-menu-icon"><Icon name="message"/></span><div className="flex-1 min-w-0"><strong>Atendimento online (SAC)</strong><p>Ainda não disponível. Reservas e cadastros podem ser acompanhados em Minhas reservas e nas áreas profissionais.</p></div></div></div></div>
     </div></div>
     <button className="logout-button" onClick={()=>{logout();navigate('/login',{replace:true});}}><Icon name="logout" size={19}/>Sair da conta</button>
   </section>;
