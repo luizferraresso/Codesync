@@ -8,6 +8,7 @@ import { ErrorNotice, Page } from '../components/Page';
 import UnavailableScreen from './UnavailableScreen';
 import { money } from '../lib/format';
 import { newKey, safeCheckoutUrl } from '../lib/payment';
+import Icon from '../components/Icon';
 
 export function usePaymentConfig() {
   const [config, setConfig] = useState<PaymentConfig | null>(null);
@@ -95,7 +96,8 @@ export function PaymentStatusScreen() {
   return <Page title="Pagamento da reserva" back="/app/reservations">
     {loading && !state && <p role="status" className="text-sm text-gray-500">Consultando o pagamento no Mercado Pago…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
-    {state && <section className="card flex flex-col gap-3" aria-live="polite">
+    {state && <section className="card flex flex-col gap-5" aria-live="polite">
+      <div className={`payment-result-icon ${info?.tone || ''}`}><Icon name={payment?.status === 'APROVADO' ? 'check' : payment?.status === 'RECUSADO' ? 'shield' : 'calendar'} size={30}/></div>
       <p className="text-xs text-gray-500">Reserva #{state.id_reserva} · {money(state.valor_total)}</p>
       {info ? <>
         <h2 className={`font-display text-xl font-bold ${info.tone}`}>{info.title}</h2>

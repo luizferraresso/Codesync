@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {ErrorNotice} from './Page';
 import {messageOf} from '../api/client';
 import type {Fields} from '../api/professional';
@@ -17,7 +17,7 @@ function initialValues(initial:Fields,kind:keyof typeof specs):Record<string,str
   return result;
 }
 
-export function ProfessionalForm({kind,initial={},onSave,disabled=false,label='Salvar rascunho',title}:{kind:keyof typeof specs;initial?:Fields;onSave:(fields:Fields)=>Promise<void>;disabled?:boolean;label?:string;title?:string}) {
+export function ProfessionalForm({kind,initial={},onSave,disabled=false,label='Salvar rascunho',title,children}:{kind:keyof typeof specs;initial?:Fields;onSave:(fields:Fields)=>Promise<void>;disabled?:boolean;label?:string;title?:string;children?:ReactNode}) {
   const [values,setValues]=useState(()=>initialValues(initial,kind)),[busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false),[dirty,setDirty]=useState(false);
   const contacts=(initial.contatos||initial) as Fields;
   const [email,setEmail]=useState(String(contacts.email||'')),[phone,setPhone]=useState(String(contacts.telefone||''));
@@ -38,12 +38,15 @@ export function ProfessionalForm({kind,initial={},onSave,disabled=false,label='S
     if(!Object.keys(fields).length){setError('Nenhuma alteração foi informada.');return;}
     setBusy(true);try{await onSave(fields);setSaved(true);setDirty(false);}catch(e){setError(messageOf(e));}finally{setBusy(false);}
   }
-  return <form onSubmit={submit} className="card flex flex-col gap-4">{title&&<h2 className="font-display font-bold text-lg">{title}</h2>}
+  const optionLabels:Record<string,string>={APART_HOTEL:'Apart-hotel',DISPONIVEL:'Disponível',INDISPONIVEL:'Indisponível',MANUTENCAO:'Manutenção'};
+  const optionLabel=(value:string)=>optionLabels[value]||value.charAt(0)+value.slice(1).toLocaleLowerCase('pt-BR');
+  return <form onSubmit={submit} className="card professional-form flex flex-col gap-5">{title&&<h2 className="font-display font-semibold text-xl">{title}</h2>}
     {error&&<ErrorNotice message={error}/>} {saved&&<p role="status" className="notice">Dados salvos.</p>}
-    <p className="text-sm text-gray-600">Salve esta etapa para poder retomar o cadastro após sair. Antes de enviar, complete os campos e adicione as fotos.</p>
-    <div className="grid gap-4 md:grid-cols-2">{specs[kind].map(field=><label key={field.name} className={`field-label ${field.kind==='textarea'?'md:col-span-2':''}`}>{field.label}{field.required?' *':''}
-      {field.kind==='textarea'?<textarea className="form-input mt-2 min-h-28" value={values[field.name]} maxLength={field.max} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}/>:field.kind==='select'?<select className="form-input mt-2" value={values[field.name]} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}>{field.options?.map(option=><option key={option} value={option}>{option||'Selecione'}</option>)}</select>:<input className="form-input mt-2" type={field.kind||'text'} value={values[field.name]} required={field.required} maxLength={field.kind==='number'?undefined:field.max} min={field.min} max={field.kind==='number'?field.max:undefined} step={field.step||(field.kind==='number'?'1':undefined)} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}/>}
+    <p className="form-intro text-sm text-gray-600">Salve esta etapa para poder retomar o cadastro após sair. Antes de enviar, complete os campos e adicione as fotos.</p>
+    <div className="grid gap-5 md:grid-cols-2">{specs[kind].map(field=><label key={field.name} className={`field-label ${field.kind==='textarea'||field.name==='nome'?'md:col-span-2':''}`}>{field.label}{field.required?' *':''}
+      {field.kind==='textarea'?<textarea className="form-input mt-2 min-h-28" value={values[field.name]} maxLength={field.max} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}/>:field.kind==='select'?<select className="form-input mt-2" value={values[field.name]} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}>{field.options?.map(option=><option key={option} value={option}>{option?(field.name==='estado'?option:optionLabel(option)):'Selecione'}</option>)}</select>:<input className="form-input mt-2" type={field.kind||'text'} value={values[field.name]} required={field.required} maxLength={field.kind==='number'?undefined:field.max} min={field.min} max={field.kind==='number'?field.max:undefined} step={field.step||(field.kind==='number'?'1':undefined)} disabled={busy||disabled} onChange={event=>{changed();setValues({...values,[field.name]:event.target.value});}}/>}
     </label>)}</div>
+    {children}
     {contactKind&&<fieldset className="border border-gray-200 rounded-xl p-4 grid md:grid-cols-2 gap-4"><legend className="font-semibold px-2">Contatos profissionais</legend>
       <label className="field-label">E-mail profissional<input type="email" className="form-input mt-2" maxLength={190} value={email} disabled={busy||disabled} onChange={event=>{changed();setEmail(event.target.value);}}/></label>
       <label className="field-label">Telefone profissional<input type="tel" className="form-input mt-2" maxLength={20} value={phone} disabled={busy||disabled} onChange={event=>{changed();setPhone(event.target.value);}}/></label>

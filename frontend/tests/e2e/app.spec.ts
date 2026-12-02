@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     // Checkout Pro simulado: nenhuma navegação sai para o Mercado Pago real.
     if (url.hostname === 'www.mercadopago.com.br') return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Checkout de teste simulado</h1>' });
-    if (url.origin !== 'http://127.0.0.1:4173') return route.abort();
+    if (url.origin !== `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT || 4173}`) return route.abort();
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const body = route.request().postDataJSON();
     const path = url.pathname.replace('/api/v1', '');

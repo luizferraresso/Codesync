@@ -7,6 +7,7 @@ import { Empty, ErrorNotice, Page } from '../components/Page';
 import { draftError } from '../lib/validation';
 import { money, shortDate } from '../lib/format';
 import ConfirmDialog from '../components/ConfirmDialog';
+import Icon from '../components/Icon';
 import { PayButton, usePaymentConfig } from './PaymentScreens';
 import { MAX_NIGHTS, estimate, nightsBetween } from '../lib/payment';
 
@@ -35,17 +36,18 @@ export function ReservationsListScreen() {
     catch (e) { setError(messageOf(e)); }
     finally { setBusy(false); }
   }
-  return <Page title="Minhas reservas"><Link to="/app/home" className="primary-button text-center">Escolher hospedagem e quarto</Link>
+  return <Page title="Minhas reservas"><div className="flex flex-wrap gap-3"><Link to="/app/home" className="primary-button text-center">Escolher hospedagem e quarto</Link>
     <Link to="/app/booking" className="secondary-button text-center">Criar rascunho de reserva</Link>
+    </div>
     <p className="notice">Escolha um quarto na página da hospedagem para reservar com o valor calculado.{config?.habilitado ? ' O pagamento é feito pelo Mercado Pago (ambiente de teste).' : ' O pagamento online ainda não está disponível.'} Não há bloqueio de vagas por data.</p>
     {notice && <p role="status" className="notice">{notice}</p>}
     {loading && <p role="status" className="text-sm text-gray-500">Consultando suas reservas…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
     {!loading && !error && (items.length ? items.map(r => <article key={r.id_reserva} className="card flex flex-col gap-3">
-      <div className="flex justify-between gap-2"><h2 className="font-display text-sm font-bold">Reserva #{r.id_reserva}</h2><span className="text-[10px] text-violet-700 bg-violet-50 rounded-full px-3 py-1 font-bold">{r.status_codigo}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Reserva #{r.id_reserva}</h2><span className={`status-badge status-${r.status_codigo}`}>{r.status_codigo}</span></div>
       <p className="text-gray-700 text-sm">{shortDate(r.checkin)} → {shortDate(r.checkout)}</p>
       <p className="text-sm text-gray-500">{r.quantidade_hospedes} hóspede(s)</p>
-      {Number(r.valor_total) > 0 ? <p className="font-bold text-orange-600">{money(r.valor_total)}</p> : <p className="text-xs text-gray-500">Rascunho sem quarto escolhido</p>}
+      {Number(r.valor_total) > 0 ? <p className="font-semibold text-2xl text-gray-900">{money(r.valor_total)}</p> : <p className="text-sm text-gray-500">Rascunho sem quarto escolhido</p>}
       <p className="text-xs text-gray-500 break-all">Protocolo: {r.codigo_confirmacao}</p>
       {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p>}
       {payable(r) && config?.habilitado && <PayButton reservationId={String(r.id_reserva)} />}
@@ -112,12 +114,12 @@ export function DraftScreen() {
   if (created) {
     const priced = Number(created.valor_total) > 0;
     return <Page title={priced ? 'Reserva criada' : 'Planejar reserva'} back="/app/reservations">
-      <div className="card text-center flex flex-col gap-3"><div className="text-4xl text-emerald-600" aria-hidden="true">✓</div>
+      <div className="card text-center flex flex-col items-center gap-4"><div className="payment-result-icon"><Icon name="check" size={32}/></div>
         <h2 className="font-display text-xl font-bold">{priced ? 'Reserva aguardando pagamento' : 'Rascunho salvo'}</h2>
         {priced ? <>
           {created.itens?.map(item => <p key={item.id_tipo_quarto} className="text-sm text-gray-600">{item.hotel_nome} · {item.quarto_nome} · {item.quantidade} quarto(s)</p>)}
           <p className="text-sm text-gray-600">{shortDate(created.checkin)} → {shortDate(created.checkout)}</p>
-          <p role="status" className="font-bold text-orange-600 text-2xl">{money(created.valor_total)}</p>
+          <p role="status" className="font-bold text-gray-900 text-3xl">{money(created.valor_total)}</p>
           <p className="text-xs text-gray-500">Valor calculado pelo servidor. A reserva só é confirmada depois que o Mercado Pago aprovar o pagamento.</p>
           {config?.habilitado ? <PayButton reservationId={String(created.id_reserva)} /> : <p className="notice">O pagamento online ainda não está disponível. Sua reserva fica pendente em Minhas reservas.</p>}
         </> : <p role="status" className="text-sm text-gray-600">Seu rascunho #{created.id_reserva} está pendente. Nenhuma hospedagem foi reservada e nenhum pagamento foi realizado.</p>}
@@ -136,10 +138,12 @@ export function DraftScreen() {
       : <p className="notice">Salve suas datas e a quantidade de hóspedes como rascunho. Para reservar com valor e pagamento, escolha um quarto na página da hospedagem.</p>}
     {(!validRoom || room) && <form onSubmit={save} className="card flex flex-col gap-5">
       {error && <ErrorNotice message={error} />}
-      <label className="field-label">Check-in<input className="form-input mt-2" type="date" value={checkin} min={tomorrow} onChange={e => setCheckin(e.target.value)} required /></label>
+      <div className="booking-grid"><label className="field-label">Check-in<input className="form-input mt-2" type="date" value={checkin} min={tomorrow} onChange={e => setCheckin(e.target.value)} required /></label>
       <label className="field-label">Check-out<input className="form-input mt-2" type="date" value={checkout} min={checkin || tomorrow} onChange={e => setCheckout(e.target.value)} required /></label>
+      </div><div className="booking-grid">
       <label className="field-label">Hóspedes<input className="form-input mt-2" type="number" min={1} max={100} value={guests} onChange={e => setGuests(Number(e.target.value))} required /></label>
       {room && <label className="field-label">Quantidade de quartos<input className="form-input mt-2" type="number" min={1} max={Math.max(1, Math.min(10, room.quantidade_disponivel))} value={rooms} onChange={e => setRooms(Number(e.target.value))} required /></label>}
+      </div>
       <label className="field-label">Observações (opcional)<textarea rows={4} maxLength={2000} className="form-input mt-2 resize-y" value={notes} onChange={e => setNotes(e.target.value)} /></label>
       {room && quote && <p className="text-sm text-gray-700" aria-live="polite">Estimativa: {quote.nights} noite(s) × {rooms} quarto(s) = <strong>{money(quote.total)}</strong>. O valor final é calculado pelo servidor.</p>}
       <button className="primary-button" disabled={loading}>{loading ? 'Salvando…' : room ? 'Reservar' : 'Salvar rascunho'}</button>

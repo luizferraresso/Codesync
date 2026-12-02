@@ -14,7 +14,8 @@ import('@capacitor/core').then(async ({ Capacitor }) => {
   if (!Capacitor.isNativePlatform()) return;
   const { StatusBar, Style } = await import('@capacitor/status-bar');
   const { SplashScreen } = await import('@capacitor/splash-screen');
-  await StatusBar.setBackgroundColor({ color: '#7C3AED' }).catch(() => {});
+  await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+  await StatusBar.setBackgroundColor({ color: '#442079' }).catch(() => {});
   await StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
   await SplashScreen.hide().catch(() => {});
 });

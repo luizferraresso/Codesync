@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
-import Logo from "../components/Logo"
+import AuthLayout from "../components/AuthLayout"
 import { api } from "../api"
 import { messageOf } from "../api/client"
 import { ErrorNotice } from "../components/Page"
@@ -47,149 +47,22 @@ export default function RegisterScreen() {
     if (type === "guide") navigate("/register/guia")
   }
 
-  const inputClass =
-    "w-full px-4 py-3.5 rounded-xl border border-gray-200 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all bg-gray-50"
-
-  return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <div
-        className="px-6 pt-14 pb-8 rounded-b-3xl"
-        style={{ background: "linear-gradient(135deg, #4C1D95, #7C3AED)" }}
-      >
-        <button aria-label="Voltar ao login" onClick={() => navigate("/login")} className="mb-4">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M19 12H5M12 19l-7-7 7-7"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <Logo size={36} variant="full" light />
-        <h1 className="font-display text-2xl font-bold text-white mt-6">
-          Criar Conta
-        </h1>
-        <p className="text-violet-200 text-sm mt-1">
-          Como você quer usar o HospedJá?
-        </p>
+  return <AuthLayout title="Novas viagens. Boas histórias." subtitle="Encontre hospedagens e conheça guias para o seu próximo destino." back="/login" heading="Criar Conta">
+    <p className="auth-panel-intro">Como você quer usar o HospedJá?</p>
+    <div className="auth-type-selector">{(["client","guide"] as const).map(value => <button key={value} type="button" onClick={() => chooseType(value)} aria-pressed={type === value} className={type === value ? "bg-white text-violet-800 shadow-sm" : "text-gray-600"}>{value === "client" ? "Sou Cliente" : "Sou Guia"}</button>)}</div>
+    <form onSubmit={handleSubmit}>
+      {error && <ErrorNotice message={error} />}
+      <label>Nome completo<input className="form-input mt-2" maxLength={120} autoComplete="name" value={form.name} onChange={event => update("name",event.target.value)} required /></label>
+      <label>CPF<input className="form-input mt-2" inputMode="numeric" autoComplete="off" value={form.cpf} onChange={event => update("cpf",maskCpf(event.target.value))} required /></label>
+      <div className="booking-grid">
+        <label>Data de nascimento<input className="form-input mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={form.birth} onChange={event => update("birth",event.target.value)} required /></label>
+        <label>Telefone com DDD<input className="form-input mt-2" type="tel" autoComplete="tel" value={form.phone} onChange={event => update("phone",maskPhone(event.target.value))} required /></label>
       </div>
-
-      {/* Type selector */}
-      <div className="px-6 pt-6">
-        <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
-          {(["client", "guide"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => chooseType(t)}
-              className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all"
-              style={{
-                background: type === t ? "#7C3AED" : "transparent",
-                color: type === t ? "white" : "#6B7280",
-              }}
-            >
-              {t === "client" ? "Sou Cliente" : "Sou Guia"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="flex-1 px-6 py-6 flex flex-col gap-4"
-      >
-        {error && <ErrorNotice message={error} />}
-        <input
-          className={inputClass}
-          maxLength={120}
-          autoComplete="name"
-          aria-label="Nome completo"
-          placeholder="Nome completo"
-          value={form.name}
-          onChange={(e) => update("name", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          inputMode="numeric"
-          aria-label="CPF"
-          placeholder="CPF (000.000.000-00)"
-          value={form.cpf}
-          onChange={(e) => update("cpf", maskCpf(e.target.value))}
-          required
-        />
-        <input
-          className={inputClass}
-          type="date"
-          aria-label="Data de nascimento"
-          max={new Date().toISOString().slice(0, 10)}
-          placeholder="Data de nascimento"
-          value={form.birth}
-          onChange={(e) => update("birth", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          aria-label="Telefone com DDD"
-          autoComplete="tel"
-          placeholder="Telefone com DDD"
-          value={form.phone}
-          onChange={(e) => update("phone", maskPhone(e.target.value))}
-          required
-        />
-        <input
-          className={inputClass}
-          type="email"
-          aria-label="E-mail"
-          autoComplete="email"
-          maxLength={190}
-          placeholder="E-mail"
-          value={form.email}
-          onChange={(e) => update("email", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          maxLength={72}
-          aria-label="Senha"
-          placeholder="Senha (mínimo 10 caracteres)"
-          value={form.password}
-          onChange={(e) => update("password", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          maxLength={72}
-          aria-label="Confirmar senha"
-          placeholder="Confirmar senha"
-          value={form.confirm}
-          onChange={(e) => update("confirm", e.target.value)}
-          required
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-4 rounded-2xl font-semibold text-white text-base transition-all active:scale-98"
-          style={{ background: "linear-gradient(135deg, #7C3AED, #6D28D9)" }}
-        >
-          {loading ? "Criando conta..." : "Criar Conta"}
-        </button>
-
-        <p className="text-center text-sm text-gray-500">
-          Já tem conta?{" "}
-          <Link to="/login" className="text-violet-600 font-semibold">
-            Entrar
-          </Link>
-        </p>
-      </form>
-    </div>
-  )
+      <label>E-mail<input className="form-input mt-2" type="email" maxLength={190} autoComplete="email" value={form.email} onChange={event => update("email",event.target.value)} required /></label>
+      <div><label>Senha<input className="form-input mt-2" type="password" minLength={10} maxLength={72} autoComplete="new-password" aria-describedby="register-password-help" value={form.password} onChange={event => update("password",event.target.value)} required /></label><p id="register-password-help" className="text-xs text-gray-500 mt-2">Use pelo menos 10 caracteres.</p></div>
+      <label>Confirmar senha<input className="form-input mt-2" type="password" minLength={10} maxLength={72} autoComplete="new-password" value={form.confirm} onChange={event => update("confirm",event.target.value)} required /></label>
+      <button type="submit" disabled={loading} className="primary-button w-full">{loading ? "Criando conta..." : "Criar Conta"}</button>
+    </form>
+    <p className="auth-footer">Já tem conta? <Link to="/login" className="text-violet-700 font-semibold">Entrar</Link></p>
+  </AuthLayout>;
 }
