@@ -92,7 +92,8 @@ async function buscarHistorico(idUsuario, idAtendimento) {
     `SELECT id_atendimento, assunto, status, data_inicio
      FROM tb_atendimento
      WHERE id_atendimento = ?
-       AND id_usuario = ?`,
+       AND id_usuario = ?
+       AND tipo = 'CHATBOT'`,
     [idAtendimento, idUsuario]
   );
 

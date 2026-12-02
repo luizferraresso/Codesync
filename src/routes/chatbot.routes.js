@@ -4,7 +4,9 @@
 const express = require('express');
 const { enviarMensagem } = require('../services/deepseek.service');
 const { buscarHoteis } = require('../services/chatbot-database.service');
-const { responderFAQ } = require('../services/sac-faq.service');
+const rateLimitModule = require('express-rate-limit');
+const rateLimit = rateLimitModule.rateLimit || rateLimitModule.default || rateLimitModule;
+const limiteSac = rateLimit({ windowMs: 60000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { erro: 'Muitas mensagens. Aguarde um minuto.' } });
 const { requireAuth } = require('../middlewares/auth');
 const {
   registrarConversa,
@@ -14,11 +16,11 @@ const {
 const router = express.Router();
 
 // Atendimento automático do SAC
-router.post('/mensagem', requireAuth, async (req, res) => {
+router.post('/mensagem', requireAuth, limiteSac, async (req, res) => {
   try {
     const { mensagem, id_atendimento = null } = req.body || {};
 
-    if (typeof mensagem !== 'string' || !mensagem.trim()) {
+    if (typeof mensagem !== 'string' || !mensagem.trim() || mensagem.length > 2000) {
       return res.status(400).json({
         erro: 'Informe uma mensagem válida.'
       });
@@ -35,11 +37,16 @@ router.post('/mensagem', requireAuth, async (req, res) => {
 
     const idUsuario = req.user.id_usuario;
 
-    let resultado = responderFAQ(mensagem);
-
-    if (!resultado) {
-      resultado = await enviarMensagem(mensagem);
+    let historico = [];
+    if (id_atendimento !== null) {
+      const anterior = await buscarHistorico(idUsuario, id_atendimento);
+      if (!anterior || anterior.atendimento.status !== 'ABERTO') {
+        return res.status(404).json({ erro: 'Atendimento não encontrado ou indisponível.' });
+      }
+      historico = anterior.mensagens;
     }
+    const hoteis = await buscarHoteis();
+    const resultado = await enviarMensagem(mensagem.trim(), historico, hoteis);
 
     const idAtendimento = await registrarConversa(
       idUsuario,
@@ -102,9 +109,10 @@ router.get('/atendimentos/:id/historico', requireAuth, async (req, res) => {
 });
 
 // Consulta de hotéis no MySQL
-router.get('/hoteis', async (req, res, next) => {
+router.get('/hoteis', requireAuth, async (req, res, next) => {
   try {
     const cidade = req.query.cidade || null;
+    if (cidade !== null && (typeof cidade !== 'string' || cidade.length > 100)) return res.status(400).json({erro:'Cidade inválida.'});
     const hoteis = await buscarHoteis(cidade);
 
     return res.status(200).json({

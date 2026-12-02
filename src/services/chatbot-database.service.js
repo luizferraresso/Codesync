@@ -1,35 +1,12 @@
-
 'use strict';
-
 const pool = require('../config/database');
-
 async function buscarHoteis(cidade = null) {
-  let sql = `
-    SELECT
-      h.id_hotel,
-      h.nome,
-      h.descricao,
-      h.categoria,
-      e.cidade,
-      e.estado
-    FROM tb_hotel h
-    INNER JOIN tb_endereco e
-      ON e.id_hotel = h.id_hotel
-    WHERE h.status = 'ATIVO'
-  `;
-
-  const parametros = [];
-
-  if (cidade) {
-    sql += ' AND e.cidade = ?';
-    parametros.push(cidade);
-  }
-
-  sql += ' ORDER BY h.nome LIMIT 20';
-
-  const [hoteis] = await pool.execute(sql, parametros);
-
-  return hoteis;
+  const [rows] = await pool.execute(`SELECT h.id_hotel,h.nome,h.categoria,h.classificacao,
+    LEFT(h.descricao,500) AS descricao,h.comodidades,e.cidade,e.estado,
+    (SELECT MIN(q.valor_diaria) FROM tb_tipo_quarto q WHERE q.id_hotel=h.id_hotel AND q.status='DISPONIVEL') AS diaria_minima
+    FROM tb_hotel h LEFT JOIN tb_endereco e ON e.id_hotel=h.id_hotel
+    WHERE h.status='ATIVO' ${cidade ? 'AND e.cidade = ?' : ''}
+    ORDER BY h.nome,h.id_hotel`, cidade ? [cidade] : []);
+  return rows;
 }
-
 module.exports = { buscarHoteis };
