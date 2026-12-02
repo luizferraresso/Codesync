@@ -105,10 +105,21 @@ grep -q '^MP_ACCESS_TOKEN=ficticio_apenas_teste_sem_credenciais_reais_32_chars$'
 grep -q -- '--name /hospedja/prod/MP_ACCESS_TOKEN --with-decryption' "$STATE/aws"
 if grep -q 'ficticio_apenas_teste' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
 echo 'OK deploy: pagamento ligado'
+# Credenciais APP_USR da conta vendedora de teste: live_mode=true com recebedor obrigatório.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+PAYMENTS_ENABLED=true MP_EXPECTED_LIVE_MODE=true MP_EXPECTED_COLLECTOR_ID=456 bash /source/deploy-ec2.sh > "$STATE/output" 2>&1
+grep -q '^MP_EXPECTED_LIVE_MODE=true$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_COLLECTOR_ID=456$' /etc/hospedja/api.env
+echo 'OK deploy: conta vendedora de teste'
+for args in 'MP_EXPECTED_LIVE_MODE=true' 'MP_EXPECTED_LIVE_MODE=sim MP_EXPECTED_COLLECTOR_ID=456'; do
+  status=0; env PAYMENTS_ENABLED=true $args bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]]
+done
 for value in sim 1; do
   status=0; PAYMENTS_ENABLED=$value bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
   [[ $status == 2 ]]
 done
 status=0; PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID='1;x' bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
 [[ $status == 2 ]]
-echo 'OK: 9 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'
+echo 'OK: 10 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'

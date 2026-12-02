@@ -172,12 +172,16 @@ function utc(value) {
 function evaluate(payments, pagamento) {
   const expected = cents(pagamento.valor);
   const valid = payments.filter(p => {
-    const ok = p.id && p.external_reference === reference(pagamento.id_pagamento) && p.currency_id === 'BRL'
-      && typeof p.transaction_amount === 'number' && cents(p.transaction_amount) === expected
-      && p.live_mode === env.MP_EXPECTED_LIVE_MODE
-      && (!env.MP_EXPECTED_COLLECTOR_ID || p.collector_id === env.MP_EXPECTED_COLLECTOR_ID);
-    if (!ok) logger.warn('mercadopago_payment_divergent', { id_pagamento: String(pagamento.id_pagamento) });
-    return ok;
+    const checks = {
+      id: Boolean(p.id), referencia: p.external_reference === reference(pagamento.id_pagamento), moeda: p.currency_id === 'BRL',
+      valor: typeof p.transaction_amount === 'number' && cents(p.transaction_amount) === expected,
+      ambiente: p.live_mode === env.MP_EXPECTED_LIVE_MODE,
+      recebedor: !env.MP_EXPECTED_COLLECTOR_ID || p.collector_id === env.MP_EXPECTED_COLLECTOR_ID
+    };
+    // Registra só os NOMES das conferências que falharam: nenhum valor do provedor vai para o log.
+    const failed = Object.keys(checks).filter(key => !checks[key]);
+    if (failed.length) logger.warn('mercadopago_payment_divergent', { id_pagamento: String(pagamento.id_pagamento), divergencias: failed.join(',') });
+    return failed.length === 0;
   });
   const approved = valid.find(p => p.status === 'approved');
   if (approved) return { code: 'APROVADO', payment: approved };
@@ -248,6 +252,7 @@ async function paymentStatus(user, reservaId) {
   });
 }
 
-function config() { return { habilitado: env.PAYMENTS_ENABLED, provedor: 'MERCADO_PAGO', modo_teste: !env.MP_EXPECTED_LIVE_MODE }; }
+// O recorte só usa contas de teste: com live_mode=true o recebedor obrigatório é a conta vendedora de teste.
+function config() { return { habilitado: env.PAYMENTS_ENABLED, provedor: 'MERCADO_PAGO', modo_teste: true }; }
 
 module.exports = { startCheckout, paymentStatus, config, evaluate, preferenceFor, cents, reference };

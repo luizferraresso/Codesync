@@ -28,7 +28,8 @@ const schema = z.object({
   // Pagamento (Checkout Pro do Mercado Pago). Desligado por padrão: sem token nada é exigido.
   PAYMENTS_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   MP_ACCESS_TOKEN: z.string().optional(),
-  // Ambiente esperado dos pagamentos: false = credenciais/contas de teste.
+  // Ambiente esperado dos pagamentos. false = credenciais de teste (TEST-). true = credenciais APP_USR da conta
+  // vendedora DE TESTE: o Mercado Pago marca esses pagamentos como live_mode=true, então o recebedor passa a ser obrigatório.
   MP_EXPECTED_LIVE_MODE: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   MP_EXPECTED_COLLECTOR_ID: z.preprocess(value => value === '' ? undefined : value, z.string().regex(/^\d{1,20}$/).optional()),
   MP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000)
@@ -37,6 +38,9 @@ const schema = z.object({
     ctx.addIssue({ code: 'custom', path: ['SES_FROM_EMAIL'], message: 'Obrigatorio com PASSWORD_RESET_ENABLED=true' });
   if (value.PAYMENTS_ENABLED && !/^[A-Za-z0-9_-]{20,300}$/.test(value.MP_ACCESS_TOKEN || ''))
     ctx.addIssue({ code: 'custom', path: ['MP_ACCESS_TOKEN'], message: 'Obrigatorio com PAYMENTS_ENABLED=true' });
+  // Com live_mode=true, só o recebedor configurado impede que um pagamento de outra conta confirme a reserva.
+  if (value.PAYMENTS_ENABLED && value.MP_EXPECTED_LIVE_MODE && !value.MP_EXPECTED_COLLECTOR_ID)
+    ctx.addIssue({ code: 'custom', path: ['MP_EXPECTED_COLLECTOR_ID'], message: 'Obrigatorio com MP_EXPECTED_LIVE_MODE=true' });
 });
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {

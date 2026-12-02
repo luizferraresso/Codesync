@@ -32,6 +32,7 @@ APP_ACCOUNT = "'hospedja_app'@'%'"
 WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito',
             'tb_reserva', 'tb_reserva_status', 'tb_item_reserva', 'tb_pagamento', 'tb_pagamento_status']
 # Pagamento (Mercado Pago, modo de teste): HOSPEDJA_PAYMENTS_ENABLED=true liga; o token fica só no SSM.
+# Credenciais APP_USR da conta vendedora de teste: HOSPEDJA_MP_LIVE_MODE=true e HOSPEDJA_MP_COLLECTOR_ID=<User ID>.
 MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'
 
 
@@ -288,26 +289,32 @@ def payments_config():
     collector = os.environ.get('HOSPEDJA_MP_COLLECTOR_ID', '').strip()
     if collector and not (collector.isdigit() and len(collector) <= 20):
         raise SystemExit('HOSPEDJA_MP_COLLECTOR_ID deve ser numérico.')
+    # true = credenciais APP_USR da conta vendedora de teste: o Mercado Pago marca os pagamentos como live_mode=true.
+    live = os.environ.get('HOSPEDJA_MP_LIVE_MODE', 'false').strip().lower()
+    if live not in ('true', 'false'):
+        raise SystemExit('HOSPEDJA_MP_LIVE_MODE deve ser true ou false.')
+    if live == 'true' and not collector:
+        raise SystemExit('HOSPEDJA_MP_LIVE_MODE=true exige HOSPEDJA_MP_COLLECTOR_ID (User ID da conta vendedora de teste).')
     if enabled == 'true':
         # Confere só os metadados do parâmetro; o valor nunca é lido no computador local.
         found = aws('ssm', 'describe-parameters', '--parameter-filters', f'Key=Name,Values={MP_TOKEN_PARAMETER}',
                     '--region', REGION, '--output', 'json')['Parameters']
         if not found or found[0].get('Type') != 'SecureString':
             raise SystemExit(f'Crie {MP_TOKEN_PARAMETER} como SecureString antes de ligar o pagamento.')
-    return enabled, collector
+    return enabled, collector, live
 
 
 def phase_deploy():
     check_account()
     info = release_info()
     sender = required('HOSPEDJA_SES_FROM')
-    payments, collector = payments_config()
+    payments, collector, live = payments_config()
     script = f'''#!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
 cd {info['release']}
 test -z "$(git status --porcelain)"
-AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL='{sender}' APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID='{collector}' bash aws/deploy-ec2.sh
+AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL='{sender}' APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID='{collector}' MP_EXPECTED_LIVE_MODE={live} bash aws/deploy-ec2.sh
 docker inspect --format 'revision={{{{index .Config.Labels "org.opencontainers.image.revision"}}}} commit={{{{index .Config.Labels "com.hospedja.source-commit"}}}} status={{{{.State.Status}}}} user={{{{.Config.User}}}}' hospedja-api
 docker inspect --format '{{{{range .Mounts}}}}{{{{.Destination}}}} {{{{end}}}}' hospedja-api
 docker exec hospedja-api node scripts/preflight-deploy.js
