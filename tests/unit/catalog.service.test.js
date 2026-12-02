@@ -14,6 +14,22 @@ test('guia publica omite documento, contato e usuario',async()=>{
   expect(row).toEqual({id_guia:'5',status:'ATIVO',status_aprovacao:'APROVADO'});
   expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining("g.status_aprovacao='APROVADO'"),['100','0']);
 });
+test('hotel publico traz so bairro, cidade e UF do endereco, nunca rua, numero ou CEP',async()=>{
+  pool.execute.mockResolvedValue([[{id_hotel:'4',nome:'Hotel',status:'ATIVO',cnpj:'privado',email:'privado',localizacao_bairro:'Centro',localizacao_cidade:'Uberaba',localizacao_uf:'MG'},{id_hotel:'5',nome:'Sem endereco',status:'ATIVO',localizacao_bairro:null,localizacao_cidade:null,localizacao_uf:null}]]);
+  const [withAddress,withoutAddress]=await service.list('hoteis');
+  expect(withAddress).toEqual({id_hotel:'4',nome:'Hotel',status:'ATIVO',localizacao:{bairro:'Centro',cidade:'Uberaba',uf:'MG'}});
+  expect(withoutAddress.localizacao).toBeNull();
+  const sqlText=pool.execute.mock.calls[0][0];
+  expect(sqlText).toContain('LEFT JOIN tb_endereco');expect(sqlText).not.toMatch(/e\.(rua|numero|complemento|cep|latitude|longitude)/);
+});
+test('detalhe publico do hotel inclui a localizacao sem bairro quando ausente',async()=>{
+  pool.execute.mockResolvedValue([[{localizacao_bairro:null,localizacao_cidade:'Araxa',localizacao_uf:'MG'}]]);
+  const hotel=await service.get('hoteis','4');
+  expect(hotel.localizacao).toEqual({bairro:null,cidade:'Araxa',uf:'MG'});
+  expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('FROM tb_endereco WHERE id_hotel=?'),['4']);
+  pool.execute.mockResolvedValue([[]]);
+  expect((await service.get('hoteis','4')).localizacao).toBeNull();
+});
 test('admin nao contorna filtro do catalogo publico',async()=>{pool.execute.mockResolvedValue([[]]);expect(await service.list('hoteis',admin)).toEqual([]);expect(pool.execute.mock.calls[0][0]).toContain("h.estado_publicacao='APROVADA'");});
 test('quartos publicos exigem hotel ativo e publicado antes de paginar',async()=>{pool.execute.mockResolvedValue([[]]);await service.list('quartos',null,{limit:5,offset:10});expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining("h.status='ATIVO'"),['5','10']);expect(pool.execute.mock.calls[0][0]).toContain("h.estado_publicacao='APROVADA'");});
 test('hotel inativo oculto para visitante',async()=>{sql.findById.mockResolvedValue({id_hotel:'4',status:'INATIVO'});await expect(service.get('hoteis','4')).rejects.toMatchObject({status:404});});

@@ -1085,7 +1085,7 @@ paths:
           $ref: '#/components/responses/Erro'
         '422':
           $ref: '#/components/responses/Erro'
-      description: Aceita JWT opcional para visualização administrativa
+      description: "Aceita JWT opcional para visualização administrativa. Cada hospedagem traz `localizacao` com `bairro`, `cidade` e `uf` do endereço comercial aprovado (ou `null`); rua, número, complemento e CEP não são publicados."
     post:
       tags:
       - Hospedagens
@@ -1123,6 +1123,7 @@ paths:
       tags:
       - Hospedagens
       summary: Consulta registro
+      description: "Hospedagem publicada com `localizacao` (`bairro`, `cidade`, `uf`) ou `null`, sem rua, número ou CEP."
       responses:
         '200':
           description: Sucesso
