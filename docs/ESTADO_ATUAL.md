@@ -23,6 +23,21 @@ Android (Capacitor)        ─┘                              │
   - rate limit no login e na recuperação de senha.
 - **Auditoria:** eventos por domínio (13 destinos), gravados na mesma transação da operação; falha na auditoria desfaz a operação. Os 303 registros históricos estão preservados como somente leitura.
 
+## Publicação em produção (02/12/2026, madrugada)
+
+| Etapa | Resultado |
+| --- | --- |
+| Commit publicado | `f671034` (branch-Luiz), enviado como pacote e construído na EC2 |
+| Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
+| Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
+| Nginx | Limite de upload de 6 MB |
+| SES | Permissão de envio só para o remetente verificado; e-mail de recuperação aceito pelo SES |
+| Deploy | Candidato aprovado, preflight e verificação de release OK; versão anterior preservada para rollback |
+| Verificação pública HTTPS | Health, Swagger, rotas novas protegidas (401), recuperação 202, catálogo 200 |
+| APK | Gerado com as telas novas: `entrega-mobile/HospedJa-android-aws-debug.apk` |
+
+Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
+
 ## Funcionalidades disponíveis
 
 | Área | O que funciona |
@@ -53,7 +68,7 @@ Android (Capacitor)        ─┘                              │
 <!-- Números finais atualizados após a publicação de 02/12/2026. -->
 | Conjunto | Resultado |
 | --- | --- |
-| Backend unitário/HTTP (Jest) | 483 testes, 37 suítes |
+| Backend unitário/HTTP (Jest) | 483 testes, 36 suítes |
 | Frontend unitário | 15 testes |
 | Navegador com respostas simuladas (Playwright) | 27 testes |
 | Navegador → API → MySQL reais (homologação local) | 4 testes: cadastro com fotos, aprovação, catálogo, gestor |
