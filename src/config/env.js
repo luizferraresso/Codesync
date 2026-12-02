@@ -17,7 +17,17 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   LOG_LEVEL: z.string().default('info'),
-  LOG_FILE: z.string().optional().default('')
+  LOG_FILE: z.string().optional().default(''),
+  // Áreas profissionais: fotos em volume persistente e recuperação de senha via Amazon SES.
+  MEDIA_ROOT: z.string().min(1).default('/var/lib/hospedja/media'),
+  PASSWORD_RESET_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  SES_FROM_EMAIL: z.string().email().optional(),
+  AWS_REGION: z.string().min(1).default('us-east-1'),
+  APP_PUBLIC_URL: z.string().url().refine(value => value.startsWith('https://'), 'APP_PUBLIC_URL exige HTTPS')
+    .default('https://44.201.28.10')
+}).superRefine((value, ctx) => {
+  if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)
+    ctx.addIssue({ code: 'custom', path: ['SES_FROM_EMAIL'], message: 'Obrigatorio com PASSWORD_RESET_ENABLED=true' });
 });
 const parsed = schema.safeParse(process.env);
 if (!parsed.success) {

@@ -13,7 +13,9 @@
       "valueFields": [
         "status",
         "categoria",
-        "classificacao"
+        "classificacao",
+        "estado_publicacao",
+        "versao"
       ],
       "changedOnlyFields": [
         "nome",
@@ -41,7 +43,9 @@
         "tamanho_m2",
         "valor_diaria",
         "quantidade_disponivel",
-        "id_hotel"
+        "id_hotel",
+        "estado_publicacao",
+        "versao"
       ],
       "changedOnlyFields": [
         "nome",
@@ -93,7 +97,9 @@
         "status_aprovacao",
         "tipo_guia",
         "id_hotel",
-        "valor_diaria"
+        "valor_diaria",
+        "estado_publicacao",
+        "versao"
       ],
       "changedOnlyFields": [
         "nome",
@@ -352,6 +358,106 @@
     {
       "event": "PAGAMENTO_ESTORNO",
       "domain": "PAGAMENTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_SOLICITACAO_CRIADA",
+      "domain": "HOTEL",
+      "operation": "INSERT"
+    },
+    {
+      "event": "HOTEL_CADASTRO_ENVIADO",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_APROVACAO",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_REPROVACAO",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_CADASTRO_ENVIADO",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_FOTO_ADICIONADA",
+      "domain": "HOTEL",
+      "operation": "INSERT"
+    },
+    {
+      "event": "HOTEL_FOTO_ALTERADA",
+      "domain": "HOTEL",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "HOTEL_FOTO_RETIRADA",
+      "domain": "HOTEL",
+      "operation": "DELETE"
+    },
+    {
+      "event": "HOTEL_FOTO_REMOVIDA",
+      "domain": "HOTEL",
+      "operation": "DELETE"
+    },
+    {
+      "event": "GUIA_FOTO_ADICIONADA",
+      "domain": "GUIA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "GUIA_FOTO_ALTERADA",
+      "domain": "GUIA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "GUIA_FOTO_RETIRADA",
+      "domain": "GUIA",
+      "operation": "DELETE"
+    },
+    {
+      "event": "GUIA_FOTO_REMOVIDA",
+      "domain": "GUIA",
+      "operation": "DELETE"
+    },
+    {
+      "event": "QUARTO_FOTO_ADICIONADA",
+      "domain": "QUARTO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "QUARTO_FOTO_ALTERADA",
+      "domain": "QUARTO",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "QUARTO_FOTO_RETIRADA",
+      "domain": "QUARTO",
+      "operation": "DELETE"
+    },
+    {
+      "event": "QUARTO_FOTO_REMOVIDA",
+      "domain": "QUARTO",
+      "operation": "DELETE"
+    },
+    {
+      "event": "RECUPERACAO_SOLICITADA",
+      "domain": "SEGURANCA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "RECUPERACAO_RECUSADA",
+      "domain": "SEGURANCA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "SENHA_RECUPERADA",
+      "domain": "USUARIO",
       "operation": "UPDATE"
     }
   ],

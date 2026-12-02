@@ -71,6 +71,9 @@ export interface GuideRegistrationResult {
 export type ProfilePatch = Pick<User, 'nome' | 'telefone' | 'data_nascimento'>;
 
 export interface HotelRecord {
+  versao?: number;
+  estado_publicacao?: string | null;
+  publicado_legado?: boolean | number;
   id_hotel: string;
   nome: string;
   descricao: string | null;
@@ -83,6 +86,9 @@ export interface HotelRecord {
 }
 
 export interface RoomRecord {
+  versao?: number;
+  estado_publicacao?: string | null;
+  publicado_legado?: boolean | number;
   id_tipo_quarto: string;
   id_hotel: string;
   nome: string;
@@ -97,6 +103,9 @@ export interface RoomRecord {
 }
 
 export interface GuideRecord {
+  versao?: number;
+  estado_publicacao?: string | null;
+  publicado_legado?: boolean | number;
   id_guia: string;
   nome: string;
   descricao: string | null;

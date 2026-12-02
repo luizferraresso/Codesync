@@ -1,24 +1,25 @@
 // Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
 jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
-jest.mock('../../src/config/database',()=>({query:jest.fn()}));
+jest.mock('../../src/config/database',()=>({query:jest.fn(),execute:jest.fn()}));
 jest.mock('../../src/repositories/sql.repository');
 jest.mock('../../src/repositories/access.repository');
 const pool=require('../../src/config/database'),sql=require('../../src/repositories/sql.repository'),access=require('../../src/repositories/access.repository');
 const service=require('../../src/services/catalog.service');
+const professional=require('../../src/repositories/professional.repository');
 const admin={id_usuario:'1',tipo_usuario:'ADMIN'},manager={id_usuario:'2',tipo_usuario:'GESTOR_HOSPEDAGEM'},guide={id_usuario:'3',tipo_usuario:'GUIA'};
 beforeEach(()=>{jest.resetAllMocks();access.managesHotel.mockResolvedValue(false);sql.findById.mockResolvedValue({id_hotel:'4',status:'ATIVO'});});
 test('guia publica omite documento, contato e usuario',async()=>{
-  sql.list.mockResolvedValue([{id_guia:'5',id_usuario:'3',documento_identidade:'privado',telefone:'privado',email:'privado',status:'ATIVO',status_aprovacao:'APROVADO'}]);
+  pool.execute.mockResolvedValue([[{id_guia:'5',id_usuario:'3',documento_identidade:'privado',telefone:'privado',email:'privado',status:'ATIVO',status_aprovacao:'APROVADO'}]]);
   const [row]=await service.list('guias');
   expect(row).toEqual({id_guia:'5',status:'ATIVO',status_aprovacao:'APROVADO'});
-  expect(sql.list).toHaveBeenCalledWith('tb_guia',{status:'ATIVO',status_aprovacao:'APROVADO'},pool,{limit:100,offset:0});
+  expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining("g.status_aprovacao='APROVADO'"),['100','0']);
 });
-test('admin pode listar inativos',async()=>{sql.list.mockResolvedValue([{status:'INATIVO'}]);expect(await service.list('hoteis',admin)).toEqual([{status:'INATIVO'}]);});
-test('quartos publicos exigem hotel ativo no SQL',async()=>{pool.query.mockResolvedValue([[]]);await service.list('quartos',null,{limit:5,offset:10});expect(pool.query).toHaveBeenCalledWith(expect.stringContaining("h.status='ATIVO'"),[5,10]);});
+test('admin nao contorna filtro do catalogo publico',async()=>{pool.execute.mockResolvedValue([[]]);expect(await service.list('hoteis',admin)).toEqual([]);expect(pool.execute.mock.calls[0][0]).toContain("h.estado_publicacao='APROVADA'");});
+test('quartos publicos exigem hotel ativo e publicado antes de paginar',async()=>{pool.execute.mockResolvedValue([[]]);await service.list('quartos',null,{limit:5,offset:10});expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining("h.status='ATIVO'"),['5','10']);expect(pool.execute.mock.calls[0][0]).toContain("h.estado_publicacao='APROVADA'");});
 test('hotel inativo oculto para visitante',async()=>{sql.findById.mockResolvedValue({id_hotel:'4',status:'INATIVO'});await expect(service.get('hoteis','4')).rejects.toMatchObject({status:404});});
-test('gestor pode consultar seu hotel inativo',async()=>{sql.findById.mockResolvedValue({id_hotel:'4',status:'INATIVO'});access.managesHotel.mockResolvedValue(true);expect(await service.get('hoteis','4',manager)).toMatchObject({status:'INATIVO'});});
+test('hotel inativo do gestor fica restrito a area privada',async()=>{sql.findById.mockResolvedValue({id_hotel:'4',status:'INATIVO'});access.managesHotel.mockResolvedValue(true);await expect(service.get('hoteis','4',manager)).rejects.toMatchObject({status:404});});
 test('quarto de hotel inativo fica oculto',async()=>{sql.findById.mockResolvedValueOnce({id_hotel:'4',status:'DISPONIVEL'}).mockResolvedValueOnce({status:'INATIVO'});await expect(service.get('quartos','5')).rejects.toMatchObject({status:404});});
-test('guia consulta seu cadastro ainda pendente',async()=>{sql.findById.mockResolvedValue({id_usuario:'3',status:'ATIVO',status_aprovacao:'PENDENTE',documento_identidade:'privado'});expect(await service.get('guias','5',guide)).toHaveProperty('documento_identidade');});
+test('guia pendente usa me privado e nao aparece no endpoint publico',async()=>{sql.findById.mockResolvedValue({id_usuario:'3',status:'ATIVO',status_aprovacao:'PENDENTE',documento_identidade:'privado'});await expect(service.get('guias','5',guide)).rejects.toMatchObject({status:404});});
 test('registro inexistente retorna 404',async()=>{sql.findById.mockResolvedValue(null);await expect(service.get('hoteis','4')).rejects.toMatchObject({status:404});});
 test.each(['hoteis','guias'])('gestor nao cria %s',async type=>await expect(service.create(type,manager,{})).rejects.toMatchObject({status:403}));
 test('gestor nao cria quarto em hotel alheio',async()=>await expect(service.create('quartos',manager,{id_hotel:'4'})).rejects.toMatchObject({status:403}));
@@ -31,4 +32,32 @@ test('guia pode atualizar descricao',async()=>{sql.findById.mockResolvedValue({i
 test('patch vazio rejeitado',async()=>await expect(service.patch('hoteis',admin,'4',{})).rejects.toMatchObject({status:422}));
 test('gestor nao desativa hotel',async()=>{access.managesHotel.mockResolvedValue(true);await expect(service.deactivate('hoteis',manager,'4')).rejects.toMatchObject({status:403});});
 test.each([['quartos','INDISPONIVEL'],['hoteis','INATIVO']])('desativacao preserva registro %s',async(type,status)=>{await expect(service.deactivate(type,admin,'4')).resolves.toEqual({id:'4',status});expect(sql.update).toHaveBeenCalledWith(expect.any(String),expect.any(String),'4',{status});});
-test('gestor sem vinculo nao altera registro',async()=>await expect(service.patch('hoteis',manager,'4',{nome:'Outro'})).rejects.toMatchObject({status:403}));
+test('gestor sem vinculo nao altera registro e nao confirma existencia',async()=>await expect(service.patch('hoteis',manager,'4',{nome:'Outro'})).rejects.toMatchObject({status:404}));
+
+test('schema005 exige versao e recusa formulario desatualizado',async()=>{
+  sql.findById.mockResolvedValue({id_hotel:'4',status:'ATIVO',versao:2,estado_publicacao:'APROVADA'});
+  await expect(service.patch('hoteis',admin,'4',{nome:'Novo'})).rejects.toMatchObject({status:422});
+  await expect(service.patch('hoteis',admin,'4',{nome:'Novo',versao_esperada:1})).rejects.toMatchObject({status:409});
+  expect(sql.update).not.toHaveBeenCalled();
+});
+test('alteracao editorial retira publicacao enquanto diaria nao muda aprovacao',async()=>{
+  const update=jest.spyOn(professional,'updateVersioned').mockResolvedValue(1);
+  sql.findById.mockResolvedValue({id_guia:'5',status:'ATIVO',versao:1,estado_publicacao:'APROVADA'});
+  await service.patch('guias',admin,'5',{descricao:'Revisado',versao_esperada:1});
+  expect(update).toHaveBeenLastCalledWith('guias','5',{descricao:'Revisado',estado_publicacao:'RASCUNHO',publicado_legado:0,status_aprovacao:'PENDENTE'},1);
+  await service.patch('guias',admin,'5',{valor_diaria:120,versao_esperada:1});
+  expect(update).toHaveBeenLastCalledWith('guias','5',{valor_diaria:120},1);
+  update.mockRestore();
+});
+test('concorrencia detectada pelo UPDATE condicional retorna409',async()=>{
+  const update=jest.spyOn(professional,'updateVersioned').mockResolvedValue(0);
+  sql.findById.mockResolvedValue({id_guia:'5',versao:1});
+  await expect(service.patch('guias',admin,'5',{valor_diaria:120,versao_esperada:1})).rejects.toMatchObject({status:409});
+  update.mockRestore();
+});
+test('DTO de ficha propria nao devolve documento ou id de identidade',async()=>{
+  const own=jest.spyOn(professional,'ownGuide').mockResolvedValue({id_guia:'5',id_usuario:'3',documento_identidade:'NAO_EXIBIR',nome:'Ficha',valor_diaria:'20.00',status:'ATIVO',status_aprovacao:'PENDENTE',versao:1,estado_publicacao:'RASCUNHO'});
+  const result=await service.me(guide);expect(result.id_guia).toBe('5');expect(result.dados.valor_diaria).toBe('20.00');
+  expect(JSON.stringify(result)).not.toContain('NAO_EXIBIR');expect(result).not.toHaveProperty('id_usuario');
+  own.mockRestore();
+});

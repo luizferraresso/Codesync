@@ -13,7 +13,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 
 import BottomNav from './components/BottomNav';
-import { ErrorNotice } from './components/Page';
+import { ErrorNotice, Page } from './components/Page';
 
 import SplashScreen from './screens/SplashScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
@@ -42,6 +42,13 @@ import {
 import UnavailableScreen from './screens/UnavailableScreen';
 import AuditLogsScreen from './screens/AuditLogsScreen';
 import LegacyAuditScreen from './screens/LegacyAuditScreen';
+import {ForgotPasswordScreen,ResetPasswordScreen} from './screens/PasswordRecoveryScreens';
+import {HotelHomeScreen,HotelApplicationScreen,ManagedHotelScreen,GuideAreaScreen,AdminRegistrationsScreen,AdminRegistrationDetailScreen} from './screens/ProfessionalScreens';
+
+function RequireRoles({roles}:{roles:string[]}) {
+  const {user}=useAuth();
+  return user&&roles.includes(user.tipo_usuario)?<Outlet/>:<Page title="Acesso restrito" back="/app/profile"><ErrorNotice message="Sua conta não tem acesso a esta área."/></Page>;
+}
 
 function RequireAuth() {
   const { user, loading, unavailable, retry, logout } = useAuth();
@@ -171,13 +178,9 @@ export default function App() {
 
                   <Route
                     path="/forgot-password"
-                    element={
-                      <UnavailableScreen
-                        title="Recuperar senha"
-                        message="A recuperação de senha por e-mail ainda está em desenvolvimento. Nenhum e-mail será enviado nesta etapa."
-                      />
-                    }
+                    element={<ForgotPasswordScreen/>}
                   />
+                  <Route path="/reset-password" element={<ResetPasswordScreen/>}/>
 
                   <Route
                     path="/verify-2fa"
@@ -188,22 +191,15 @@ export default function App() {
                     }
                   />
 
-                  <Route
-                    path="/guia/*"
-                    element={
-                      <UnavailableScreen title="Área do guia" />
-                    }
-                  />
-
-                  <Route
-                    path="/hotel/*"
-                    element={
-                      <UnavailableScreen
-                        title="Área da hospedagem"
-                        message="O cadastro de hospedagens e o vínculo dos gestores exigem administração do sistema. O painel de hospedagem será implementado em uma próxima etapa."
-                      />
-                    }
-                  />
+                  <Route element={<RequireAuth/>}>
+                    <Route element={<RequireRoles roles={['GUIA']}/> }>{['/guia','/guia/resumo','/guia/cadastro','/guia/fotos','/guia/situacao'].map(path=><Route key={path} path={path} element={<GuideAreaScreen/>}/>)}</Route>
+                    <Route element={<RequireRoles roles={['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN']}/> }>
+                      <Route path="/hotel" element={<HotelHomeScreen/>}/>
+                      <Route path="/hotel/cadastrar" element={<HotelApplicationScreen/>}/>
+                      <Route path="/hotel/solicitacoes/:applicationId" element={<HotelApplicationScreen/>}/>
+                    </Route>
+                    <Route element={<RequireRoles roles={['GESTOR_HOSPEDAGEM','ADMIN']}/> }><Route path="/hotel/gerenciar/:hotelId" element={<ManagedHotelScreen/>}/></Route>
+                  </Route>
 
                   <Route path="/app" element={<Layout />}>
                     <Route
@@ -257,6 +253,10 @@ export default function App() {
                     />
 
                     <Route element={<RequireAuth />}>
+                      <Route element={<RequireRoles roles={['ADMIN']}/> }>
+                        <Route path="admin/cadastros" element={<AdminRegistrationsScreen/>}/>
+                        <Route path="admin/cadastros/:domain/:recordId" element={<AdminRegistrationDetailScreen/>}/>
+                      </Route>
                       <Route path="admin/logs" element={<AuditLogsScreen />} />
                       <Route path="admin/logs/legacy" element={<LegacyAuditScreen />} />
                       <Route

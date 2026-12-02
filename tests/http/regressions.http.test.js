@@ -38,7 +38,7 @@ test('catalogo limita no SQL depois de filtrar e pagina',async()=>{
   pool.execute.mockResolvedValue([[{id_hotel:'1',status:'ATIVO'}]]);
   const r=await request(app).get('/api/v1/hoteis?limit=5&offset=10');
   expect(r.status).toBe(200);
-  expect(pool.execute).toHaveBeenCalledWith(expect.stringMatching(/WHERE `status` = \? ORDER BY 1 DESC LIMIT \? OFFSET \?/),['ATIVO','5','10']);
+  expect(pool.execute).toHaveBeenCalledWith(expect.stringMatching(/h\.status='ATIVO'.*estado_publicacao='APROVADA'.*ORDER BY h\.id_hotel DESC LIMIT \? OFFSET \?/),['5','10']);
 });
 test('erro de intervalo SQL retorna 422',async()=>{
   pool.execute.mockRejectedValue({code:'ER_WARN_DATA_OUT_OF_RANGE'});

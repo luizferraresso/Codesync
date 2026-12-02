@@ -41,11 +41,12 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     Promise.all([api.hotels(controller.signal), api.rooms(controller.signal), api.guides(controller.signal)])
       .then(([h, r, g]) => {
         if (!controller.signal.aborted) {
-          const active = h.filter(item => item.status === 'ATIVO');
+          const published = (item:{estado_publicacao?:string|null})=>!item.estado_publicacao||item.estado_publicacao==='APROVADA';
+          const active = h.filter(item => item.status === 'ATIVO'&&published(item));
           const hotelIds = new Set(active.map(item => String(item.id_hotel)));
           setHotels(active);
-          setRooms(r.filter(item => item.status === 'DISPONIVEL' && hotelIds.has(String(item.id_hotel))));
-          setGuides(g.filter(item => item.status === 'ATIVO' && item.status_aprovacao === 'APROVADO'));
+          setRooms(r.filter(item => item.status === 'DISPONIVEL' && published(item) && hotelIds.has(String(item.id_hotel))));
+          setGuides(g.filter(item => item.status === 'ATIVO' && published(item) && item.status_aprovacao === 'APROVADO'));
         }
       })
       .catch(e => { if (!controller.signal.aborted) setError(messageOf(e)); })

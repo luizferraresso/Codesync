@@ -2,6 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient, ApiError } from '../src/api/client.ts';
 
+test('multipart preserva FormData e deixa o navegador definir o boundary', async()=>{
+  const original=globalThis.fetch;
+  try {
+    const body=new FormData();body.append('arquivo',new Blob(['imagem'],{type:'image/png'}),'foto.png');
+    globalThis.fetch=async(_url,init)=>{assert.equal(init.body,body);assert.equal(init.headers.has('Content-Type'),false);assert.equal(init.headers.get('Authorization'),'Bearer teste');return Response.json({data:{id:'1'}});};
+    const request=createClient({baseUrl:'/api/v1',getToken:()=> 'teste',onUnauthorized(){}});
+    assert.deepEqual(await request('/guias/me/fotos',{method:'POST',body}),{id:'1'});
+  }finally{globalThis.fetch=original;}
+});
+
 test('envia JSON e Bearer, extrai data e não utiliza cookies', async () => {
   const original = globalThis.fetch;
   try {

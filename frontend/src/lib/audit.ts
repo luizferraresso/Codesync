@@ -5,6 +5,14 @@ export const auditDomains: Record<AuditDomain, string> = {
   MENSAGEM: 'Mensagens', PENALIDADE: 'Penalidades', GUIA: 'Guias', USUARIO: 'Usuários', SEGURANCA: 'Segurança', OCORRENCIA: 'Ocorrências', ATENDIMENTO: 'Atendimentos',
 };
 export const auditEvents: [string, AuditDomain, string][] = [
+  ['GUIA_CADASTRO_ENVIADO','GUIA','Cadastro de guia enviado'],
+  ['HOTEL_CADASTRO_ENVIADO','HOTEL','Cadastro de hospedagem enviado'],
+  ['HOTEL_SOLICITACAO_CRIADA','HOTEL','Solicitação de hospedagem criada'],
+  ['HOTEL_APROVACAO','HOTEL','Hospedagem aprovada'], ['HOTEL_REPROVACAO','HOTEL','Hospedagem reprovada'],
+  ['GUIA_FOTO_ADICIONADA','GUIA','Foto de guia adicionada'], ['GUIA_FOTO_ALTERADA','GUIA','Foto de guia alterada'], ['GUIA_FOTO_REMOVIDA','GUIA','Foto de guia removida'], ['GUIA_FOTO_RETIRADA','GUIA','Foto de guia retirada'],
+  ['HOTEL_FOTO_ADICIONADA','HOTEL','Foto de hospedagem adicionada'], ['HOTEL_FOTO_ALTERADA','HOTEL','Foto de hospedagem alterada'], ['HOTEL_FOTO_REMOVIDA','HOTEL','Foto de hospedagem removida'], ['HOTEL_FOTO_RETIRADA','HOTEL','Foto de hospedagem retirada'],
+  ['QUARTO_FOTO_ADICIONADA','QUARTO','Foto de quarto adicionada'], ['QUARTO_FOTO_ALTERADA','QUARTO','Foto de quarto alterada'], ['QUARTO_FOTO_REMOVIDA','QUARTO','Foto de quarto removida'], ['QUARTO_FOTO_RETIRADA','QUARTO','Foto de quarto retirada'],
+  ['RECUPERACAO_SOLICITADA','SEGURANCA','Recuperação de senha solicitada'], ['RECUPERACAO_RECUSADA','SEGURANCA','Recuperação de senha recusada'], ['SENHA_RECUPERADA','SEGURANCA','Senha recuperada'],
   ['USUARIO_CADASTRADO', 'USUARIO', 'Usuário cadastrado'], ['USUARIO_PERFIL_ALTERADO', 'USUARIO', 'Perfil atualizado'], ['USUARIO_STATUS_ALTERADO', 'USUARIO', 'Situação do usuário alterada'],
   ['AUTENTICACAO', 'SEGURANCA', 'Autenticação'], ['ALTERACAO_SENHA', 'SEGURANCA', 'Senha alterada'], ['REQUISICAO_RECUSADA', 'SEGURANCA', 'Requisição recusada'],
   ['ACESSO_NEGADO', 'SEGURANCA', 'Acesso negado'], ['SESSAO_REVOGADA', 'SEGURANCA', 'Sessão revogada'],

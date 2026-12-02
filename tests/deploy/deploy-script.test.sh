@@ -60,6 +60,7 @@ case $1 in
   start) touch "$STATE/restored" ;;
   rm) target="${!#}"; rm -f "$STATE/$target" ;;
   logs) echo 'Log ficticio do cenario de teste' ;;
+  volume) [[ $2 == create && $3 == hospedja-media ]] ;;
   *) exit 1 ;;
 esac
 STUB
@@ -73,6 +74,10 @@ for CASE in dirty build preflight candidate frontend promotion unhealthy success
   if [[ $CASE == success ]]; then
     [[ $status == 0 && $(cat "$STATE/hospedja-api") == new ]]
     compgen -G "$STATE/hospedja-api-previous-*" >/dev/null
+    # Fotos persistem entre deploys: a API promovida monta o volume nomeado.
+    grep -q -- '--name hospedja-api .*-v hospedja-media:/var/lib/hospedja/media' "$STATE/commands"
+    grep -q '^PASSWORD_RESET_ENABLED=false$' /etc/hospedja/api.env
+    grep -q '^MEDIA_ROOT=/var/lib/hospedja/media$' /etc/hospedja/api.env
   else
     [[ $status != 0 && $(cat "$STATE/hospedja-api") == old ]]
     if [[ $CASE == promotion || $CASE == unhealthy ]]; then

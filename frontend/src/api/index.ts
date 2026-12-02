@@ -54,7 +54,7 @@ export function setToken(next: string | null) {
 
 export const hasToken = () => Boolean(token);
 
-const request = createClient({
+export const request = createClient({
   baseUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   getToken: () => token,
   onUnauthorized: usedToken => {
@@ -64,6 +64,24 @@ const request = createClient({
     window.dispatchEvent(new Event('hospedja:unauthorized'));
   },
 });
+
+// Somente a origem configurada da API recebe a credencial para imagens privadas.
+export function resolveMediaUrl(value: string) {
+  const base = new URL(import.meta.env.VITE_API_BASE_URL || '/api/v1', window.location.origin);
+  const result = new URL(value, base.origin);
+  if (result.origin !== base.origin || !['http:', 'https:'].includes(result.protocol)) throw new Error('Endereço de imagem inválido.');
+  return result.href;
+}
+
+export async function readMedia(value: string, signal: AbortSignal) {
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(resolveMediaUrl(value), {headers,signal,credentials:'omit',cache:'no-store',redirect:'error'});
+  if (!response.ok) throw new Error('Não foi possível carregar a imagem.');
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('Imagem inválida.');
+  return blob;
+}
 
 const json = (method: string, body: unknown) => ({
   method,

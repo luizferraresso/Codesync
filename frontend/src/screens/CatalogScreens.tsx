@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { amenitiesOf, money } from '../lib/format';
 
 import type { HotelRecord, RoomRecord } from '../api/types';
+import {PublishedPhotos} from '../components/PhotoManager';
 
 export function CatalogStatus() {
   const { loading, error, retry } = useCatalog();
@@ -91,7 +92,7 @@ function HotelCard({ hotel }: { hotel: HotelRecord }) {
           to={`/app/hotel/${hotel.id_hotel}`}
           aria-label={`Conhecer ${hotel.nome}`}
         >
-          <HotelArtwork small />
+          <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} cover fallback={<HotelArtwork small/>}/>
         </Link>
 
         <button
@@ -326,6 +327,7 @@ function RoomCard({
 }) {
   return (
     <article className="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm">
+      <PublishedPhotos resource="quartos" id={room.id_tipo_quarto} title={room.nome} version={room.versao} cover={!detail}/>
       <span className="text-xs font-bold text-violet-600 bg-violet-50 rounded-full px-3 py-1">
         {room.tipo}
       </span>
@@ -423,7 +425,7 @@ export function HotelDetailScreen({
           <>
             {!roomsOnly && !roomOnly && (
               <>
-                <HotelArtwork />
+                <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} fallback={<HotelArtwork/>}/>
 
                 <div>
                   <p className="text-xs text-violet-600 font-bold uppercase">
@@ -543,9 +545,7 @@ export function GuidesCatalogScreen() {
                 className="card block hover:shadow-md transition-shadow"
                 to={`/app/guide/${guide.id_guia}`}
               >
-                <span className="text-3xl" aria-hidden="true">
-                  🧭
-                </span>
+                <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} cover fallback={<span className="text-3xl" aria-hidden="true">🧭</span>}/>
 
                 <h2 className="font-display font-bold mt-3">
                   {guide.nome}
@@ -595,12 +595,12 @@ export function GuideDetailScreen() {
       {!loading && !error && (
         guide ? (
           <div className="card md:p-8">
-            <div
+            <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} fallback={<div
               className="rounded-2xl bg-gradient-to-br from-violet-900 to-violet-500 h-36 md:h-52 flex items-center justify-center text-5xl"
               aria-hidden="true"
             >
               🧭
-            </div>
+            </div>}/>
 
             <h2 className="font-display font-bold text-2xl mt-5">
               {guide.nome}

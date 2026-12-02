@@ -1,14 +1,19 @@
 'use strict';
 const preflight = require('../../scripts/preflight-deploy');
 
-function database({ missingGuideReason = false, missingDomainAudit = false } = {}) {
+const SCHEMA_GRANTS = [{ 'Grants for hospedja_app@%': 'GRANT SELECT, INSERT, UPDATE, DELETE ON `hospedja`.* TO `hospedja_app`@`%`' }];
+function database({ missingGuideReason = false, missingDomainAudit = false, missingProfessional = false, grants = SCHEMA_GRANTS } = {}) {
   const query = jest.fn(async sql => {
+    if (sql.startsWith('SHOW GRANTS')) return [grants];
+    if (sql.includes('DATABASE() AS')) return [[{ database: 'hospedja' }]];
     if (sql.includes('IS_NULLABLE')) return [[{ IS_NULLABLE: 'NO' }]];
     if (sql.includes('table_constraints')) return [[{}, {}]];
     if (sql.includes('tb_audit_control')) return [[{schema_version:4}]];
+    if (sql.includes('tb_professional_control')) return [[{schema_version:5}]];
     return [[{}]];
   });
   const execute = jest.fn(async sql => {
+    if(sql.includes('professional_total'))return [[{professional_total:missingProfessional?0:Object.values(require('../../database/migrations/005_professional_areas').requiredColumns).reduce((n,fields)=>n+fields.length,0)}]];
     if(sql.includes('COUNT(*) AS total'))return [[{total:missingDomainAudit?0:84}]];
     return [missingGuideReason && sql.includes("column_name='motivo_reprovacao'") ? [] : [{}]];
   });
@@ -24,7 +29,7 @@ test('preflight impede promover a versão nova quando falta a migração 003', a
 test('preflight permite banco completo sem executar alterações de schema', async () => {
   const db = database();
   await expect(preflight(db, { NODE_ENV: 'production', DB_SSL_CA_PATH: '/certs/rds.pem' })).resolves.toBeUndefined();
-  for (const [sql] of [...db.query.mock.calls, ...db.execute.mock.calls]) expect(sql).toMatch(/^SELECT/);
+  for (const [sql] of [...db.query.mock.calls, ...db.execute.mock.calls]) expect(sql).toMatch(/^(SELECT|SHOW GRANTS)/);
 });
 
 test('preflight exige validação TLS para produção antes de acessar o banco', async () => {
@@ -35,4 +40,34 @@ test('preflight exige validação TLS para produção antes de acessar o banco',
 
 test('preflight bloqueia release de auditoria sem migração 004', async () => {
   await expect(preflight(database({missingDomainAudit:true}),{NODE_ENV:'test'})).rejects.toThrow('004_domain_audit');
+});
+
+test('preflight bloqueia release profissional antes de migracao005 sem alterar schema',async()=>{
+  const db=database({missingProfessional:true});
+  await expect(preflight(db,{NODE_ENV:'test'})).rejects.toThrow('005_professional_areas');
+  for(const [sql] of [...db.query.mock.calls,...db.execute.mock.calls])expect(sql).toMatch(/^(SELECT|SHOW GRANTS)/);
+});
+
+// Desde a L3 a conta da aplicação tem escrita por tabela (tb_log somente leitura).
+const perTable = tables => [
+  { g: 'GRANT USAGE ON *.* TO `hospedja_app`@`%`' },
+  { g: 'GRANT SELECT ON `hospedja`.* TO `hospedja_app`@`%`' },
+  ...tables.map(table => ({ g: `GRANT INSERT, UPDATE, DELETE ON \`hospedja\`.\`${table}\` TO \`hospedja_app\`@\`%\`` }))
+];
+const professionalTables = require('../../database/migrations/005_professional_areas').writableTables;
+
+test('preflight bloqueia promoção se a conta da aplicação não pode gravar as tabelas novas', async () => {
+  const db = database({ grants: perTable(['tb_hotel', 'tb_guia']) });
+  await expect(preflight(db, { NODE_ENV: 'test' })).rejects.toThrow('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em ' + professionalTables.join(', '));
+});
+
+test('preflight aceita GRANT por tabela nas tabelas novas e informa só a faltante', async () => {
+  await expect(preflight(database({ grants: perTable(professionalTables) }), { NODE_ENV: 'test' })).resolves.toBeUndefined();
+  const partial = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_recuperacao_senha')) });
+  await expect(preflight(partial, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_recuperacao_senha$/);
+});
+
+test('ALL PRIVILEGES no schema (banco local de testes) satisfaz a verificação', async () => {
+  const db = database({ grants: [{ g: 'GRANT ALL PRIVILEGES ON `hospedja`.* TO `hospedja_hml`@`%`' }] });
+  await expect(preflight(db, { NODE_ENV: 'test' })).resolves.toBeUndefined();
 });

@@ -32,6 +32,25 @@ async function preflight(pool, env) {
   const [[control]]=await pool.query('SELECT schema_version FROM tb_audit_control WHERE id=1');
   if(Number(control?.schema_version)!==4)
     throw new Error('MIGRACAO_PENDENTE: controle da auditoria 004 ausente ou divergente');
+  const professional=require('../database/migrations/005_professional_areas');
+  const professionalParts=[],professionalValues=[];
+  let professionalExpected=0;
+  for(const [table,names] of Object.entries(professional.requiredColumns)) {
+    professionalParts.push(`(TABLE_NAME=? AND COLUMN_NAME IN (${names.map(()=>'?').join(',')}))`);
+    professionalValues.push(table,...names);professionalExpected+=names.length;
+  }
+  const [[professionalColumns]]=await pool.execute(`SELECT COUNT(*) AS professional_total FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND (${professionalParts.join(' OR ')})`,professionalValues);
+  if(Number(professionalColumns?.professional_total)!==professionalExpected)
+    throw new Error('MIGRACAO_PENDENTE: aplique 005_professional_areas antes do deploy');
+  const [[professionalControl]]=await pool.query('SELECT schema_version FROM tb_professional_control WHERE id=1');
+  if(Number(professionalControl?.schema_version)!==5)
+    throw new Error('MIGRACAO_PENDENTE: controle profissional 005 ausente ou divergente');
+  // Desde a L3 a conta da aplicação recebe escrita por tabela: tabelas novas exigem GRANT explícito.
+  const [[{database}]]=await pool.query('SELECT DATABASE() AS `database`');
+  const [grantRows]=await pool.query('SHOW GRANTS FOR CURRENT_USER()');
+  const missing=require('../src/audit/grants').missingWrites(grantRows,database,professional.writableTables);
+  if(missing.length)throw new Error('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em '+missing.join(', '));
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
     if(!rows.length) throw new Error('STATUS_PENDENTE_AUSENTE: confira aws/02_status_basicos.sql');
@@ -41,7 +60,7 @@ module.exports = preflight;
 if (require.main === module) {
   const pool=require('../src/config/database');
   preflight(pool, require('../src/config/env'))
-    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004 e status basicos.'))
+    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004/005 e status basicos.'))
     .catch(err=>{console.error('Preflight falhou:',err.code||err.message);process.exitCode=1;})
     .finally(()=>pool.end());
 }
