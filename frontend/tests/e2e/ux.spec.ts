@@ -59,8 +59,10 @@ test('início no celular antecipa nome, local e preço da primeira hospedagem', 
   const name = await card.locator('h3').boundingBox();
   const price = await card.locator('.hotel-price').boundingBox();
   test.info().annotations.push({ type: 'posição 390×844', description: `nome ${Math.round(name!.y)} px, preço ${Math.round(price!.y)} px` });
-  expect(name!.y).toBeLessThan(580);
-  expect(price!.y + price!.height).toBeLessThan(844);
+  // Critério independente das fontes do sistema: nome e preço inteiros na primeira tela, acima da navegação inferior.
+  const navTop = (await page.getByRole('navigation', { name: 'Navegação principal' }).boundingBox())!.y;
+  expect(name!.y + name!.height).toBeLessThan(navTop);
+  expect(price!.y + price!.height).toBeLessThan(navTop);
   await expect(card.getByText('Centro · Uberaba – MG')).toBeVisible();
   await expect(card.getByText('A partir de R$ 220,00 / diária')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar catálogo' })).toHaveClass(/refresh-button/);
