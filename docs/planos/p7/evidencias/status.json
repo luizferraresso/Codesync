@@ -5,7 +5,8 @@
     "public": false
   },
   "rolePolicies": [
-    "hospedja-secrets-read"
+    "hospedja-secrets-read",
+    "hospedja-ses-password-recovery"
   ],
   "sesVerified": "Success"
 }

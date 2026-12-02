@@ -35,6 +35,7 @@ Android (Capacitor)        ─┘                              │
 | Deploy | Candidato aprovado, preflight e verificação de release OK; versão anterior preservada para rollback |
 | Verificação pública HTTPS | Health, Swagger, rotas novas protegidas (401), recuperação 202, catálogo 200 |
 | Recuperação de senha em produção | Validada pelo responsável: e-mail recebido, senha trocada, senha antiga recusada e nova aceita |
+| Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
 | APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
@@ -87,7 +88,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Backup automático de 1 dia mais snapshots manuais antes de cada migração; restauração não ensaiada | Retenção maior e ensaio periódico de restauração |
 | SES em modo sandbox: envia só para o e-mail verificado | Domínio verificado e saída do sandbox |
 | Fotos em volume da EC2 | S3 com CDN |
-| Servidor recusa foto acima de 16 MP (padrão de câmeras de 64 MP, 4624×3472). O frontend agora reduz a foto no aparelho para até 2560 px (≤ 12 MP) antes do envio: já vale no APK novo; no site, só após o próximo deploy (depois de 03/12) — até lá, usar no site fotos de até 12 MP | Também aceitar resoluções maiores no servidor, com mensagem específica |
+| Servidor recusa foto acima de 16 MP; o site e o app reduzem a foto no aparelho para até 2560 px (≤ 12 MP) antes do envio, então câmeras de celular funcionam normalmente | Também aceitar resoluções maiores direto no servidor, com mensagem específica |
 | APK de depuração (debug) | Build de release assinado |
 | Sessão de 1 hora sem renovação | Refresh token |
 | Sem disponibilidade por datas, cobrança e SAC | Próximos incrementos já planejados (`docs/planos/`) |
