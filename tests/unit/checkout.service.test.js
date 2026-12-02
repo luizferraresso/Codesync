@@ -1,0 +1,267 @@
+'use strict';
+// Provedor simulado: nenhuma chamada sai para o Mercado Pago nos testes.
+jest.mock('../../src/config/env', () => ({ ...jest.requireActual('../../src/config/env'),
+  PAYMENTS_ENABLED: true, MP_EXPECTED_LIVE_MODE: false, MP_EXPECTED_COLLECTOR_ID: undefined, APP_PUBLIC_URL: 'https://44.201.28.10' }));
+jest.mock('../../src/audit/transaction', () => ({ run: jest.fn() }));
+jest.mock('../../src/services/domain-audit.service', () => ({ record: jest.fn(), independent: jest.fn() }));
+jest.mock('../../src/repositories/reservation.repository');
+jest.mock('../../src/integrations/mercadopago.client', () => ({ createPreference: jest.fn(), searchPayments: jest.fn() }));
+const env = require('../../src/config/env');
+const transaction = require('../../src/audit/transaction');
+const audit = require('../../src/services/domain-audit.service');
+const repo = require('../../src/repositories/reservation.repository');
+const mp = require('../../src/integrations/mercadopago.client');
+const { ApiError } = require('../../src/utils/errors');
+const service = require('../../src/services/checkout.service');
+
+const client = { id_usuario: '2', tipo_usuario: 'CLIENTE' }, other = { id_usuario: '9', tipo_usuario: 'CLIENTE' }, admin = { id_usuario: '1', tipo_usuario: 'ADMIN' };
+const KEY = '7f1d0f5e-1c2b-4a3d-8e9f-0a1b2c3d4e5f';
+const STATUS = { PENDENTE: 1, APROVADO: 2, RECUSADO: 3, ESTORNADO: 4, EXPIRADO: 5 };
+let tx, attemptRows, reservation, payment;
+const sql = text => tx.execute.mock.calls.filter(([q]) => q.includes(text));
+const savedAttempts = () => sql('tb_idempotencia_profissional (').map(([, p]) => JSON.parse(p[4]));
+const approved = (extra = {}) => ({ id: '9001', status: 'approved', transaction_amount: 700, currency_id: 'BRL', external_reference: 'hj-pag-77',
+  live_mode: false, collector_id: '555', payment_type_id: 'credit_card', date_approved: '2026-12-02T10:00:00.000-03:00', ...extra });
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  env.PAYMENTS_ENABLED = true; env.MP_EXPECTED_COLLECTOR_ID = undefined;
+  attemptRows = [];
+  reservation = { id_reserva: '5', id_usuario: '2', status_codigo: 'PENDENTE', id_status_reserva: 1, valor_total: '700.00', checkin: '2099-01-01' };
+  payment = null;
+  tx = { execute: jest.fn(async q => {
+    if (q.startsWith('SELECT idempotency_key')) return [attemptRows];
+    if (q.startsWith('INSERT INTO tb_pagamento (')) return [{ insertId: 77 }];
+    return [{}];
+  }) };
+  transaction.run.mockImplementation(fn => fn(tx));
+  repo.find.mockImplementation(async () => reservation);
+  // Depois do INSERT, o pagamento mais recente passa a ser o 77 recém-criado.
+  repo.latestPayment.mockImplementation(async () => (sql('INSERT INTO tb_pagamento (').length ? { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1 } : payment));
+  repo.paymentStatusId.mockImplementation(async code => STATUS[code]);
+  repo.statusId.mockResolvedValue(2);
+  repo.items.mockResolvedValue([{ hotel_nome: 'Hotel Horizonte', quarto_nome: 'Suite' }]);
+  mp.createPreference.mockResolvedValue({ id: 'pref-1', url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' });
+});
+
+describe('início do checkout', () => {
+  test('desligado responde 503 sem tocar no banco nem no provedor', async () => {
+    env.PAYMENTS_ENABLED = false;
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 503, code: 'PAGAMENTOS_DESATIVADOS' });
+    expect(transaction.run).not.toHaveBeenCalled(); expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('cria pagamento local, monta a preferência no servidor e guarda só a URL validada', async () => {
+    const result = await service.startCheckout(client, '5', KEY);
+    expect(result).toEqual({ id_reserva: '5', id_pagamento: '77', checkout_url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' });
+    const [preference, idem] = mp.createPreference.mock.calls[0];
+    expect(idem).toBe('hj-pref-77');
+    expect(preference).toEqual({
+      items: [{ id: 'reserva-5', title: 'Reserva #5 - Hotel Horizonte - Suite', quantity: 1, currency_id: 'BRL', unit_price: 700 }],
+      external_reference: 'hj-pag-77',
+      back_urls: { success: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5', pending: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5', failure: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5' },
+      auto_return: 'approved', statement_descriptor: 'HOSPEDJA' });
+    expect(sql('INSERT INTO tb_pagamento (')[0][1]).toEqual(['5', 1, '700.00']);
+    expect(savedAttempts().map(a => a.estado)).toEqual(['INICIANDO', 'PRONTO']);
+    expect(savedAttempts()[1]).toMatchObject({ id_pagamento: '77', preferencia: 'pref-1' });
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ event: 'PAGAMENTO_CHECKOUT_INICIADO', entityId: '77' }), tx);
+    expect(repo.find).toHaveBeenCalledWith('5', tx, true);
+  });
+  test('reserva sem itens usa título genérico', () => {
+    expect(service.preferenceFor(reservation, [], '77').items[0].title).toBe('Reserva #5');
+  });
+  test.each([
+    ['de outro usuário', () => { reservation.id_usuario = '9'; }, 403],
+    ['inexistente', () => { reservation = null; }, 404],
+    ['já confirmada', () => { reservation.status_codigo = 'CONFIRMADA'; }, 409],
+    ['cancelada', () => { reservation.status_codigo = 'CANCELADA'; }, 409],
+    ['sem cotação (total zero)', () => { reservation.valor_total = '0.00'; }, 409],
+    ['com check-in vencido', () => { reservation.checkin = '2000-01-01'; }, 409],
+    ['já paga', () => { payment = { id_pagamento: '70', status_codigo: 'APROVADO', id_status_pagamento: 2 }; }, 409]
+  ])('recusa reserva %s sem criar cobrança', async (_name, arrange, status) => {
+    arrange();
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(0);
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({ event: 'PAGAMENTO_CHECKOUT_INICIADO', result: status === 409 ? 'FALHA' : 'NEGADO' }));
+  });
+  test('ADMIN não paga reserva de cliente', async () => {
+    await expect(service.startCheckout(admin, '5', KEY)).rejects.toMatchObject({ status: 403 });
+  });
+  test('mesma chave (ou outra chave) com checkout pronto devolve a mesma preferência, sem nova cobrança', async () => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1 };
+    attemptRows = [{ idempotency_key: KEY, result: { estado: 'PRONTO', id_pagamento: '77', url: 'https://www.mercadopago.com.br/x' } }];
+    for (const key of [KEY, '0b1e2f3a-4b5c-4d6e-9f70-8192a3b4c5d6'])
+      expect(await service.startCheckout(client, '5', key)).toEqual({ id_reserva: '5', id_pagamento: '77', checkout_url: 'https://www.mercadopago.com.br/x' });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(0);
+  });
+  test('JSON guardado como texto também é lido', async () => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1 };
+    attemptRows = [{ idempotency_key: KEY, result: JSON.stringify({ estado: 'PRONTO', id_pagamento: '77', url: 'https://www.mercadopago.com.br/y' }) }];
+    expect((await service.startCheckout(client, '5', KEY)).checkout_url).toBe('https://www.mercadopago.com.br/y');
+  });
+  test('clique concorrente enquanto a preferência é criada recebe 409', async () => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1 };
+    attemptRows = [{ idempotency_key: KEY, result: { estado: 'INICIANDO', id_pagamento: '77', iniciado_em: new Date().toISOString() } }];
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'CHECKOUT_EM_ANDAMENTO' });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('tentativa antiga sem retorno do provedor expira e abre nova tentativa', async () => {
+    payment = { id_pagamento: '70', status_codigo: 'PENDENTE', id_status_pagamento: 1 };
+    attemptRows = [{ idempotency_key: KEY, result: { estado: 'INICIANDO', id_pagamento: '70', iniciado_em: '2026-01-01T00:00:00Z' } }];
+    expect((await service.startCheckout(client, '5', KEY)).id_pagamento).toBe('77');
+    expect(sql('UPDATE tb_pagamento SET')[0][1]).toEqual([5, null, null, null, '70']);
+  });
+  test('lançamento preliminar pendente sem tentativa também expira', async () => {
+    payment = { id_pagamento: '60', status_codigo: 'PENDENTE', id_status_pagamento: 1 };
+    await service.startCheckout(client, '5', KEY);
+    expect(sql('UPDATE tb_pagamento SET')[0][1][4]).toBe('60');
+  });
+  test('chave já usada em tentativa recusada não reabre a tentativa antiga', async () => {
+    payment = { id_pagamento: '70', status_codigo: 'RECUSADO', id_status_pagamento: 3 };
+    attemptRows = [{ idempotency_key: KEY, result: { estado: 'PRONTO', id_pagamento: '70', url: 'https://www.mercadopago.com.br/x' } }];
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'IDEMPOTENCIA_REUTILIZADA' });
+  });
+  test('recusada pode tentar de novo com chave nova', async () => {
+    payment = { id_pagamento: '70', status_codigo: 'RECUSADO', id_status_pagamento: 3 };
+    expect((await service.startCheckout(client, '5', KEY)).id_pagamento).toBe('77');
+  });
+  test('timeout do provedor marca a tentativa como expirada e não deixa URL', async () => {
+    mp.createPreference.mockRejectedValue(new ApiError(502, 'PROVEDOR_TEMPO_ESGOTADO', 'x'));
+    payment = null;
+    repo.latestPayment.mockImplementation(async () => (sql('INSERT INTO tb_pagamento (').length ? { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1 } : null));
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 502, code: 'PROVEDOR_TEMPO_ESGOTADO' });
+    expect(sql('UPDATE tb_pagamento SET')[0][1]).toEqual([5, null, null, null, '77']);
+    expect(savedAttempts().pop()).toEqual({ estado: 'FALHOU', id_pagamento: '77' });
+  });
+  test('falha ao registrar o timeout não esconde o erro original', async () => {
+    mp.createPreference.mockRejectedValue(new ApiError(502, 'PROVEDOR_INDISPONIVEL', 'x'));
+    transaction.run.mockImplementationOnce(fn => fn(tx)).mockRejectedValueOnce(new Error('banco'));
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ code: 'PROVEDOR_INDISPONIVEL' });
+  });
+  test('tentativa descartada durante a criação da preferência não devolve URL', async () => {
+    repo.latestPayment.mockImplementation(async () => (sql('INSERT INTO tb_pagamento (').length ? { id_pagamento: '77', status_codigo: 'EXPIRADO' } : null));
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'CHECKOUT_DESCARTADO' });
+  });
+  test('auditoria indisponível na falha vira 503', async () => {
+    reservation.status_codigo = 'CONFIRMADA';
+    audit.independent.mockRejectedValue(new Error('audit'));
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 503, code: 'AUDITORIA_INDISPONIVEL' });
+  });
+});
+
+describe('consulta ativa e confirmação', () => {
+  beforeEach(() => { payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' }; });
+  test('aprovado e conferido confirma pagamento e reserva numa transação, com histórico e auditoria', async () => {
+    mp.searchPayments.mockResolvedValue([approved()]);
+    const after = { ...payment, status_codigo: 'APROVADO', metodo: 'CARTAO_CREDITO', transacao_externa_id: '9001' };
+    repo.latestPayment.mockResolvedValueOnce(payment).mockResolvedValueOnce(payment).mockResolvedValueOnce(after);
+    const result = await service.paymentStatus(client, '5');
+    expect(mp.searchPayments).toHaveBeenCalledWith('hj-pag-77');
+    expect(sql('UPDATE tb_pagamento SET')[0][1]).toEqual([2, '9001', 'CARTAO_CREDITO', '2026-12-02 13:00:00', '77']);
+    expect(sql('UPDATE tb_reserva SET')[0][1]).toEqual([2, '5']);
+    expect(sql('INSERT INTO tb_reserva_status')).toHaveLength(1);
+    expect(audit.record.mock.calls.map(([e]) => e.event)).toEqual(['PAGAMENTO_STATUS_ATUALIZADO', 'RESERVA_CONFIRMADA']);
+    expect(repo.find).toHaveBeenCalledWith('5', tx, true);
+    expect(result.pagamento).not.toHaveProperty('transacao_externa_id');
+    expect(result).toMatchObject({ consulta: 'ATUALIZADA', pagamento: { status: 'APROVADO' } });
+  });
+  test.each([
+    ['valor divergente', { transaction_amount: 1 }],
+    ['moeda divergente', { currency_id: 'USD' }],
+    ['referência divergente', { external_reference: 'hj-pag-78' }],
+    ['ambiente de produção', { live_mode: true }],
+    ['valor não numérico', { transaction_amount: '700' }],
+    ['sem ID', { id: null }]
+  ])('%s não confirma nada', async (_name, extra) => {
+    mp.searchPayments.mockResolvedValue([approved(extra)]);
+    const result = await service.paymentStatus(client, '5');
+    expect(result.pagamento.status).toBe('PENDENTE');
+    expect(sql('UPDATE')).toHaveLength(0); expect(audit.record).not.toHaveBeenCalled();
+  });
+  test('recebedor diferente do configurado não confirma', async () => {
+    env.MP_EXPECTED_COLLECTOR_ID = '999';
+    mp.searchPayments.mockResolvedValue([approved()]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE')).toHaveLength(0);
+  });
+  test('recebedor configurado e correto confirma', async () => {
+    env.MP_EXPECTED_COLLECTOR_ID = '555';
+    mp.searchPayments.mockResolvedValue([approved()]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE tb_reserva SET')).toHaveLength(1);
+  });
+  test('recusado registra RECUSADO e mantém a reserva pendente para nova tentativa', async () => {
+    mp.searchPayments.mockResolvedValue([approved({ status: 'rejected', payment_type_id: 'ticket', date_approved: null })]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE tb_pagamento SET')[0][1]).toEqual([3, '9001', 'BOLETO', null, '77']);
+    expect(sql('UPDATE tb_reserva SET')).toHaveLength(0);
+  });
+  test('pendente (Pix/boleto) ou em análise não muda nada, mesmo com uma recusa anterior', async () => {
+    mp.searchPayments.mockResolvedValue([approved({ status: 'pending' }), approved({ id: '9000', status: 'rejected' })]);
+    expect((await service.paymentStatus(client, '5')).consulta).toBe('ATUALIZADA');
+    expect(sql('UPDATE')).toHaveLength(0);
+  });
+  test('sem pagamento no provedor continua pendente', async () => {
+    mp.searchPayments.mockResolvedValue([]);
+    expect((await service.paymentStatus(client, '5')).pagamento.status).toBe('PENDENTE');
+  });
+  test('aprovação vence recusas anteriores da mesma preferência', async () => {
+    mp.searchPayments.mockResolvedValue([approved({ id: '9000', status: 'rejected' }), approved()]);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE tb_pagamento SET')[0][1][0]).toBe(2);
+  });
+  test('provedor indisponível devolve o estado local sem erro', async () => {
+    mp.searchPayments.mockRejectedValue(new ApiError(502, 'PROVEDOR_INDISPONIVEL', 'x'));
+    expect(await service.paymentStatus(client, '5')).toMatchObject({ consulta: 'INDISPONIVEL', pagamento: { status: 'PENDENTE' } });
+  });
+  test('erro inesperado do adaptador é propagado', async () => {
+    mp.searchPayments.mockRejectedValue(new TypeError('bug'));
+    await expect(service.paymentStatus(client, '5')).rejects.toThrow('bug');
+  });
+  test('confirmação concorrente já aplicada não duplica transição', async () => {
+    mp.searchPayments.mockResolvedValue([approved()]);
+    repo.latestPayment.mockResolvedValueOnce(payment).mockResolvedValueOnce({ ...payment, status_codigo: 'APROVADO' });
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE')).toHaveLength(0); expect(audit.record).not.toHaveBeenCalled();
+  });
+  test('transação externa já vinculada a outro pagamento responde 409', async () => {
+    mp.searchPayments.mockResolvedValue([approved()]);
+    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }); return [{}]; });
+    await expect(service.paymentStatus(client, '5')).rejects.toMatchObject({ status: 409, code: 'PAGAMENTO_DUPLICADO' });
+  });
+  test('outro erro de banco é propagado', async () => {
+    mp.searchPayments.mockResolvedValue([approved()]);
+    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw new Error('db'); return [{}]; });
+    await expect(service.paymentStatus(client, '5')).rejects.toThrow('db');
+  });
+  test('reserva já fora de PENDENTE: registra o pagamento sem mexer na reserva', async () => {
+    mp.searchPayments.mockResolvedValue([approved()]);
+    repo.find.mockResolvedValueOnce(reservation).mockResolvedValueOnce({ ...reservation, status_codigo: 'CANCELADA' }).mockResolvedValue(reservation);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE tb_pagamento SET')).toHaveLength(1); expect(sql('UPDATE tb_reserva SET')).toHaveLength(0);
+  });
+  test.each([
+    ['sem pagamento', () => { payment = null; }],
+    ['pagamento já aprovado', () => { payment.status_codigo = 'APROVADO'; }],
+    ['pagamentos desligados', () => { env.PAYMENTS_ENABLED = false; }]
+  ])('%s: só leitura local, sem consultar o provedor', async (_name, arrange) => {
+    arrange();
+    expect((await service.paymentStatus(client, '5')).consulta).toBe('LOCAL');
+    expect(mp.searchPayments).not.toHaveBeenCalled();
+  });
+  test('reserva de outro cliente: 403; inexistente: 404; ADMIN consulta', async () => {
+    await expect(service.paymentStatus(other, '5')).rejects.toMatchObject({ status: 403 });
+    mp.searchPayments.mockResolvedValue([]);
+    expect((await service.paymentStatus(admin, '5')).id_reserva).toBe('5');
+    reservation = null;
+    await expect(service.paymentStatus(client, '5')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+test('configuração pública e utilitários', () => {
+  expect(service.config()).toEqual({ habilitado: true, provedor: 'MERCADO_PAGO', modo_teste: true });
+  expect(service.cents('12.3')).toBe(1230); expect(service.cents(10.5)).toBe(1050); expect(service.cents('x')).toBeNull();
+  expect(service.reference('7')).toBe('hj-pag-7');
+  expect(service.evaluate([approved({ status: 'refunded' })], { id_pagamento: '77', valor: '700.00' })).toBeNull();
+});

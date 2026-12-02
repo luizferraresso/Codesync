@@ -67,8 +67,9 @@ Política de sucesso de negócio: mesma conexão/transação. Segurança/falhas:
 | PENALIDADE_CRIADO | Futuro; fluxo ainda não implementado | FUTURE_SERVICE_NOT_IMPLEMENTED | PENALIDADE / tb_log_penalidade | INSERT | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
 | PENALIDADE_ALTERADO | Futuro; fluxo ainda não implementado | FUTURE_SERVICE_NOT_IMPLEMENTED | PENALIDADE / tb_log_penalidade | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
 | PENALIDADE_ENCERRADO | Futuro; fluxo ainda não implementado | FUTURE_SERVICE_NOT_IMPLEMENTED | PENALIDADE / tb_log_penalidade | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
-| RESERVA_CONFIRMADA | Futuro; fluxo ainda não implementado | FUTURE_BOOKING_SERVICE | RESERVA / tb_log_reserva | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
-| PAGAMENTO_STATUS_ATUALIZADO | Futuro; fluxo ainda não implementado | FUTURE_PAYMENT_RECONCILIATION | PAGAMENTO / tb_log_pagamento | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
+| RESERVA_CONFIRMADA | Fluxo atual; nome canônico proposto | src/services/checkout.service.js#paymentStatus | RESERVA / tb_log_reserva | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
+| PAGAMENTO_STATUS_ATUALIZADO | Fluxo atual; nome canônico proposto | src/services/checkout.service.js#paymentStatus | PAGAMENTO / tb_log_pagamento | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
+| PAGAMENTO_CHECKOUT_INICIADO | Fluxo atual; nome canônico proposto | src/services/checkout.service.js#startCheckout | PAGAMENTO / tb_log_pagamento | INSERT | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
 | PAGAMENTO_ESTORNO | Futuro; fluxo ainda não implementado | FUTURE_PAYMENT_SERVICE | PAGAMENTO / tb_log_pagamento | UPDATE | BUSINESS_AND_AUDIT_SAME_TRANSACTION |
 
 ## Todas as rotas mutantes atuais
@@ -100,6 +101,7 @@ Todas hoje chegam a `tb_log` via middleware depois da resposta; o catálogo abai
 | POST /api/v1/reservas | reservation.service.create | RESERVAS_POST | RESERVA_RASCUNHO_CRIADO | ID da reserva, separado do histórico de status |
 | PATCH /api/v1/reservas/:id | reservation.service.patch | RESERVAS_PATCH | RESERVA_ALTERADA | ID da reserva, separado do histórico de status |
 | DELETE /api/v1/reservas/:id | reservation.service.cancelPendingDraft | RESERVAS_DELETE | RESERVA_CANCELADA | ID da reserva, separado do histórico de status |
+| POST /api/v1/reservas/:id/checkout | checkout.service.startCheckout | RESERVAS_POST | PAGAMENTO_CHECKOUT_INICIADO | ID do pagamento local criado; a referência externa é opaca e o ID da transação externa nunca entra no log |
 | POST /api/v1/pagamentos | payment.service.createInternal | PAGAMENTOS_POST | PAGAMENTO_PRELIMINAR_CRIADO | ID do pagamento preliminar; não representa captura externa |
 | POST /api/v1/ocorrencias | occurrence.service.create | OCORRENCIAS_POST | OCORRENCIA_CRIADA | ID da ocorrência, sem conteúdo do relato |
 | PATCH /api/v1/ocorrencias/:id/analise | occurrence.service.review | OCORRENCIAS_PATCH | OCORRENCIA_ANALISADA | ID da ocorrência, sem texto da análise |

@@ -11,7 +11,7 @@ beforeEach(()=>{
   jest.resetAllMocks();
   tx={beginTransaction:jest.fn(),execute:jest.fn().mockResolvedValue([{insertId:5}]),commit:jest.fn(),rollback:jest.fn(),release:jest.fn()};
   pool.getConnection.mockResolvedValue(tx); repo.statusId.mockResolvedValue('1');
-  repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'PENDENTE'});repo.anyPayment.mockResolvedValue(false);
+  repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'PENDENTE'});repo.blockingPayment.mockResolvedValue(false);
 });
 test('listagem delega escopo do usuario',async()=>{repo.listFor.mockResolvedValue([]);expect(await service.list(client)).toEqual([]);expect(repo.listFor).toHaveBeenCalledWith(client);});
 test('leitura recusa reserva de outro cliente',async()=>{repo.find.mockResolvedValue({id_usuario:'9'});await expect(service.get(client,'5')).rejects.toMatchObject({status:403});});
@@ -42,7 +42,54 @@ test.each([
   [null,false,404], [{id_usuario:'9',status_codigo:'PENDENTE'},false,403],
   [{id_usuario:'2',status_codigo:'CONFIRMADA'},false,409], [{id_usuario:'2',status_codigo:'PENDENTE'},true,409]
 ])('cancelamento protegido %#',async(booking,paid,status)=>{
-  repo.find.mockResolvedValue(booking);repo.anyPayment.mockResolvedValue(paid);
+  repo.find.mockResolvedValue(booking);repo.blockingPayment.mockResolvedValue(paid);
   await expect(service.cancelPendingDraft(client,'5')).rejects.toMatchObject({status});
   expect(tx.rollback).toHaveBeenCalled();expect(tx.release).toHaveBeenCalled();expect(tx.commit).not.toHaveBeenCalled();
+});
+
+describe('reserva com quarto: preço calculado no servidor',()=>{
+  const room=(extra={})=>({id_tipo_quarto:'8',id_hotel:'2',nome:'Suite',capacidade:2,valor_diaria:'350.50',quantidade_disponivel:3,status:'DISPONIVEL',
+    estado_publicacao:'APROVADA',publicado_legado:0,hotel_status:'ATIVO',hotel_estado_publicacao:'APROVADA',hotel_publicado_legado:0,...extra});
+  const data=(extra={})=>({checkin:'2099-01-01',checkout:'2099-01-04',quantidade_hospedes:3,id_tipo_quarto:'8',quantidade_quartos:2,...extra});
+  test('total = diária × noites × quantidade, em centavos, gravado com o item na mesma transação',async()=>{
+    repo.roomForBooking.mockResolvedValue(room());repo.items.mockResolvedValue([]);
+    await service.create(client,data());
+    const reserva=tx.execute.mock.calls.find(([sql])=>sql.includes('INSERT INTO tb_reserva '));
+    expect(reserva[1][6]).toBe('2103.00');
+    const item=tx.execute.mock.calls.find(([sql])=>sql.includes('tb_item_reserva'));
+    expect(item[1]).toEqual(['5','8',2,'350.50','2103.00']);
+    expect(tx.commit).toHaveBeenCalled();
+  });
+  test('quarto legado publicado e quantidade padrão 1',async()=>{
+    repo.roomForBooking.mockResolvedValue(room({estado_publicacao:null,publicado_legado:1,valor_diaria:'99.9'}));
+    await service.create(client,data({quantidade_quartos:undefined,quantidade_hospedes:2}));
+    const item=tx.execute.mock.calls.find(([sql])=>sql.includes('tb_item_reserva'));
+    expect(item[1]).toEqual(['5','8',1,'99.90','299.70']);
+  });
+  test.each([
+    ['inexistente',null,{},404],
+    ['quarto não publicado',room({estado_publicacao:'ENVIADA'}),{},404],
+    ['quarto indisponível',room({status:'MANUTENCAO'}),{},404],
+    ['hotel inativo',room({hotel_status:'INATIVO'}),{},404],
+    ['hotel não publicado',room({hotel_estado_publicacao:'RASCUNHO'}),{},404],
+    ['sem quartos suficientes',room({quantidade_disponivel:1}),{},409],
+    ['acima da capacidade',room(),{quantidade_hospedes:5},422],
+    ['mais de 30 noites',room(),{checkout:'2099-02-15'},422],
+    ['diária zero',room({valor_diaria:'0.00'}),{},422],
+    ['diária inválida',room({valor_diaria:'abc'}),{},'erro']
+  ])('recusa %s e reverte',async(_name,found,extra,status)=>{
+    repo.roomForBooking.mockResolvedValue(found);
+    const result=expect(service.create(client,data(extra))).rejects;
+    if(status==='erro') await result.toThrow('Valor monetario invalido'); else await result.toMatchObject({status});
+    expect(tx.rollback).toHaveBeenCalled();
+    expect(tx.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO tb_reserva '))).toBe(false);
+  });
+  test('total acima do limite do banco é recusado',async()=>{
+    repo.roomForBooking.mockResolvedValue(room({valor_diaria:'9999999999.99',quantidade_disponivel:10,capacidade:10}));
+    await expect(service.create(client,data({quantidade_quartos:10}))).rejects.toMatchObject({status:422,code:'VALOR_INVALIDO'});
+  });
+  test('detalhe inclui os itens da reserva',async()=>{
+    repo.items.mockResolvedValue([{id_tipo_quarto:'8'}]);
+    expect(await service.detail(client,'5')).toMatchObject({id_usuario:'2',itens:[{id_tipo_quarto:'8'}]});
+  });
 });

@@ -1,6 +1,20 @@
 # Plano técnico — integração Mercado Pago
 
-**Estado: somente planejamento. Data: 30/11/2026.** Não foram instalados SDKs, criados webhooks, cadastradas credenciais nem habilitadas cobranças nesta entrega. Os passos abaixo são trabalho futuro, em branch própria.
+**Estado em 02/12/2026: recorte de demonstração implementado** na branch `feat/reserva-pagamento` (Checkout Pro via Preferences API, credenciais de **teste**, sem webhook). O plano original, de 30/11/2026, segue abaixo como referência de segurança.
+
+## 0. O que foi feito e o que falta
+
+| Etapa | Situação |
+| --- | --- |
+| P0 — reserva cobrável | **Feito em parte.** Quarto, hotel publicados, capacidade, `quantidade_disponivel` > 0, até 30 noites e total em centavos calculado no servidor, gravado com `tb_item_reserva` na mesma transação; checkout recusa rascunho sem total (409). **Falta:** cotação versionada com validade, disponibilidade por datas e retenção de estoque com expiração, regra de pagamento até 7 dias antes |
+| P1 — configuração e SDK | **Feito.** Sem SDK: `fetch` encapsulado em `src/integrations/mercadopago.client.js` (sem dependência nova). `PAYMENTS_ENABLED`, `MP_ACCESS_TOKEN`, `MP_EXPECTED_LIVE_MODE`, `MP_EXPECTED_COLLECTOR_ID` e `MP_TIMEOUT_MS` em `src/config/env.js`; o token só é exigido com a chave ligada. Token em `/hospedja/prod/MP_ACCESS_TOKEN` (SecureString), lido pelo `aws/deploy-ec2.sh` só com a chave ligada. **Falta (responsável):** criar a aplicação, as contas de teste e o parâmetro no SSM |
+| P2 — migrações | **Sem migração.** `external_reference` = `hj-pag-<id_pagamento>`; a tentativa (estado, preferência e URL) fica em `tb_idempotencia_profissional` (operação `RESERVA_CHECKOUT:<id>`); `transacao_externa_id` (UNIQUE) é preenchido na confirmação. O preflight e o `deploy-aws-p7.py` passaram a exigir escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. **Falta:** `tb_checkout_tentativa`, `tb_webhook_recebido` e controle de estornos |
+| P3 — preferência e checkout | **Feito.** `POST /reservas/:id/checkout`, titular, `Idempotency-Key`; reserva bloqueada na fase local; chamada ao provedor fora da transação; host do `init_point` validado; cliques repetidos reaproveitam a preferência pendente, clique concorrente recebe 409, timeout expira a tentativa |
+| P4 — webhook | **Fora do recorte.** A confirmação é por consulta ativa (`GET /reservas/:id/pagamento`) |
+| P5 — estados e retorno | **Feito para aprovado, pendente e recusado.** Retorno por `/api/v1/pagamentos/retorno`, que só redireciona; a tela consulta o backend. Conferência de referência, valor, moeda, ambiente e recebedor. **Falta:** `cancelled` próprio, `refunded`, `charged_back` |
+| P6 — testes e publicação | **Testes feitos** (unitários, HTTP, MySQL real, Playwright e script de deploy). **Falta:** publicação autorizada, compra de teste de ponta a ponta e worker de reconciliação |
+
+Limites conhecidos desta versão: `docs/ESTADO_ATUAL.md`, seção "Reserva com pagamento".
 
 ## 1. Decisão de integração e limites
 

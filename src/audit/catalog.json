@@ -361,6 +361,11 @@
       "operation": "UPDATE"
     },
     {
+      "event": "PAGAMENTO_CHECKOUT_INICIADO",
+      "domain": "PAGAMENTO",
+      "operation": "INSERT"
+    },
+    {
       "event": "HOTEL_SOLICITACAO_CRIADA",
       "domain": "HOTEL",
       "operation": "INSERT"
@@ -553,6 +558,10 @@
     {
       "method": "DELETE",
       "url": "/api/v1/reservas/:id"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/reservas/:id/checkout"
     },
     {
       "method": "POST",

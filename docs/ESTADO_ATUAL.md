@@ -52,10 +52,31 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
 | Administração | Fila de cadastros com correção, aprovação e reprovação com motivo; logs de auditoria e arquivo legado |
 | Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site; no app após gerar novo APK) |
-| Reservas | Rascunhos de reserva e cancelamento (sem cobrança) |
+| Reservas | Reserva de quarto com total calculado no servidor; rascunho sem quarto; cancelamento sem pagamento em andamento. Pagamento pelo Checkout Pro do Mercado Pago (modo de teste) atrás da chave `PAYMENTS_ENABLED` — veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 
 **Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
+
+## Reserva com pagamento (Mercado Pago, modo de teste)
+
+Branch `feat/reserva-pagamento`. Plano técnico e o que ficou de fora: `docs/planos/PLANO_MERCADO_PAGO.md`.
+
+| Etapa | Como funciona |
+| --- | --- |
+| Reserva | O cliente escolhe o quarto na página dele, as datas, os hóspedes e a quantidade. O servidor confere hotel e quarto publicados, capacidade, `quantidade_disponivel` > 0 e no máximo 30 noites, calcula `diária × noites × quantidade` em centavos (sem taxas) e grava `tb_item_reserva` e o total na mesma transação. Preço enviado pelo cliente é recusado (422) |
+| Checkout | `POST /api/v1/reservas/:id/checkout` (titular, `Idempotency-Key`). Cria `tb_pagamento` PENDENTE, monta a preferência no servidor (BRL, referência opaca `hj-pag-<id>`, URLs de retorno fixas) e chama o Mercado Pago **fora** da transação. Devolve só a URL do checkout, com host validado. Cliques repetidos reaproveitam a mesma preferência; um clique concorrente recebe 409; falha ou timeout do provedor expira a tentativa |
+| Retorno | `GET /api/v1/pagamentos/retorno?reserva=<id>` só redireciona para `/#/app/payment-status?reserva=<id>`. Os parâmetros do Mercado Pago na URL nunca confirmam nada |
+| Confirmação | `GET /api/v1/reservas/:id/pagamento` consulta o Mercado Pago com o Access Token pela referência e só aceita pagamento com a mesma referência, valor, moeda BRL, ambiente de teste e (se configurado) recebedor. Aprovado: pagamento `APROVADO` e reserva `CONFIRMADA` numa transação com a reserva bloqueada, histórico e auditoria (`PAGAMENTO_STATUS_ATUALIZADO`, `RESERVA_CONFIRMADA`). Recusado: `RECUSADO`, e o cliente pode tentar de novo |
+| Chave | `PAYMENTS_ENABLED=false` por padrão: sem token nada é exigido, a tela de pagamento continua "indisponível" e o checkout responde 503. Ligada, o token vem do SSM (`/hospedja/prod/MP_ACCESS_TOKEN`, SecureString) |
+| Meios | Cartão, Pix e boleto liberados no checkout; Pix e boleto ficam pendentes no teste até o Mercado Pago aprovar |
+
+**Limites conhecidos desta versão (decididos para a apresentação):**
+- Sem webhook: a confirmação depende de o cliente (ou o ADMIN) abrir a tela de status ou "Verificar pagamento". Pagamento aprovado com o navegador fechado só é registrado na próxima consulta.
+- Sem worker de reconciliação, sem estorno, sem cancelamento de reserva paga e sem contestação.
+- Sem disponibilidade por datas nem retenção de estoque: `quantidade_disponivel` é só a quantidade cadastrada e não diminui na confirmação. Duas reservas podem ser pagas para o mesmo quarto nas mesmas datas.
+- Uma conta recebedora (a do grupo), pagamento integral em BRL, sem taxas, sem recebedores múltiplos ou split.
+- Timeout depois de o Mercado Pago criar a preferência deixa uma preferência órfã que o cliente nunca recebeu; a tentativa local expira e uma nova é criada.
+- No app Android o checkout abre no navegador do aparelho; depois de pagar, o cliente volta ao app e usa "Verificar pagamento".
 
 ## Modelado × implementado
 
@@ -63,11 +84,11 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | --- | --- |
 | Usuários, endereços, hotéis, endereço do hotel, gestores, tipos de quarto, guias | **Em uso** |
 | Fotos de hotel, quarto e guia; solicitações; recuperação de senha; idempotência | **Em uso** (migração 005) |
-| Reservas, itens, histórico de status, pagamentos internos, ocorrências | **Em uso**, sem cobrança real |
+| Reservas, itens, histórico de status, pagamentos, ocorrências | **Em uso**; cobrança só no modo de teste do Mercado Pago, com a chave ligada |
 | Logs por domínio, controle e reconciliação da auditoria | **Em uso** |
 | Favoritos | **Em uso** (API `/api/v1/favoritos`) |
 | Pesquisas, avaliações, atendimento/mensagens (SAC), penalidades | **Só modelado** |
-| Disponibilidade por datas, cobrança (Mercado Pago), estorno | **Planejado**, fora desta entrega |
+| Disponibilidade por datas, webhook, reconciliação, estorno | **Planejado**, fora desta entrega |
 
 ## Qualidade
 
@@ -95,4 +116,5 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Servidor recusa foto acima de 16 MP; o site e o app reduzem a foto no aparelho para até 2560 px (≤ 12 MP) antes do envio, então câmeras de celular funcionam normalmente | Também aceitar resoluções maiores direto no servidor, com mensagem específica |
 | APK de depuração (debug) | Build de release assinado |
 | Sessão de 1 hora sem renovação | Refresh token |
-| Sem disponibilidade por datas, cobrança e SAC | Próximos incrementos já planejados (`docs/planos/`) |
+| Sem disponibilidade por datas e SAC | Próximos incrementos já planejados (`docs/planos/`) |
+| Pagamento só em modo de teste, confirmado por consulta ativa (sem webhook, reconciliação ou estorno) | Webhook assinado, worker de reconciliação, estorno e credenciais de produção |

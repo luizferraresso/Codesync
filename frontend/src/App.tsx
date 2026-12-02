@@ -40,6 +40,7 @@ import {
 } from './screens/ReservationScreens';
 
 import UnavailableScreen from './screens/UnavailableScreen';
+import { PaymentInfoScreen, PaymentStatusScreen } from './screens/PaymentScreens';
 import AuditLogsScreen from './screens/AuditLogsScreen';
 import LegacyAuditScreen from './screens/LegacyAuditScreen';
 import {ForgotPasswordScreen,ResetPasswordScreen} from './screens/PasswordRecoveryScreens';
@@ -86,7 +87,7 @@ function RequireAuth() {
     <Navigate
       to="/login"
       replace
-      state={{ from: location.pathname }}
+      state={{ from: location.pathname + location.search }}
     />
   );
 }
@@ -280,17 +281,12 @@ export default function App() {
                         path="booking"
                         element={<DraftScreen />}
                       />
+
+                      {/* Retorno do Checkout Pro: a tela consulta o backend; a URL não confirma nada. */}
+                      <Route path="payment-status" element={<PaymentStatusScreen />} />
                     </Route>
 
-                    <Route
-                      path="payment"
-                      element={
-                        <UnavailableScreen
-                          title="Pagamentos"
-                          message="O pagamento de reservas ainda não está disponível. Nenhum dado de cartão é solicitado nem há cobrança nesta etapa."
-                        />
-                      }
-                    />
+                    <Route path="payment" element={<PaymentInfoScreen />} />
 
                     <Route
                       path="confirmation"

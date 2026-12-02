@@ -15,13 +15,19 @@ let guides: Record<string, unknown>[] = [];
 let lastRegistration: Record<string, unknown> | null;
 let lastProfile: Record<string, unknown> | null;
 let lastDraft: Record<string, unknown> | null;
+let paymentsEnabled = false;
+let checkoutKeys: string[] = [];
+let paymentStatus = 'APROVADO';
 
 test.beforeEach(async ({ page }) => {
   profile = { ...user }; reservations = []; failLogin = false; duplicate = false; expired = false; offlineCatalog = false; favorites = []; failFavorite = false;
   lastRegistration = null; lastProfile = null; lastDraft = null;
+  paymentsEnabled = false; checkoutKeys = []; paymentStatus = 'APROVADO';
   guides = [];
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
+    // Checkout Pro simulado: nenhuma navegação sai para o Mercado Pago real.
+    if (url.hostname === 'www.mercadopago.com.br') return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Checkout de teste simulado</h1>' });
     if (url.origin !== 'http://127.0.0.1:4173') return route.abort();
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const body = route.request().postDataJSON();
@@ -54,9 +60,25 @@ test.beforeEach(async ({ page }) => {
       favorites = method === 'PUT' ? [...new Set([id, ...favorites])] : favorites.filter(item => item !== id);
       return respond({ id_hotel: id, favorito: method === 'PUT' });
     }
+    if (path === '/pagamentos/configuracao') return respond({ habilitado: paymentsEnabled, provedor: 'MERCADO_PAGO', modo_teste: true });
+    if (path === '/quartos/9') return respond(room);
+    if (path === '/hoteis/7') return respond(hotel);
+    if (path === '/reservas/12/checkout' && method === 'POST') {
+      checkoutKeys.push(route.request().headers()['idempotency-key']);
+      return respond({ id_reserva: '12', id_pagamento: '77', checkout_url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=teste' });
+    }
+    if (path === '/reservas/12/pagamento') {
+      const approved = paymentStatus === 'APROVADO';
+      return respond({ id_reserva: '12', status_reserva: approved ? 'CONFIRMADA' : 'PENDENTE', valor_total: '440.00', pagamentos_habilitados: paymentsEnabled,
+        consulta: 'ATUALIZADA', pagamento: { id_pagamento: '77', status: paymentStatus, valor: '440.00', metodo: 'CARTAO_CREDITO', data_pagamento: null, criado_em: '2026-12-02 10:00:00' } });
+    }
     if (path === '/reservas' && method === 'POST') {
       lastDraft = body;
-      const item = { ...body, id_reserva: '12', codigo_confirmacao: 'HJ-TESTE', status_codigo: 'PENDENTE', valor_total: '0.00', taxas: '0.00' };
+      // Simula o servidor: o total vem da diária do quarto, nunca do navegador.
+      const nights = body.id_tipo_quarto ? Math.round((Date.parse(body.checkout) - Date.parse(body.checkin)) / 86400000) : 0;
+      const total = (220 * nights * (body.quantidade_quartos ?? 1)).toFixed(2);
+      const item = { ...body, id_reserva: '12', codigo_confirmacao: 'HJ-TESTE', status_codigo: 'PENDENTE', valor_total: body.id_tipo_quarto ? total : '0.00', taxas: '0.00',
+        itens: body.id_tipo_quarto ? [{ id_tipo_quarto: '9', quantidade: body.quantidade_quartos ?? 1, valor_diaria: '220.00', valor_total: total, quarto_nome: room.nome, id_hotel: '7', hotel_nome: hotel.nome }] : [] };
       reservations.unshift(item);
       return respond(item, 201);
     }
@@ -155,7 +177,7 @@ test('catálogo usa registros do serviço, favoritos e detalhes sem avaliações
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   await expect(page.getByText('Quarto duplo', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Ver detalhes' }).click();
-  await expect(page.getByText('A reserva deste quarto', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reservar este quarto' })).toHaveAttribute('href', '#/app/booking?quarto=9');
   expect(errors).toEqual([]);
 });
 
@@ -184,11 +206,11 @@ test('cria rascunho pendente no serviço e exige confirmação para cancelar', a
   expect(lastDraft).toEqual({ checkin, checkout, quantidade_hospedes: 2, observacoes: 'Planejamento inicial' });
   await page.getByRole('button', { name: 'Ver minhas reservas' }).click();
   await expect(page.getByText('PENDENTE', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar rascunho', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Manter rascunho' }).click();
+  await page.getByRole('button', { name: 'Manter reserva' }).click();
   await expect(page.getByText('PENDENTE', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar rascunho', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar reserva', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar cancelamento' }).click();
   await expect(page.getByText('CANCELADA', { exact: true })).toBeVisible();
 });
@@ -214,6 +236,63 @@ test('senha atual errada preserva sessão; sucesso exige novo login', async ({ p
   await expect(page).toHaveURL(/#\/login$/);
   await expect(page.getByRole('status')).toContainText('Senha alterada com sucesso');
   expect(await page.evaluate(() => sessionStorage.getItem('hospedja.session'))).toBeNull();
+});
+
+test('reserva de quarto mostra o total, abre o checkout simulado e confirma só pela consulta ao servidor', async ({ page }) => {
+  paymentsEnabled = true;
+  await login(page, '/app/reservations');
+  await page.goto('/#/app/hotel/7/room/9');
+  await page.getByRole('link', { name: 'Reservar este quarto' }).click();
+  await expect(page.getByRole('heading', { name: 'Quarto duplo' })).toBeVisible();
+  const checkin = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const checkout = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel('Check-in').fill(checkin);
+  await page.getByLabel('Check-out').fill(checkout);
+  await page.getByLabel('Hóspedes').fill('3');
+  await page.getByRole('button', { name: 'Reservar' }).click();
+  await expect(page.getByRole('alert')).toContainText('até 2 hóspede(s)');
+  await page.getByLabel('Hóspedes').fill('2');
+  await expect(page.getByText('Estimativa: 2 noite(s) × 1 quarto(s)')).toContainText('440,00');
+  await page.getByRole('button', { name: 'Reservar' }).click();
+  await expect(page.getByRole('heading', { name: 'Reserva aguardando pagamento' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('440,00');
+  expect(lastDraft).toEqual({ checkin, checkout, quantidade_hospedes: 2, observacoes: null, id_tipo_quarto: '9', quantidade_quartos: 1 });
+  expect(Object.keys(lastDraft!)).not.toContain('valor_total');
+  await page.getByRole('button', { name: 'Pagar com Mercado Pago' }).click();
+  await expect(page.getByRole('heading', { name: 'Checkout de teste simulado' })).toBeVisible();
+  expect(checkoutKeys).toHaveLength(1);
+  expect(checkoutKeys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  // Retorno do Mercado Pago: os parâmetros não confirmam nada; a tela consulta o servidor.
+  await page.goto('/#/app/payment-status?reserva=12&status=approved');
+  await expect(page.getByRole('heading', { name: 'Pagamento aprovado' })).toBeVisible();
+  await expect(page.getByText('CONFIRMADA', { exact: true })).toBeVisible();
+});
+
+test('pagamento recusado permite nova tentativa', async ({ page }) => {
+  paymentsEnabled = true; paymentStatus = 'RECUSADO';
+  // Volta do Mercado Pago sem sessão: o login devolve à tela de status da mesma reserva.
+  await page.goto('/#/app/payment-status?reserva=12');
+  await page.getByLabel('E-mail', { exact: true }).fill('cliente@example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/#\/app\/payment-status\?reserva=12$/);
+  await expect(page.getByRole('heading', { name: 'Pagamento recusado' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tentar pagar novamente' })).toBeVisible();
+});
+
+test('pagamento desligado: reserva com quarto fica pendente, sem botão de pagar', async ({ page }) => {
+  await login(page, '/app/reservations');
+  await page.goto('/#/app/booking?quarto=9');
+  const checkin = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const checkout = new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel('Check-in').fill(checkin);
+  await page.getByLabel('Check-out').fill(checkout);
+  await page.getByRole('button', { name: 'Reservar' }).click();
+  await expect(page.getByText('O pagamento online ainda não está disponível')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pagar com Mercado Pago' })).toHaveCount(0);
+  await page.goto('/#/app/reservations');
+  await expect(page.getByText('R$ 220,00')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pagar com Mercado Pago' })).toHaveCount(0);
 });
 
 test('rotas ainda não implementadas não simulam pagamentos ou verificação de identidade', async ({ page }) => {

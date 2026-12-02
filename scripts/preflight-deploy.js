@@ -1,4 +1,7 @@
 'use strict';
+// Tabelas do schema base em que a API grava: favoritos da conta e reserva com pagamento
+// (item da reserva, pagamento e históricos). Sem GRANT, o deploy para aqui em vez de quebrar em produção.
+const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_item_reserva','tb_pagamento','tb_pagamento_status'];
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
@@ -49,8 +52,7 @@ async function preflight(pool, env) {
   // Desde a L3 a conta da aplicação recebe escrita por tabela: tabelas novas exigem GRANT explícito.
   const [[{database}]]=await pool.query('SELECT DATABASE() AS `database`');
   const [grantRows]=await pool.query('SHOW GRANTS FOR CURRENT_USER()');
-  // tb_favorito existe desde o schema base; agora a API grava nela (favoritos da conta).
-  const missing=require('../src/audit/grants').missingWrites(grantRows,database,[...professional.writableTables,'tb_favorito']);
+  const missing=require('../src/audit/grants').missingWrites(grantRows,database,[...professional.writableTables,...baseWritableTables]);
   if(missing.length)throw new Error('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em '+missing.join(', '));
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
@@ -58,6 +60,7 @@ async function preflight(pool, env) {
   }
 }
 module.exports = preflight;
+module.exports.baseWritableTables = baseWritableTables;
 if (require.main === module) {
   const pool=require('../src/config/database');
   preflight(pool, require('../src/config/env'))

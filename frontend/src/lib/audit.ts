@@ -27,7 +27,7 @@ export const auditEvents: [string, AuditDomain, string][] = [
   ['ATENDIMENTO_CRIADO', 'ATENDIMENTO', 'Atendimento iniciado'], ['ATENDIMENTO_ALTERADO', 'ATENDIMENTO', 'Atendimento atualizado'], ['ATENDIMENTO_ENCERRADO', 'ATENDIMENTO', 'Atendimento encerrado'],
   ['MENSAGEM_CRIADO', 'MENSAGEM', 'Mensagem registrada'], ['MENSAGEM_ALTERADO', 'MENSAGEM', 'Mensagem atualizada'], ['MENSAGEM_ENCERRADO', 'MENSAGEM', 'Mensagem encerrada'],
   ['PENALIDADE_CRIADO', 'PENALIDADE', 'Penalidade registrada'], ['PENALIDADE_ALTERADO', 'PENALIDADE', 'Penalidade atualizada'], ['PENALIDADE_ENCERRADO', 'PENALIDADE', 'Penalidade encerrada'],
-  ['RESERVA_CONFIRMADA', 'RESERVA', 'Reserva confirmada'], ['PAGAMENTO_STATUS_ATUALIZADO', 'PAGAMENTO', 'Situação do pagamento atualizada'], ['PAGAMENTO_ESTORNO', 'PAGAMENTO', 'Estorno de pagamento registrado'],
+  ['RESERVA_CONFIRMADA', 'RESERVA', 'Reserva confirmada'], ['PAGAMENTO_STATUS_ATUALIZADO', 'PAGAMENTO', 'Situação do pagamento atualizada'], ['PAGAMENTO_ESTORNO', 'PAGAMENTO', 'Estorno de pagamento registrado'], ['PAGAMENTO_CHECKOUT_INICIADO', 'PAGAMENTO', 'Checkout Mercado Pago iniciado'],
 ];
 export const eventLabel = (event: string) => auditEvents.find(([name]) => name === event)?.[2] || 'Evento histórico sem classificação';
 export const resultLabel = (result: AuditResult | null) => result ? { SUCESSO: 'Sucesso', FALHA: 'Falha', NEGADO: 'Negado' }[result] : 'Não informado';
