@@ -23,11 +23,11 @@ Android (Capacitor)        ─┘                              │
   - rate limit no login e na recuperação de senha.
 - **Auditoria:** eventos por domínio (13 destinos), gravados na mesma transação da operação; falha na auditoria desfaz a operação. Os 303 registros históricos estão preservados como somente leitura.
 
-## Publicação em produção (02/12/2026, madrugada)
+## Publicação em produção (02/12/2026)
 
 | Etapa | Resultado |
 | --- | --- |
-| Commit publicado | `f671034` (branch-Luiz), enviado como pacote e construído na EC2 |
+| Commit publicado | `0f412b1` (`main`, PR #12); histórico das atualizações abaixo |
 | Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
 | Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
 | Nginx | Limite de upload de 6 MB |
@@ -38,8 +38,9 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
 | Atualização 02/12, 01h52 | Commit `1adc5a4` (PR #7): cadastro de guia explica que a ficha precisa ser enviada à aprovação; ADMIN só decide cadastros enviados. Só frontend e uma mensagem da API, sem migração; verificação pública OK |
 | Atualização 02/12, 05h37 | Commit `3659861` (PR #8): **favoritos salvos na conta** (`/api/v1/favoritos`). Sem migração (`tb_favorito` já existia); o preflight passou a exigir e confirmou o GRANT de escrita em `tb_favorito`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK e rotas de favoritos protegidas (401) |
-| Atualização 02/12, 10h17 | Commit `fed0f6a` (PR #10): **reserva de quarto com total calculado no servidor e pagamento pelo Mercado Pago (modo de teste)**, publicado com `PAYMENTS_ENABLED=false` (o token ainda não está no SSM). Sem migração; o preflight confirmou o GRANT de escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK: rotas de pagamento publicadas, checkout protegido (401), configuração `habilitado=false` e retorno redirecionando (303) para a tela de status. **APK ainda com o frontend anterior** |
-| APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
+| Atualização 02/12, 10h17 | Commit `fed0f6a` (PR #10): **reserva de quarto com total calculado no servidor e pagamento pelo Mercado Pago (modo de teste)**, publicado com `PAYMENTS_ENABLED=false` (o token ainda não está no SSM). Sem migração; o preflight confirmou o GRANT de escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK: rotas de pagamento publicadas, checkout protegido (401), configuração `habilitado=false` e retorno redirecionando (303) para a tela de status. APK atualizado posteriormente com o redesenho (linha seguinte) |
+| Atualização 02/12, 11h41 | Commit `0f412b1` (PR #12): **novo design responsivo** no catálogo, galeria, autenticação, perfil e áreas profissionais; navegação e campos padronizados. CI verde (API, MySQL, Frontend e Android 15). Sem migração; pagamento permanece desligado. Candidato aprovado, preflight e verificação pública OK; versão anterior preservada para rollback. Conferência em navegador desktop/mobile sem operações de negócio |
+| APK | Atualizado com design, favoritos, reserva e telas de pagamento; corrigido o corte no topo do Motorola e os insets do Android 15. Instalado no Moto G60s (Android 12), 4 testes instrumentados aprovados. SHA-256 `5ab565b45c21…`; histórico e limites das conferências em `docs/planos/design/IMPLEMENTACAO.md` |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
 
@@ -52,7 +53,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
 | Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
 | Administração | Fila de cadastros com correção, aprovação e reprovação com motivo; logs de auditoria e arquivo legado |
-| Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site; no app após gerar novo APK) |
+| Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site e app) |
 | Reservas | Reserva de quarto com total calculado no servidor; rascunho sem quarto; cancelamento sem pagamento em andamento. Pagamento pelo Checkout Pro do Mercado Pago (modo de teste) atrás da chave `PAYMENTS_ENABLED` — veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 
@@ -96,9 +97,9 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 <!-- Números finais atualizados após a publicação de 02/12/2026. -->
 | Conjunto | Resultado |
 | --- | --- |
-| Backend unitário/HTTP (Jest) | 556 testes, 40 suítes |
-| Frontend unitário | 19 testes |
-| Navegador com respostas simuladas (Playwright) | 30 testes |
+| Backend unitário/HTTP (Jest) | 654 testes, 43 suítes |
+| Frontend unitário | 22 testes |
+| Navegador com respostas simuladas (Playwright) | 37 testes |
 | Navegador → API → MySQL reais (homologação local) | 4 testes: cadastro com fotos, aprovação, catálogo, gestor |
 | Fluxo HTTP completo com MySQL 8.4 real | 13 cenários, também com uma conta com as mesmas permissões da produção |
 | Áreas profissionais, fotos e senha com MySQL 8.4 real | 14 + 17 cenários |
