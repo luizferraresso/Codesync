@@ -64,4 +64,6 @@ O script `test-professional-phone.cjs` foi ajustado ao rótulo “Administrador�
 
 O APK foi atualizado no aparelho com `install -r`, preservando os dados. A cópia de entrega é `entrega-mobile/HospedJa-android-aws-debug.apk`, fora do repositório.
 
-Esta implementação não publica o site na AWS, não muda banco de dados e não habilita cobrança. O site público continua na versão registrada pelo fluxo de publicação do pagamento. A publicação do novo frontend requer autorização explícita do responsável e o script de deploy já existente, respeitando o limite de 02/12 às 22h. O estado oficial de produção não deve anunciar este design como publicado antes dessa etapa.
+Publicado em **02/12/2026, às 11h41 de Brasília**, no commit `0f412b1` (`main`, [PR #12](https://github.com/luizferraresso/Codesync/pull/12)), após todos os checks do CI aprovarem, inclusive a instrumentação no Android 15. Fluxo executado: status → upload → deploy → verify. O navegador público confirmou catálogo, detalhes, quartos, autenticação, responsividade e configuração de pagamento desligada. Sem migração e sem operações de negócio nas conferências visuais; volume de fotos e versão anterior preservados.
+
+Site: https://44.201.28.10. Evidências adicionais: `evidencias/ci-pr12.json` e `evidencias/verificacao-publica-design.json`.

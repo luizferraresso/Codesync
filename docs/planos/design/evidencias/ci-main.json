@@ -1,0 +1,25 @@
+{
+  "commit": "0f412b13d10967ac12bd84067f0d8c871faf0da4",
+  "checks": [
+    {
+      "name": "android",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "web",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "unit-and-http",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "mysql-integration",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ]
+}
