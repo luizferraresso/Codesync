@@ -37,6 +37,7 @@ Android (Capacitor)        ─┘                              │
 | Recuperação de senha em produção | Validada pelo responsável: e-mail recebido, senha trocada, senha antiga recusada e nova aceita |
 | Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
 | Atualização 02/12, 01h52 | Commit `1adc5a4` (PR #7): cadastro de guia explica que a ficha precisa ser enviada à aprovação; ADMIN só decide cadastros enviados. Só frontend e uma mensagem da API, sem migração; verificação pública OK |
+| Atualização 02/12, 05h37 | Commit `3659861` (PR #8): **favoritos salvos na conta** (`/api/v1/favoritos`). Sem migração (`tb_favorito` já existia); o preflight passou a exigir e confirmou o GRANT de escrita em `tb_favorito`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK e rotas de favoritos protegidas (401) |
 | APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
@@ -50,6 +51,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
 | Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
 | Administração | Fila de cadastros com correção, aprovação e reprovação com motivo; logs de auditoria e arquivo legado |
+| Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site; no app após gerar novo APK) |
 | Reservas | Rascunhos de reserva e cancelamento (sem cobrança) |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 
@@ -63,7 +65,8 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Fotos de hotel, quarto e guia; solicitações; recuperação de senha; idempotência | **Em uso** (migração 005) |
 | Reservas, itens, histórico de status, pagamentos internos, ocorrências | **Em uso**, sem cobrança real |
 | Logs por domínio, controle e reconciliação da auditoria | **Em uso** |
-| Favoritos, pesquisas, avaliações, atendimento/mensagens (SAC), penalidades | **Só modelado** |
+| Favoritos | **Em uso** (API `/api/v1/favoritos`) |
+| Pesquisas, avaliações, atendimento/mensagens (SAC), penalidades | **Só modelado** |
 | Disponibilidade por datas, cobrança (Mercado Pago), estorno | **Planejado**, fora desta entrega |
 
 ## Qualidade
@@ -71,9 +74,9 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 <!-- Números finais atualizados após a publicação de 02/12/2026. -->
 | Conjunto | Resultado |
 | --- | --- |
-| Backend unitário/HTTP (Jest) | 483 testes, 36 suítes |
-| Frontend unitário | 15 testes |
-| Navegador com respostas simuladas (Playwright) | 27 testes |
+| Backend unitário/HTTP (Jest) | 556 testes, 40 suítes |
+| Frontend unitário | 19 testes |
+| Navegador com respostas simuladas (Playwright) | 30 testes |
 | Navegador → API → MySQL reais (homologação local) | 4 testes: cadastro com fotos, aprovação, catálogo, gestor |
 | Fluxo HTTP completo com MySQL 8.4 real | 13 cenários, também com uma conta com as mesmas permissões da produção |
 | Áreas profissionais, fotos e senha com MySQL 8.4 real | 14 + 17 cenários |
