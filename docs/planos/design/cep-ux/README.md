@@ -109,6 +109,8 @@ As duas versões usaram os mesmos dados simulados no navegador e o mesmo script 
 
 ¹ Antes não havia âncora da seção; a medida é o início da grade de quartos.
 
+As posições variam com as fontes instaladas. No CI (Linux), com outras fontes, o nome ficou em 609 px. Por isso o teste automatizado não usa um número fixo: ele verifica que nome e preço aparecem inteiros na primeira tela, acima da navegação inferior. A versão anterior não atendia a esse critério.
+
 A revisão anterior mediu cerca de 879 px para o nome e 2.100 px para os quartos com dados e fotos reais. Esses números não são comparáveis diretamente com os simulados.
 
 Capturas (dados e imagens de teste, sem fotos ou cadastros reais), na pasta [`capturas/`](capturas/): `antes-*` e `depois-*` do início, detalhe, quartos, fotos ampliadas, endereço com CEP, cadastro (com erros), login, resumo da reserva, reservas e perfil, em 360, 390, 768 e 1440 px. As medidas estão em `medidas-antes.json` e `medidas-depois.json`.
