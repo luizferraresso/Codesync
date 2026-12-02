@@ -7,5 +7,9 @@
   "/api/v1/guias/me": 401,
   "forgotPasswordGeneric": 202,
   "publicHotels": 200,
+  "paymentContracts": true,
+  "paymentsEnabled": false,
+  "paymentsExpected": false,
+  "/api/v1/reservas/1/checkout": 401,
   "ok": true
 }

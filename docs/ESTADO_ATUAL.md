@@ -38,6 +38,7 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
 | Atualização 02/12, 01h52 | Commit `1adc5a4` (PR #7): cadastro de guia explica que a ficha precisa ser enviada à aprovação; ADMIN só decide cadastros enviados. Só frontend e uma mensagem da API, sem migração; verificação pública OK |
 | Atualização 02/12, 05h37 | Commit `3659861` (PR #8): **favoritos salvos na conta** (`/api/v1/favoritos`). Sem migração (`tb_favorito` já existia); o preflight passou a exigir e confirmou o GRANT de escrita em `tb_favorito`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK e rotas de favoritos protegidas (401) |
+| Atualização 02/12, 10h17 | Commit `fed0f6a` (PR #10): **reserva de quarto com total calculado no servidor e pagamento pelo Mercado Pago (modo de teste)**, publicado com `PAYMENTS_ENABLED=false` (o token ainda não está no SSM). Sem migração; o preflight confirmou o GRANT de escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK: rotas de pagamento publicadas, checkout protegido (401), configuração `habilitado=false` e retorno redirecionando (303) para a tela de status. **APK ainda com o frontend anterior** |
 | APK | Gerado com as telas novas (`entrega-mobile/HospedJa-android-aws-debug.apk`), instalado e validado no Moto G60s (Android 12): 4 de 4 testes instrumentados, 8 de 8 das telas novas (só leitura) e 7 de 7 de regressão |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
@@ -59,7 +60,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 
 ## Reserva com pagamento (Mercado Pago, modo de teste)
 
-Branch `feat/reserva-pagamento`. Plano técnico e o que ficou de fora: `docs/planos/PLANO_MERCADO_PAGO.md`.
+Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o que ficou de fora: `docs/planos/PLANO_MERCADO_PAGO.md`.
 
 | Etapa | Como funciona |
 | --- | --- |
