@@ -2,6 +2,8 @@
 
 **Comece por aqui — Checkpoint 4, entrega final (03/12/2026):** [estado atual oficial](ESTADO_ATUAL.md) · [roteiro, checklist e plano B da apresentação final](APRESENTACAO_03-12.md) · [tutorial de cadastro pelas telas](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md). Os demais relatórios abaixo são históricos.
 
+Na `main` desde 03/12/2026 (PR #31), **sem publicação**: [cidades em cards, fotos licenciadas e coerência da busca](planos/cidades/README.md), com resultados e limites dos testes.
+
 Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
 
 Publicado em 02/12 (`83ed227`): [endereço pelo CEP e melhorias de navegação e design](planos/design/cep-ux/README.md).

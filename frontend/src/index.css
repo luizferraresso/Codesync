@@ -3,6 +3,7 @@
 @import './theme.css';
 @import './stay.css';
 @import './search.css';
+@import './cities.css';
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
