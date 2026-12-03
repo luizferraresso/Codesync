@@ -8,6 +8,7 @@ import {Page,Empty,ErrorNotice} from '../components/Page';
 import {ProfessionalForm} from '../components/ProfessionalForms';
 import PhotoManager from '../components/PhotoManager';
 import GuideBookings from '../components/GuideBookings';
+import HotelReservations from '../components/HotelReservations';
 
 function useRemote<T>(loader:()=>Promise<T>,dependencies:unknown[]) {
   const [data,setData]=useState<T|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
@@ -89,7 +90,8 @@ export function ManagedHotelScreen(){
   async function reload(){await remote.refresh();refreshCatalog();}
   const item=remote.data;
   async function send(){if(!item||busy)return;setBusy(true);setError('');try{await professional.submitHotel(hotelId,item.hotel.versao,key.current);key.current=operationKey();await reload();}catch(e){setError(messageOf(e));}finally{setBusy(false);}}
-  return <Page title="Gerenciar hospedagem" back="/hotel"><RemoteState {...remote} retry={()=>void reload().catch(()=>{})}>{item&&<><Status state={stateOf(item.hotel)} reason={item.hotel.motivo||item.hotel.motivo_reprovacao}/><SectionTabs value={section} onChange={setSection} labels={ [['dados','Dados'],['endereco','Endereço'],['quartos','Quartos'],['fotos','Fotos'],['situacao','Situação']] }/>
+  return <Page title="Gerenciar hospedagem" back="/hotel"><RemoteState {...remote} retry={()=>void reload().catch(()=>{})}>{item&&<><Status state={stateOf(item.hotel)} reason={item.hotel.motivo||item.hotel.motivo_reprovacao}/><SectionTabs value={section} onChange={setSection} labels={ [['dados','Dados'],['endereco','Endereço'],['quartos','Quartos'],['fotos','Fotos'],['reservas','Reservas'],['situacao','Situação']] }/>
+    {section==='reservas'&&<HotelReservations hotelId={hotelId}/>}
     {section==='dados'&&<ProfessionalForm key={`hotel-${item.hotel.versao}`} kind="hotel" initial={item.hotel.dados} title="Dados da hospedagem" label="Salvar alterações" onSave={async hotel=>{await professional.patchHotel(hotelId,{versao_esperada:item.hotel.versao,hotel});await reload();}}/>}
     {section==='endereco'&&<ProfessionalForm key={`address-${item.hotel.versao}`} kind="address" initial={item.hotel.endereco||{}} title="Endereço comercial" label="Salvar endereço" onSave={async endereco=>{await professional.patchHotel(hotelId,{versao_esperada:item.hotel.versao,endereco});await reload();}}/>}
     {section==='quartos'&&<RoomsEditor rooms={item.rooms} version={item.hotel.versao} photosBase={room=>`/minhas-hospedagens/${hotelId}/quartos/${room.id_tipo_quarto}/fotos`} onCreate={fields=>professional.createRoom(hotelId,fields)} onPatch={(room,quarto)=>professional.patchRoom(hotelId,room.id_tipo_quarto,{versao_esperada:room.versao,quarto})} onChange={reload}/>}

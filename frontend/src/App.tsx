@@ -40,6 +40,7 @@ import {
   ReservationsListScreen,
 } from './screens/ReservationScreens';
 
+import ReservationDetailScreen from './screens/ReservationDetailScreen';
 import UnavailableScreen from './screens/UnavailableScreen';
 import { PaymentInfoScreen, PaymentStatusScreen } from './screens/PaymentScreens';
 import AuditLogsScreen from './screens/AuditLogsScreen';
@@ -262,6 +263,7 @@ export default function App() {
                         path="reservations"
                         element={<ReservationsListScreen />}
                       />
+                      <Route path="reservations/:id" element={<ReservationDetailScreen />} />
 
                       <Route
                         path="booking"

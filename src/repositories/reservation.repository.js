@@ -79,4 +79,23 @@ async function blockingPayment(id, tx = pool) {
      WHERE p.id_reserva = ? AND s.codigo IN ('PENDENTE','APROVADO') LIMIT 1`, [id]);
   return rows.length > 0;
 }
-module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentById, recentPayments, paymentStatusId, blockingPayment };
+// Hospedagem da reserva (hotel do primeiro item) com o endereço comercial, para a confirmação e o detalhe.
+async function stay(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT h.id_hotel, h.nome, h.telefone, h.email, h.checkin_inicio, h.checkout_fim,
+            e.rua, e.numero, e.complemento, e.bairro, e.cidade, e.estado, e.cep
+     FROM tb_item_reserva i JOIN tb_tipo_quarto q ON q.id_tipo_quarto = i.id_tipo_quarto
+     JOIN tb_hotel h ON h.id_hotel = q.id_hotel LEFT JOIN tb_endereco e ON e.id_hotel = h.id_hotel
+     WHERE i.id_reserva = ? ORDER BY i.id_item_reserva LIMIT 1`, [id]);
+  return rows[0] || null;
+}
+// Quando o pagamento aprovado mais recente foi registrado.
+async function approvedAt(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT COALESCE(p.data_pagamento, p.criado_em) AS pago_em FROM tb_pagamento p
+     JOIN tb_status_pagamento s ON s.id_status_pagamento = p.id_status_pagamento
+     WHERE p.id_reserva = ? AND s.codigo = 'APROVADO' ORDER BY p.id_pagamento DESC LIMIT 1`, [id]);
+  return rows[0]?.pago_em ?? null;
+}
+module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentById, recentPayments, paymentStatusId, blockingPayment,
+  stay, approvedAt };

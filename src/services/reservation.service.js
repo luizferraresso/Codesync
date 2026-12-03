@@ -12,10 +12,27 @@ async function get(user,id) {
   if (user.tipo_usuario !== 'ADMIN' && String(r.id_usuario) !== String(user.id_usuario)) fail(403,'ACESSO_NEGADO','Reserva de outro usuario');
   return r;
 }
+// Reserva paga: o cliente passa a ver o endereço completo e o contato do hotel (antes, só bairro/cidade/UF).
+const PAID = ['CONFIRMADA','CONCLUIDA'];
+function stayView(row, status) {
+  if (!row) return null;
+  const paid = PAID.includes(status);
+  return {
+    id_hotel: String(row.id_hotel), nome: row.nome, checkin_inicio: row.checkin_inicio ?? null, checkout_fim: row.checkout_fim ?? null,
+    localizacao: row.cidade && row.estado ? {bairro: row.bairro ?? null, cidade: row.cidade, uf: row.estado} : null,
+    endereco: paid && row.rua ? {rua: row.rua, numero: row.numero, complemento: row.complemento ?? null, bairro: row.bairro ?? null,
+      cidade: row.cidade, uf: row.estado, cep: row.cep} : null,
+    contato: paid ? {telefone: row.telefone ?? null, email: row.email ?? null} : null
+  };
+}
 async function detail(user,id) {
   const r = await get(user,id);
   const [withTour] = await tourService().attach([r]);
-  return {...withTour, itens: await reservations.items(id)};
+  const itens = await reservations.items(id);
+  const paid = PAID.includes(r.status_codigo);
+  return {...withTour, itens,
+    hospedagem: itens?.length ? stayView(await reservations.stay(id), r.status_codigo) : null,
+    pago_em: paid ? (await reservations.approvedAt(id)) ?? null : null};
 }
 const MAX_NOITES = 30;
 const nights = (checkin,checkout) => Math.round((Date.parse(checkout+'T00:00:00Z')-Date.parse(checkin+'T00:00:00Z'))/86400000);

@@ -1,4 +1,5 @@
 import {request} from './index';
+import type {HotelReservationPage} from './types';
 
 // Até 5 MiB de upload mais a fila de processamento: 15 s não bastam em conexões lentas.
 export const UPLOAD_TIMEOUT_MS = 120000;
@@ -29,6 +30,7 @@ export const professional = {
   hotels:()=>request<ResultPage<ManagedHotel>>('/minhas-hospedagens'),
   hotel:(value:string)=>request<ManagedHotel>(`/minhas-hospedagens/${id(value)}`),
   rooms:(value:string)=>request<ResultPage<ManagedRoom>>(`/minhas-hospedagens/${id(value)}/quartos`),
+  hotelReservations:(value:string,filters:{de?:string;ate?:string;status?:string}={},signal?:AbortSignal)=>{const query=new URLSearchParams(Object.entries(filters).filter(([,v])=>v) as [string,string][]).toString();return request<HotelReservationPage>(`/minhas-hospedagens/${id(value)}/reservas${query?`?${query}`:''}`,{signal});},
   patchHotel:(value:string,body:Fields)=>request<ManagedHotel>(`/minhas-hospedagens/${id(value)}/dados`,json('PATCH',body)),
   createRoom:(value:string,quarto:Fields)=>request<ManagedRoom>(`/minhas-hospedagens/${id(value)}/quartos`,json('POST',{quarto})),
   patchRoom:(hotel:string,room:string,body:Fields)=>request<ManagedRoom>(`/minhas-hospedagens/${id(hotel)}/quartos/${id(room)}`,json('PATCH',body)),

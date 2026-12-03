@@ -107,3 +107,45 @@ test('listagem e detalhe trazem o bloco do passeio com guia',async()=>{
   repo.find.mockResolvedValue({id_reserva:'5',id_usuario:'2',status_codigo:'PENDENTE'});
   expect((await service.detail(client,'5')).passeio).toMatchObject({guia_nome:'Ana'});
 });
+
+describe('detalhe: hospedagem e endereço conforme o pagamento',()=>{
+  const stay={id_hotel:'3',nome:'Hotel Demo',telefone:'3433330000',email:'contato@hotel.example',checkin_inicio:'14:00:00',checkout_fim:'12:00:00',
+    rua:'Rua das Flores',numero:'100',complemento:null,bairro:'Centro',cidade:'Uberlândia',estado:'MG',cep:'38400000'};
+  beforeEach(()=>{repo.items.mockResolvedValue([{id_tipo_quarto:'8',id_hotel:'3'}]);repo.stay.mockResolvedValue(stay);repo.approvedAt.mockResolvedValue('2099-01-02 10:00:00');});
+  test('pendente: só bairro, cidade e UF; sem endereço, contato nem data de pagamento',async()=>{
+    const r=await service.detail(client,'5');
+    expect(r.hospedagem).toEqual({id_hotel:'3',nome:'Hotel Demo',checkin_inicio:'14:00:00',checkout_fim:'12:00:00',
+      localizacao:{bairro:'Centro',cidade:'Uberlândia',uf:'MG'},endereco:null,contato:null});
+    expect(r.pago_em).toBeNull();
+    expect(repo.approvedAt).not.toHaveBeenCalled();
+    expect(JSON.stringify(r)).not.toMatch(/Rua das Flores|38400000|3433330000|contato@hotel/);
+  });
+  test.each(['CONFIRMADA','CONCLUIDA'])('%s: endereço completo, contato e data do pagamento',async status=>{
+    repo.find.mockResolvedValue({id_usuario:'2',status_codigo:status});
+    const r=await service.detail(client,'5');
+    expect(r.hospedagem.endereco).toEqual({rua:'Rua das Flores',numero:'100',complemento:null,bairro:'Centro',cidade:'Uberlândia',uf:'MG',cep:'38400000'});
+    expect(r.hospedagem.contato).toEqual({telefone:'3433330000',email:'contato@hotel.example'});
+    expect(r.pago_em).toBe('2099-01-02 10:00:00');
+  });
+  test('cancelada não revela endereço',async()=>{
+    repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'CANCELADA'});
+    expect((await service.detail(client,'5')).hospedagem.endereco).toBeNull();
+  });
+  test('paga sem endereço cadastrado nem pagamento localizado',async()=>{
+    repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'CONFIRMADA'});
+    repo.stay.mockResolvedValue({id_hotel:'3',nome:'Hotel Demo'});repo.approvedAt.mockResolvedValue(null);
+    const r=await service.detail(client,'5');
+    expect(r.hospedagem).toMatchObject({localizacao:null,endereco:null,contato:{telefone:null,email:null},checkin_inicio:null});
+    expect(r.pago_em).toBeNull();
+  });
+  test('rascunho sem quarto e passeio não têm hospedagem',async()=>{
+    repo.items.mockResolvedValue([]);
+    expect((await service.detail(client,'5')).hospedagem).toBeNull();
+    expect(repo.stay).not.toHaveBeenCalled();
+  });
+  test('outro cliente continua recebendo 403',async()=>{
+    repo.find.mockResolvedValue({id_usuario:'9',status_codigo:'CONFIRMADA'});
+    await expect(service.detail(client,'5')).rejects.toMatchObject({status:403});
+    expect(repo.stay).not.toHaveBeenCalled();
+  });
+});

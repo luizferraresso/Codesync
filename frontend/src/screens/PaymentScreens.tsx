@@ -9,6 +9,7 @@ import UnavailableScreen from './UnavailableScreen';
 import { money } from '../lib/format';
 import { newKey, safeCheckoutUrl } from '../lib/payment';
 import Icon from '../components/Icon';
+import ReservationConfirmation from '../components/ReservationConfirmation';
 
 export function usePaymentConfig() {
   const [config, setConfig] = useState<PaymentConfig | null>(null);
@@ -92,11 +93,14 @@ export function PaymentStatusScreen() {
   if (!valid) return <UnavailableScreen title="Pagamento" message="Reserva não informada. Consulte o pagamento em Minhas reservas." />;
   const payment = state?.pagamento;
   const info = payment ? statusText[payment.status] ?? statusText.PENDENTE : null;
+  const approved = Boolean(state && payment?.status === 'APROVADO' && ['CONFIRMADA', 'CONCLUIDA'].includes(state.status_reserva));
   const canRetry = state?.status_reserva === 'PENDENTE' && state.pagamentos_habilitados && (!payment || ['RECUSADO', 'EXPIRADO'].includes(payment.status));
   return <Page title="Pagamento da reserva" back="/app/reservations">
     {loading && !state && <p role="status" className="text-sm text-gray-500">Consultando o pagamento no Mercado Pago…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
-    {state && <section className="card flex flex-col gap-5" aria-live="polite">
+    {/* Pagamento aprovado e reserva confirmada: confirmação com a estadia e os próximos passos. */}
+    {state && approved && <ReservationConfirmation reservationId={state.id_reserva} />}
+    {state && !approved && <section className="card flex flex-col gap-5" aria-live="polite">
       <div className={`payment-result-icon ${info?.tone || ''}`}><Icon name={payment?.status === 'APROVADO' ? 'check' : payment?.status === 'RECUSADO' ? 'shield' : 'calendar'} size={30}/></div>
       <p className="text-xs text-gray-500">Reserva #{state.id_reserva} · {money(state.valor_total)}</p>
       {info ? <>
