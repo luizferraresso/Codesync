@@ -279,6 +279,9 @@ test('pagamento recusado permite nova tentativa', async ({ page }) => {
   await expect(page).toHaveURL(/#\/app\/payment-status\?reserva=12$/);
   await expect(page.getByRole('heading', { name: 'Pagamento recusado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tentar pagar novamente' })).toBeVisible();
+  // Quem pagou depois na mesma página do Mercado Pago pode pedir nova conferência.
+  await expect(page.getByRole('button', { name: 'Consultar novamente' })).toBeVisible();
+  await expect(page.getByText('Nenhum valor foi cobrado')).toHaveCount(0);
 });
 
 test('pagamento desligado: reserva com quarto fica pendente, sem botão de pagar', async ({ page }) => {

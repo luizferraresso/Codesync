@@ -146,4 +146,38 @@ async function payments(id) {
     expect((await request(app).delete(`/api/v1/reservas/${created.id_reserva}`).set(headers(owner))).status).toBe(200);
     expect((await checkout(created.id_reserva)).status).toBe(409);
   });
+
+  // Usa a segunda conta: o limite de 10 checkouts por minuto é por conta e o titular já usa 9 neste arquivo.
+  async function reserveAs(user) {
+    const r = await request(app).post('/api/v1/reservas').set(headers(user)).send(booking());
+    expect(r.status).toBe(201); reservationIds.push(r.body.data.id_reserva); return r.body.data;
+  }
+  test('pagamento aprovado depois na mesma preferência de uma tentativa RECUSADA confirma a reserva, sem segunda cobrança', async () => {
+    const created = await reserveAs(other);
+    const start = await checkout(created.id_reserva, randomUUID(), other);
+    expect(start.status).toBe(200);
+    const ref = `hj-pag-${start.body.data.id_pagamento}`;
+    mp.searchPayments.mockResolvedValue([payment(ref, { status: 'rejected', date_approved: null })]);
+    expect((await status(created.id_reserva, other)).body.data.pagamento.status).toBe('RECUSADO');
+    // O comprador tentou de novo na mesma página do Mercado Pago e foi aprovado.
+    mp.searchPayments.mockResolvedValue([payment(ref, { id: '901', status: 'rejected', date_approved: null }), payment(ref)]);
+    const retry = await checkout(created.id_reserva, randomUUID(), other);
+    expect(retry.status).toBe(409); expect(retry.body.error.code).toBe('RESERVA_NAO_PENDENTE');
+    expect(mp.createPreference).toHaveBeenCalledTimes(1);
+    expect((await payments(created.id_reserva)).map(p => p.codigo)).toEqual(['APROVADO']);
+    expect((await status(created.id_reserva, other)).body.data).toMatchObject({ status_reserva: 'CONFIRMADA', pagamento: { status: 'APROVADO' } });
+  });
+
+  test('link vencido sem pagamento expira na tentativa de cancelar e libera o cancelamento', async () => {
+    const created = await reserveAs(other);
+    const start = await checkout(created.id_reserva, randomUUID(), other);
+    expect(start.status).toBe(200);
+    expect((await request(app).delete(`/api/v1/reservas/${created.id_reserva}`).set(headers(other))).status).toBe(409);
+    // Simula o vencimento: a validade do link fica 10 minutos no passado.
+    await pool.execute(`UPDATE tb_idempotencia_profissional SET result=JSON_SET(result,'$.expira_em',?) WHERE actor_id=? AND operation=?`,
+      [new Date(Date.now() - 10 * 60000).toISOString(), other.id_usuario, `RESERVA_CHECKOUT:${created.id_reserva}`]);
+    const cancel = await request(app).delete(`/api/v1/reservas/${created.id_reserva}`).set(headers(other));
+    expect(cancel.status).toBe(200);
+    expect((await payments(created.id_reserva)).map(p => p.codigo)).toEqual(['EXPIRADO']);
+  });
 });

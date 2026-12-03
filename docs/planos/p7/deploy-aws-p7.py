@@ -16,6 +16,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import subprocess
 import sys
 import time
@@ -30,7 +32,8 @@ DB_INSTANCE = 'hospedja-db'
 PUBLIC = 'https://44.201.28.10'
 APP_ACCOUNT = "'hospedja_app'@'%'"
 WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito',
-            'tb_reserva', 'tb_reserva_status', 'tb_item_reserva', 'tb_pagamento', 'tb_pagamento_status']
+            'tb_reserva', 'tb_reserva_status', 'tb_item_reserva', 'tb_pagamento', 'tb_pagamento_status',
+            'tb_atendimento', 'tb_mensagem']  # SAC (chatbot)
 # Pagamento (Mercado Pago, modo de teste): HOSPEDJA_PAYMENTS_ENABLED=true liga; o token fica só no SSM.
 # Credenciais APP_USR da conta vendedora de teste: HOSPEDJA_MP_LIVE_MODE=true e HOSPEDJA_MP_COLLECTOR_ID=<User ID>.
 MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'
@@ -304,17 +307,25 @@ def payments_config():
     return enabled, collector, live
 
 
+def safe_sender():
+    # O remetente vai para o api.env e para o shell remoto: só um e-mail simples é aceito.
+    sender = required('HOSPEDJA_SES_FROM')
+    if not re.fullmatch(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', sender):
+        raise SystemExit('HOSPEDJA_SES_FROM deve ser um e-mail simples (identidade verificada no SES).')
+    return sender
+
+
 def phase_deploy():
     check_account()
     info = release_info()
-    sender = required('HOSPEDJA_SES_FROM')
+    sender = safe_sender()
     payments, collector, live = payments_config()
     script = f'''#!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
 cd {info['release']}
 test -z "$(git status --porcelain)"
-AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL='{sender}' APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID='{collector}' MP_EXPECTED_LIVE_MODE={live} bash aws/deploy-ec2.sh
+AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL={shlex.quote(sender)} APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID={shlex.quote(collector)} MP_EXPECTED_LIVE_MODE={live} bash aws/deploy-ec2.sh
 docker inspect --format 'revision={{{{index .Config.Labels "org.opencontainers.image.revision"}}}} commit={{{{index .Config.Labels "com.hospedja.source-commit"}}}} status={{{{.State.Status}}}} user={{{{.Config.User}}}}' hospedja-api
 docker inspect --format '{{{{range .Mounts}}}}{{{{.Destination}}}} {{{{end}}}}' hospedja-api
 docker exec hospedja-api node scripts/preflight-deploy.js

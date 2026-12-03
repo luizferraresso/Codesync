@@ -13,11 +13,19 @@ const {
 
 const { fail } = require('../utils/errors');
 
-async function register(data, role = 'CLIENTE') {
+// Resposta pública única para e-mail ou CPF já usados: não revela qual dado existe.
+// O motivo exato fica só na auditoria (auditCode) e na resposta ao ADMIN que cadastra equipe.
+const DUPLICATE_MESSAGE = 'Nao foi possivel concluir o cadastro com estes dados. Se voce ja tem conta, entre ou recupere a senha.';
+function duplicate(reason, detailed = false) {
+  if (detailed) fail(409, reason, reason === 'EMAIL_CADASTRADO' ? 'Email ja cadastrado' : 'CPF ja cadastrado');
+  fail(409, 'CADASTRO_INDISPONIVEL', DUPLICATE_MESSAGE, reason);
+}
+
+async function register(data, role = 'CLIENTE', detailed = false) {
   const registered = await users.byEmail(data.email);
 
   if (registered) {
-    fail(409, 'EMAIL_CADASTRADO', 'Email ja cadastrado');
+    duplicate('EMAIL_CADASTRADO', detailed);
   }
 
   const parsedCpf = require('../validators/schemas').cpf.safeParse(data.cpf);
@@ -29,7 +37,7 @@ async function register(data, role = 'CLIENTE') {
   const cpf = parsedCpf.data;
 
   if (await users.byCpf(cpf)) {
-    fail(409, 'CPF_CADASTRADO', 'CPF ja cadastrado');
+    duplicate('CPF_CADASTRADO', detailed);
   }
 
   const hash = await hashPassword(data.senha);
@@ -51,7 +59,7 @@ async function registerGuide(data) {
   const registered = await users.byEmail(data.email);
 
   if (registered) {
-    fail(409, 'EMAIL_CADASTRADO', 'Email ja cadastrado');
+    duplicate('EMAIL_CADASTRADO');
   }
 
   const parsedCpf = require('../validators/schemas').cpf.safeParse(data.cpf);
@@ -63,7 +71,7 @@ async function registerGuide(data) {
   const cpf = parsedCpf.data;
 
   if (await users.byCpf(cpf)) {
-    fail(409, 'CPF_CADASTRADO', 'CPF ja cadastrado');
+    duplicate('CPF_CADASTRADO');
   }
 
   const senhaHash = await hashPassword(data.senha);
@@ -108,11 +116,7 @@ async function registerGuide(data) {
     }
 
     if (error?.code === 'ER_DUP_ENTRY') {
-      fail(
-        409,
-        'DADOS_CADASTRADOS',
-        'Já existe uma conta cadastrada com este e-mail ou CPF'
-      );
+      fail(409, 'CADASTRO_INDISPONIVEL', DUPLICATE_MESSAGE, 'DUPLICADO');
     }
 
     throw error;
@@ -195,7 +199,7 @@ module.exports = {
       await require('./domain-audit.service').record({event:'GUIA_CADASTRADO',entityId:guideId,subjectId:value.id_usuario,
         safeChanges:changes('GUIA',null,after)},tx);
     }}),
-  registerStaff:data=>registerAudited(data,data.tipo_usuario),
+  registerStaff:data=>registerAudited(data,data.tipo_usuario,true),
   authenticate:wrap(authenticate,{event:'AUTENTICACAO',identify:value=>value.user.id_usuario,actorFrom:value=>value.user}),
   changePassword:wrap(changePassword,userId=>({event:'ALTERACAO_SENHA',beforeId:userId,subjectId:userId}))
 };

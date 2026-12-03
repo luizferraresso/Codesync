@@ -3,7 +3,7 @@ const request = require('supertest');
 const { signToken } = require('../../src/utils/security');
 jest.mock('../../src/repositories/user.repository', () => ({ byId: jest.fn() }));
 jest.mock('../../src/services/domain-audit.service', () => ({ independent: jest.fn(async () => {}) }));
-jest.mock('../../src/services/checkout.service', () => ({ startCheckout: jest.fn(), paymentStatus: jest.fn(), config: jest.fn() }));
+jest.mock('../../src/services/checkout.service', () => ({ startCheckout: jest.fn(), paymentStatus: jest.fn(), settleBeforeCancel: jest.fn(), config: jest.fn() }));
 jest.mock('../../src/services/reservation.service', () => ({ create: jest.fn(), list: jest.fn(), detail: jest.fn(), patch: jest.fn(), cancelPendingDraft: jest.fn() }));
 const users = require('../../src/repositories/user.repository');
 const checkout = require('../../src/services/checkout.service');
@@ -80,6 +80,35 @@ test('configuração pública informa se o pagamento está ligado', async () => 
   checkout.config.mockReturnValue({ habilitado: false, provedor: 'MERCADO_PAGO', modo_teste: true });
   const r = await request(app).get('/api/v1/pagamentos/configuracao');
   expect(r.status).toBe(200); expect(r.body.data.habilitado).toBe(false);
+});
+test('cancelamento confere o pagamento antes; sem resposta do provedor não cancela', async () => {
+  const { ApiError } = require('../../src/utils/errors');
+  reservations.cancelPendingDraft.mockResolvedValue({ id: '5', status: 'CANCELADA' });
+  const ok = await request(app).delete('/api/v1/reservas/5').set('Authorization', header);
+  expect(ok.status).toBe(200);
+  expect(checkout.settleBeforeCancel).toHaveBeenCalledWith(expect.objectContaining({ id_usuario: '10' }), '5');
+  expect(checkout.settleBeforeCancel.mock.invocationCallOrder[0]).toBeLessThan(reservations.cancelPendingDraft.mock.invocationCallOrder[0]);
+  reservations.cancelPendingDraft.mockClear();
+  checkout.settleBeforeCancel.mockRejectedValue(new ApiError(503, 'PROVEDOR_INDISPONIVEL', 'x'));
+  const down = await request(app).delete('/api/v1/reservas/5').set('Authorization', header);
+  expect(down.status).toBe(503); expect(down.body.error.code).toBe('PROVEDOR_INDISPONIVEL');
+  expect(reservations.cancelPendingDraft).not.toHaveBeenCalled();
+});
+test('limite por conta: 10 checkouts e 30 consultas por minuto; outra conta não é afetada', async () => {
+  const busy = { id_usuario: '31', tipo_usuario: 'CLIENTE', status: 'ATIVO' }, calm = { id_usuario: '32', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
+  users.byId.mockImplementation(async id => (String(id) === '31' ? busy : calm));
+  const as = user => `Bearer ${signToken(user)}`;
+  checkout.startCheckout.mockResolvedValue({ id_reserva: '5', id_pagamento: '77', checkout_url: 'https://www.mercadopago.com.br/x' });
+  checkout.paymentStatus.mockResolvedValue({ id_reserva: '5' });
+  for (let i = 0; i < 10; i++)
+    expect((await request(app).post('/api/v1/reservas/5/checkout').set('Authorization', as(busy)).set('Idempotency-Key', KEY)).status).toBe(200);
+  const blocked = await request(app).post('/api/v1/reservas/5/checkout').set('Authorization', as(busy)).set('Idempotency-Key', KEY);
+  expect(blocked.status).toBe(429); expect(blocked.body.error.code).toBe('MUITAS_TENTATIVAS');
+  expect(checkout.startCheckout).toHaveBeenCalledTimes(10);
+  for (let i = 0; i < 30; i++) expect((await request(app).get('/api/v1/reservas/5/pagamento').set('Authorization', as(busy))).status).toBe(200);
+  expect((await request(app).get('/api/v1/reservas/5/pagamento').set('Authorization', as(busy))).status).toBe(429);
+  expect((await request(app).get('/api/v1/reservas/5/pagamento').set('Authorization', as(calm))).status).toBe(200);
+  expect((await request(app).post('/api/v1/reservas/5/checkout').set('Authorization', as(calm)).set('Idempotency-Key', KEY)).status).toBe(200);
 });
 test('OpenAPI documenta as rotas do pagamento', async () => {
   const spec = (await request(app).get('/openapi.json')).body;

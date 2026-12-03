@@ -23,14 +23,30 @@ describe('TDD 2/3: cadastro, login e JWT', () => {
   test('nega email duplicado (409)', async () => {
     users.byEmail.mockResolvedValue({id_usuario:'7'});
     await expect(auth.register({email:'existente@example.com',senha:'Senha2026#',nome:'Pessoa'}))
-      .rejects.toMatchObject({status:409,code:'EMAIL_CADASTRADO'});
+      .rejects.toMatchObject({status:409,code:'CADASTRO_INDISPONIVEL',auditCode:'EMAIL_CADASTRADO'});
     expect(users.create).not.toHaveBeenCalled();
   });
   test('nega CPF duplicado mesmo com outro email', async () => {
     users.byCpf.mockResolvedValue({id_usuario:'7'});
     await expect(auth.register({nome:'Pessoa',email:'outro@example.com',cpf:'52998224725',senha:'Senha2026#'}))
-      .rejects.toMatchObject({status:409,code:'CPF_CADASTRADO'});
+      .rejects.toMatchObject({status:409,code:'CADASTRO_INDISPONIVEL',auditCode:'CPF_CADASTRADO'});
     expect(users.create).not.toHaveBeenCalled();
+  });
+  test('resposta pública não revela se o e-mail ou o CPF já existe', async () => {
+    users.byEmail.mockResolvedValue({id_usuario:'7'});
+    const byEmail = await auth.register({email:'existente@example.com',senha:'Senha2026#',nome:'Pessoa'}).catch(e => e);
+    users.byEmail.mockResolvedValue(null); users.byCpf.mockResolvedValue({id_usuario:'7'});
+    const byCpf = await auth.register({nome:'Pessoa',email:'outro@example.com',cpf:'52998224725',senha:'Senha2026#'}).catch(e => e);
+    expect([byEmail.code, byEmail.message]).toEqual([byCpf.code, byCpf.message]);
+    expect(byEmail.message).not.toMatch(/email|cpf/i);
+  });
+  test('ADMIN que cadastra equipe recebe o motivo exato', async () => {
+    users.byEmail.mockResolvedValue({id_usuario:'7'});
+    await expect(auth.registerStaff({nome:'Pessoa',email:'existente@example.com',cpf:'52998224725',senha:'Senha2026#',tipo_usuario:'GUIA'}))
+      .rejects.toMatchObject({status:409,code:'EMAIL_CADASTRADO'});
+    users.byEmail.mockResolvedValue(null); users.byCpf.mockResolvedValue({id_usuario:'7'});
+    await expect(auth.registerStaff({nome:'Pessoa',email:'outro@example.com',cpf:'52998224725',senha:'Senha2026#',tipo_usuario:'GUIA'}))
+      .rejects.toMatchObject({status:409,code:'CPF_CADASTRADO'});
   });
   test('login com senha correta entrega JWT sem hash', async () => {
     users.byEmail.mockResolvedValue({id_usuario:'10',senha_hash:await hashPassword('SenhaCerta#2026'),status:'ATIVO'});

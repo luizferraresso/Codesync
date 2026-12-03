@@ -1,7 +1,9 @@
 'use strict';
 // Tabelas do schema base em que a API grava: favoritos da conta e reserva com pagamento
 // (item da reserva, pagamento e históricos). Sem GRANT, o deploy para aqui em vez de quebrar em produção.
-const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_item_reserva','tb_pagamento','tb_pagamento_status'];
+const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_item_reserva','tb_pagamento','tb_pagamento_status',
+  // SAC (chatbot): grava atendimento e mensagens.
+  'tb_atendimento','tb_mensagem'];
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
