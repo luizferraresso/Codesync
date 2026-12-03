@@ -14,6 +14,12 @@ export default defineConfig({
     launchOptions: process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {},
     screenshot: 'only-on-failure',
   },
+  // Os specs rodam nos dois temas: o projeto "escuro" emula prefers-color-scheme: dark (sem escolha salva, o site segue o sistema).
+  // O theme.spec.ts já cobre os dois temas sozinho e roda uma vez.
+  projects: [
+    { name: 'claro', use: { colorScheme: 'light' } },
+    { name: 'escuro', use: { colorScheme: 'dark' }, testIgnore: /theme\.spec\.ts$/ },
+  ],
   webServer: {
     command: `node node_modules/vite/bin/vite.js preview --port ${port}`,
     url: baseURL,
