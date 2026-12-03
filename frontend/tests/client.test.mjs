@@ -63,12 +63,14 @@ test('operações 204 não exigem JSON; falhas de rede e HTML não são sucesso'
 
 test('envio lento estoura o prazo com mensagem própria, não como falta de conexão', async () => {
   const original = globalThis.fetch;
+  // No Node 22 o timer do AbortSignal.timeout não segura o processo: mantém o event loop vivo até o aborto.
+  const keepAlive = setInterval(() => {}, 1000);
   try {
     globalThis.fetch = (_url, init) => new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
     const request = createClient({ baseUrl: '/api/v1', getToken: () => null, onUnauthorized() {} });
     await assert.rejects(request('/minhas-hospedagens/1/fotos', { method: 'POST', body: new FormData(), timeoutMs: 20 }),
       e => e instanceof ApiError && e.code === 'TEMPO_ESGOTADO' && /demorou/.test(e.message));
-  } finally { globalThis.fetch = original; }
+  } finally { clearInterval(keepAlive); globalThis.fetch = original; }
 });
 test('envio de foto usa prazo maior que o padrão de 15 s', async () => {
   const original = globalThis.fetch;
