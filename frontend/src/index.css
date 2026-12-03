@@ -3,6 +3,7 @@
 @import './theme.css';
 @import './stay.css';
 @import './search.css';
+@import './cities.css';
 
 .sac-panel { background: var(--surface-raised); color: var(--ink); }
 .sac-panel > [role="log"] { min-height: 80px; background: var(--surface-soft); }

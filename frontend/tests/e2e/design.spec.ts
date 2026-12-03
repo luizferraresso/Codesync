@@ -12,6 +12,7 @@ async function fixture(page: Page, { signedIn = false, photos = false } = {}) {
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const path = url.pathname.replace('/api/v1', '');
     const respond = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === '/hoteis/cidades') return respond({items:[{chave:'uberaba|MG',cidade:'Uberaba',uf:'MG',hoteis:state.count}],total:1,limit:24,offset:0,hasMore:false});
     if (path === '/usuarios/me') return respond({ id_usuario: '5', nome: 'Pessoa de demonstração', email: 'demo@example.test', tipo_usuario: state.role, status: 'ATIVO' });
     if (path === '/hoteis') return respond(Array.from({ length: state.count }, (_, index) => ({ ...hotel, id_hotel: String(7 + index) })));
     const room = { id_tipo_quarto: '9', id_hotel: '7', nome: 'Quarto de demonstração', tipo: 'CASAL', valor_diaria: '220.00', capacidade: 2, quantidade_disponivel: 1 };
@@ -34,6 +35,7 @@ test('web abre no catálogo sem introdução, preserva filtros e trata quantidad
   const state = await fixture(page);
   await page.goto('/');
   await expect(page).toHaveURL(/#\/app\/home$/);
+  await page.getByRole('link',{name:'Ver hospedagens em Uberaba, MG'}).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   await expect(page.getByText('1 opção para conhecer', { exact: true })).toBeVisible();
   // A busca por destino tem fluxo próprio em search.spec; aqui a categoria preserva o filtro do catálogo.
@@ -74,7 +76,7 @@ test('galeria troca a foto principal por teclado e mantém a legenda corresponde
 test('telas principais mantêm largura e ações acessíveis do celular ao desktop', async ({ page }) => {
   await fixture(page, { signedIn: true });
   const routes = [
-    ['/app/home', 'Para onde vamos hoje?'], ['/app/hotel/7', hotel.nome],
+    ['/app/home', 'Escolha seu destino'], ['/app/hotel/7', hotel.nome],
     ['/app/profile', 'Pessoa de demonstração'], ['/hotel/cadastrar', 'Cadastrar minha hospedagem'],
     ['/register', 'Novas viagens. Boas histórias.'], ['/register/guia', 'Seu próximo encontro com o mundo.'],
     ['/forgot-password', 'Recuperar senha'], ['/app/booking?quarto=9', 'Reservar quarto'],

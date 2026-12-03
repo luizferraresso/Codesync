@@ -18,6 +18,7 @@ async function fixture(page: Page, { signedIn = false, guides = 0, hotelDelay = 
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const path = url.pathname.replace('/api/v1', '');
     const respond = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === '/hoteis/cidades') return respond({items:[{chave:'uberaba|MG',cidade:'Uberaba',uf:'MG',hoteis:state.count}],total:1,limit:24,offset:0,hasMore:false});
     if (path === '/usuarios/me') return respond({ id_usuario: '5', nome: 'Pessoa de teste', email: 'teste@example.test', tipo_usuario: 'CLIENTE', status: 'ATIVO' });
     if (path === '/hoteis') {
       if (state.hotelDelay) await new Promise(resolve => setTimeout(resolve, state.hotelDelay));
@@ -51,33 +52,31 @@ test('navegação tem funções distintas e os links antigos de Explorar voltam 
   await expect(page).toHaveURL(/#\/login$/);
 });
 
-test('início no celular antecipa nome, local e preço da primeira hospedagem', async ({ page }) => {
+test('início no celular apresenta a cidade e leva às diárias das hospedagens', async ({ page }) => {
   await fixture(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/app/home');
-  const card = page.locator('.hotel-card').first();
+  const card = page.locator('.city-card').first();
+  await expect(card.getByRole('heading', {name:'Uberaba'})).toBeVisible();
+  await expect(card.getByText('1 hospedagem', {exact:true})).toBeVisible();
   const name = await card.locator('h3').boundingBox();
-  const price = await card.locator('.hotel-price').boundingBox();
-  test.info().annotations.push({ type: 'posição 390×844', description: `nome ${Math.round(name!.y)} px, preço ${Math.round(price!.y)} px` });
-  // Critério independente das fontes do sistema: nome e preço inteiros na primeira tela, acima da navegação inferior.
-  const navTop = (await page.getByRole('navigation', { name: 'Navegação principal' }).boundingBox())!.y;
-  expect(name!.y + name!.height).toBeLessThan(navTop);
-  expect(price!.y + price!.height).toBeLessThan(navTop);
-  await expect(card.getByText('Centro · Uberaba – MG')).toBeVisible();
-  await expect(card.getByText('A partir de R$ 220,00 / diária')).toBeVisible();
+  expect(name!.width).toBeGreaterThan(0);
+  await card.getByRole('link').click();
+  await expect(page.locator('.hotel-card').getByText('Centro · Uberaba – MG')).toBeVisible();
+  await expect(page.locator('.hotel-card').getByText('A partir de R$ 220,00 / diária')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar catálogo' })).toHaveClass(/refresh-button/);
 });
 
 test('localização só aparece quando a API informa cidade e UF', async ({ page }) => {
   await fixture(page, { located: false });
-  await page.goto('/#/app/home');
+  await page.goto('/#/app/home?cidade=Uberaba&uf=MG');
   await expect(page.locator('.hotel-card h3')).toHaveText(hotel.nome);
   await expect(page.locator('.hotel-place')).toHaveCount(0);
 });
 
 test('atualizar o catálogo mantém a lista na tela com indicador discreto', async ({ page }) => {
   const state = await fixture(page);
-  await page.goto('/#/app/home');
+  await page.goto('/#/app/home?cidade=Uberaba&uf=MG');
   await expect(page.locator('.hotel-card')).toHaveCount(1);
   state.hotelDelay = 1200; state.count = 2;
   await page.getByRole('button', { name: 'Atualizar catálogo' }).click();
@@ -90,10 +89,10 @@ test('atualizar o catálogo mantém a lista na tela com indicador discreto', asy
 test('guias só são sugeridos no início quando existem guias publicados', async ({ page }) => {
   const state = await fixture(page);
   await page.goto('/#/app/home');
-  await expect(page.locator('.hotel-card')).toHaveCount(1);
+  await expect(page.locator('.city-card')).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Ver guias' })).toHaveCount(0);
   state.guides = 2;
-  await page.getByRole('button', { name: 'Atualizar catálogo' }).click();
+  await page.getByRole('button', { name: 'Atualizar destinos' }).click();
   await expect(page.getByText('2 guias publicados', { exact: false })).toBeVisible();
 });
 

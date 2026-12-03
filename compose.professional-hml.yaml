@@ -32,7 +32,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      NODE_ENV: production
+      # development só para liberar o Mailpit: é a única diferença de comportamento da API.
+      NODE_ENV: development
       PORT: 3000
       DB_HOST: db
       DB_PORT: 3306
@@ -45,7 +46,17 @@ services:
       CORS_ORIGINS: http://127.0.0.1:3106
       TRUST_PROXY_HOPS: 0
       LOG_LEVEL: warn
+      # Login com código: o e-mail vai para o Mailpit local (http://127.0.0.1:3107), nunca para o SES.
+      MFA_MAIL_PROVIDER: mailpit
+      MFA_MAILPIT_URL: http://mailpit:8025
+      MFA_ENCRYPTION_KEY: ${P0_HML_MFA_KEY:?Execute node scripts/setup-p0-hml.cjs}
     networks: [hml]
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: "no"
+    ports:
+      - "127.0.0.1:3107:8025"
+    networks: [front, hml]
   web:
     image: nginx:alpine
     restart: "no"

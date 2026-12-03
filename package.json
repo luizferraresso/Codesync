@@ -1,8 +1,8 @@
 {
   "name": "hospedja-cp3-api",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "HospedJa - CodeSync - Checkpoint 3 - API REST",
+  "description": "HospedJá - CodeSync - Checkpoint 4 (entrega final) - API REST, site e app Android",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"

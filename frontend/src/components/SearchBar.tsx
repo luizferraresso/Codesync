@@ -4,7 +4,7 @@ import { api } from '../api';
 import { messageOf } from '../api/client';
 import type { Destination, SearchHistoryItem } from '../api/types';
 import { useAuth } from '../context/AuthContext';
-import { guestsLabel, periodLabel, placeLabel, searchError, searchToParams, type SearchCriteria } from '../lib/search';
+import { guestsLabel, periodLabel, placeLabel, searchError, searchToParams, destinationTerm, resolveDestination, type SearchCriteria } from '../lib/search';
 import DestinationCombobox from './DestinationCombobox';
 import Icon from './Icon';
 
@@ -41,10 +41,11 @@ export default function SearchBar({ criteria }: { criteria: SearchCriteria }) {
   async function resolvePlace() {
     if (!text.trim()) return { ...data, cidade: undefined, uf: undefined, bairro: undefined };
     if (data.cidade && text === placeLabel(data)) return data;
-    const rows = text.trim().length >= 2 ? await api.destinations(text.trim()) : [];
-    if (!rows.length) throw new Error('Escolha um destino da lista');
-    select(rows[0]);
-    return { ...data, cidade: rows[0].cidade, uf: rows[0].uf, bairro: rows[0].bairro };
+    const rows = text.trim().length >= 2 ? await api.destinations(destinationTerm(text).term,undefined,destinationTerm(text).uf) : [];
+    const match=resolveDestination(text,rows);
+    if (!match) throw new Error('Escolha um destino da lista');
+    select(match);
+    return { ...data, cidade: match.cidade, uf: match.uf, bairro: match.bairro };
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (busy) return;

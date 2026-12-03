@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const user = { id_usuario: '5', nome: 'Cliente de Teste', email: 'cliente@example.test', telefone: '(11) 99999-0000', data_nascimento: '1990-05-15', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
-const hotel = { id_hotel: '7', nome: 'Hotel de integração', categoria: 'HOTEL', classificacao: 4, descricao: 'Hospedagem retornada pelo serviço.', comodidades: ['Wi-Fi', 'Piscina'], status: 'ATIVO' };
+const hotel = { id_hotel: '7', nome: 'Hotel de integração', categoria: 'HOTEL', classificacao: 4, descricao: 'Hospedagem retornada pelo serviço.', comodidades: ['Wi-Fi', 'Piscina'], status: 'ATIVO', localizacao:{cidade:'Uberaba',uf:'MG',bairro:null} };
 const room = { id_tipo_quarto: '9', id_hotel: '7', nome: 'Quarto duplo', tipo: 'CASAL', capacidade: 2, valor_diaria: '220.00', status: 'DISPONIVEL', quantidade_disponivel: 1, tamanho_m2: 20, quantidade_camas: 1 };
 let profile = { ...user };
 let reservations: Record<string, unknown>[] = [];
@@ -51,6 +51,7 @@ test.beforeEach(async ({ page }) => {
       return respond(profile);
     }
     if (path === '/hoteis') return offlineCatalog ? error(503, 'INDISPONIVEL', 'Serviço indisponível') : respond([hotel]);
+    if (path === '/hoteis/cidades') return offlineCatalog ? error(503, 'INDISPONIVEL', 'Serviço indisponível') : respond({items:[{chave:'uberaba|MG',cidade:'Uberaba',uf:'MG',hoteis:1}],total:1,limit:24,offset:0,hasMore:false});
     if (path === '/quartos') return respond([room]);
     if (path === '/guias') return respond(guides);
     if (path === '/favoritos' && method === 'GET') return respond(favorites.map(id_hotel => ({ id_hotel, data_adicao: '2026-12-02T10:00:00.000Z' })));
@@ -188,6 +189,7 @@ test('catálogo usa registros do serviço, favoritos e detalhes sem avaliações
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/#/app/home');
+  await page.getByRole('link',{name:'Ver hospedagens em Uberaba, MG'}).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   // Visitante é levado ao login e volta ao catálogo para favoritar.
   await page.getByRole('button', { name: `Adicionar aos favoritos: ${hotel.nome}` }).click();
@@ -196,7 +198,7 @@ test('catálogo usa registros do serviço, favoritos e detalhes sem avaliações
   await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await completeMfa(page);
-  await expect(page).toHaveURL(/#\/app\/home$/);
+  await expect(page).toHaveURL(/#\/app\/home\?cidade=Uberaba&uf=MG$/);
   await page.getByRole('button', { name: `Adicionar aos favoritos: ${hotel.nome}` }).click();
   await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
   expect(favorites).toEqual([hotel.id_hotel]);
@@ -215,7 +217,25 @@ test('falha de catálogo oferece nova tentativa sem trocar por dados fictícios'
   await expect(page.getByText('Grand Floripa Beach Resort', { exact: true })).toHaveCount(0);
   offlineCatalog = false;
   await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await page.getByRole('link',{name:'Ver hospedagens em Uberaba, MG'}).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+});
+
+test('visitante percorre cidade e quarto e mantém datas e hóspedes após login com MFA',async({page})=>{
+  const day=(n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+  const period=`checkin=${day(10)}&checkout=${day(12)}&hospedes=2`;
+  await page.goto(`/#/app/home?${period}`);
+  await page.getByRole('link',{name:'Ver hospedagens em Uberaba, MG'}).click();
+  await page.getByRole('link',{name:/HOTEL Hotel de integração/}).click();
+  await page.getByRole('link',{name:'Reservar Quarto duplo'}).click();
+  await expect(page).toHaveURL(/#\/login$/);
+  await page.getByLabel('E-mail',{exact:true}).fill(user.email);
+  await page.getByLabel('Senha',{exact:true}).fill('SenhaFicticia123!');
+  await page.getByRole('button',{name:'Entrar',exact:true}).click();await completeMfa(page);
+  await expect(page).toHaveURL(new RegExp(`#/app/booking\\?quarto=9&${period}$`));
+  await expect(page.getByLabel('Check-in',{exact:true})).toHaveValue(day(10));
+  await expect(page.getByLabel('Check-out',{exact:true})).toHaveValue(day(12));
+  await expect(page.getByLabel('Hóspedes',{exact:true})).toHaveValue('2');
 });
 
 test('cria rascunho pendente no serviço e exige confirmação para cancelar', async ({ page }) => {
@@ -351,7 +371,7 @@ test('layout mantém leitura em celular e desktop sem rolagem horizontal', async
 test('menu desktop permanece visível acima do catálogo e do perfil', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#/app/home');
-  await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Escolha seu destino', exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Navegação principal' });
   const box = await nav.boundingBox();
   expect(box).not.toBeNull();
@@ -368,7 +388,7 @@ test('catálogo revalida guias ao navegar, retomar a aba e atualizar manualmente
   const guide = { id_guia: '55', nome: 'Guia aprovado agora', especialidade: 'Ecoturismo', area_atuacao: 'Uberlândia', valor_diaria: null, status: 'ATIVO', status_aprovacao: 'APROVADO' };
   guides = [guide];
   await page.getByRole('navigation').getByRole('button', { name: 'Início', exact: true }).click();
-  await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Escolha seu destino', exact: true })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Guias', exact: true }).click();
   await expect(page.getByRole('heading', { name: guide.nome })).toBeVisible();
   guides = [{ ...guide, nome: 'Guia atualizado em outra aba' }];

@@ -195,7 +195,12 @@ const hotelSearch = z.object({
   if ((x.uf || x.bairro) && !x.cidade) ctx.addIssue({ code: 'custom', path: ['cidade'], message: 'Informe a cidade' });
   searchPeriod(x, ctx);
 });
-const destinationQuery = z.object({ q: z.string().trim().min(2).max(60) }).strict();
+const cityQuery=z.object({
+  limit:z.coerce.number().int().min(1).max(100).default(24),
+  offset:z.coerce.number().int().min(0).max(1000000).default(0),
+  checkin:date.optional(),checkout:date.optional(),hospedes:z.coerce.number().int().min(1).max(50).optional()
+}).strict().superRefine(searchPeriod);
+const destinationQuery = z.object({ q: z.string().trim().min(2).max(60),uf:uf.optional(),checkin:date.optional(),checkout:date.optional(),hospedes:z.coerce.number().int().min(1).max(50).optional() }).strict().superRefine(searchPeriod);
 // Histórico na conta: destino escolhido, datas e hóspedes (nunca texto livre).
 const searchHistoryCreate = z.object({
   cidade: placeName,
@@ -270,6 +275,7 @@ module.exports = {
   reservaCreate,
   hotelSearch,
   destinationQuery,
+  cityQuery,
   searchHistoryCreate,
   reservaPatch,
   passeioCreate,

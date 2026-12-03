@@ -10,6 +10,8 @@ export interface User {
   tipo_usuario: 'CLIENTE' | 'GUIA' | 'GESTOR_HOSPEDAGEM' | 'OPERADOR_SAC' | 'ADMIN';
   status: string;
 }
+export interface CityDestination {chave:string;cidade:string;uf:string;hoteis:number}
+export interface CityPage {items:CityDestination[];total:number;limit:number;offset:number;hasMore:boolean}
 
 export type AuditDomain = 'REDE' | 'HOTEL' | 'GESTOR' | 'QUARTO' | 'RESERVA' | 'PAGAMENTO' | 'MENSAGEM' | 'PENALIDADE' | 'GUIA' | 'USUARIO' | 'SEGURANCA' | 'OCORRENCIA' | 'ATENDIMENTO';
 export type AuditResult = 'SUCESSO' | 'FALHA' | 'NEGADO';

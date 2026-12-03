@@ -4,10 +4,12 @@ const { signToken } = require('../../src/utils/security');
 jest.mock('../../src/repositories/user.repository', () => ({ byId: jest.fn() }));
 jest.mock('../../src/services/domain-audit.service', () => ({ independent: jest.fn(async () => {}) }));
 jest.mock('../../src/repositories/catalog.repository', () => ({ publicList: jest.fn() }));
+jest.mock('../../src/repositories/search.repository',()=>({candidates:jest.fn(),PAGE_SIZE:1000}));
 jest.mock('../../src/services/availability.service', () => ({ ...jest.requireActual('../../src/services/availability.service'), occupied: jest.fn() }));
 jest.mock('../../src/services/search-history.service', () => ({ list: jest.fn(), save: jest.fn(), clear: jest.fn() }));
 const users = require('../../src/repositories/user.repository');
 const repository = require('../../src/repositories/catalog.repository');
+const searchRepo=require('../../src/repositories/search.repository');
 const availability = require('../../src/services/availability.service');
 const history = require('../../src/services/search-history.service');
 const app = require('../../src/app');
@@ -28,10 +30,48 @@ beforeEach(() => {
   jest.resetAllMocks();
   users.byId.mockResolvedValue(client);
   repository.publicList.mockImplementation(async type => (type === 'hoteis' ? HOTELS : ROOMS));
+  searchRepo.candidates.mockImplementation(async(_query,after)=>{
+    const hotels=await repository.publicList('hoteis'),rooms=await repository.publicList('quartos');
+    const matching=hotels.filter(h=>(!_query.uf||h.localizacao_uf===_query.uf)&&require('../../src/services/search.service').matchesPlace({cidade:h.localizacao_cidade,uf:h.localizacao_uf,bairro:h.localizacao_bairro},_query));
+    return rooms.filter(q=>BigInt(q.id_tipo_quarto)>BigInt(after)).flatMap(q=>{const hotel=matching.find(h=>h.id_hotel===q.id_hotel);return hotel?[{...hotel,...Object.fromEntries(['id_tipo_quarto','capacidade','valor_diaria','quantidade_disponivel'].map(k=>[k,q[k]])),quarto_nome:q.nome}]:[];});
+  });
   availability.occupied.mockResolvedValue(new Map());
 });
 
+describe('GET /hoteis/cidades',()=>{
+  test('agrupa por cidade/UF, conta hotéis e não quartos, sem exigir termo nem datas',async()=>{
+    const r=await request(app).get('/api/v1/hoteis/cidades');expect(r.status).toBe(200);
+    expect(r.body.data).toMatchObject({total:3,hasMore:false,limit:24,offset:0});
+    expect(r.body.data.items.find(c=>c.cidade==='Uberlândia')).toEqual({chave:'uberlandia|MG',cidade:'Uberlândia',uf:'MG',hoteis:2});
+    expect(JSON.stringify(r.body)).not.toMatch(/cnpj|Rua Secreta|interno@example|id_hotel|cep|motivo_reprovacao/);
+  });
+  test('pagina depois do agrupamento, sem perder a contagem total',async()=>{
+    const r=await request(app).get('/api/v1/hoteis/cidades?limit=1&offset=1');expect(r.body.data).toMatchObject({total:3,offset:1,limit:1,hasMore:true});expect(r.body.data.items).toHaveLength(1);
+  });
+  test('capacidade e ocupação por período usam a mesma oferta que os resultados',async()=>{
+    availability.occupied.mockResolvedValue(new Map([['11',1],['12',1],['21',1]]));
+    const r=await request(app).get(`/api/v1/hoteis/cidades?checkin=${day(10)}&checkout=${day(11)}`);
+    expect(r.body.data.items.some(c=>c.cidade==='Uberlândia')).toBe(false);
+    const guests=await request(app).get('/api/v1/hoteis/cidades?hospedes=3');expect(guests.body.data.items.some(c=>c.cidade==='Uberaba')).toBe(false);
+  });
+  test('cidades homônimas de UFs diferentes permanecem separadas',async()=>{
+    repository.publicList.mockImplementation(async type=>type==='hoteis'?[hotel(1,'Uberlândia','Centro'),hotel(2,'Uberlândia','Centro',{localizacao_uf:'SP'})]:ROOMS);
+    const r=await request(app).get('/api/v1/hoteis/cidades');expect(r.body.data.total).toBe(2);expect(new Set(r.body.data.items.map(c=>c.chave)).size).toBe(2);
+  });
+  test('cidade sem datas retorna preço real e não inventa total',async()=>{
+    const r=await request(app).get('/api/v1/hoteis?cidade=Uberlândia&uf=MG');expect(r.status).toBe(200);expect(r.body.data[0].oferta).toMatchObject({valor_diaria:'200.00',total:null,noites:null});
+  });
+  test.each(['limit=0','offset=-1','hospedes=51',`checkin=${day(10)}`,'q=ab','cidade=Uberaba'])('recusa filtro inválido %s',async query=>{
+    expect((await request(app).get(`/api/v1/hoteis/cidades?${query}`)).status).toBe(422);
+  });
+});
+
 describe('GET /hoteis/destinos', () => {
+  test('não sugere cidade de hotel publicado sem quarto contratável', async () => {
+    repository.publicList.mockImplementation(async type => type==='hoteis'?[hotel(8,'Sem Oferta','Centro')]:[]);
+    const response=await request(app).get('/api/v1/hoteis/destinos?q=sem');
+    expect(response.status).toBe(200);expect(response.body.data).toEqual([]);
+  });
   test('"uberl" sugere Uberlândia e os bairros dela, sem acento, só com hotel publicado e sem dados internos', async () => {
     const r = await request(app).get('/api/v1/hoteis/destinos?q=UBERL');
     expect(r.status).toBe(200);
@@ -41,7 +81,7 @@ describe('GET /hoteis/destinos', () => {
     for (const secret of ['Rua Secreta', '38400000', 'interno@example.com', 'id_hotel', 'cnpj']) expect(body).not.toContain(secret);
   });
   test('bairro também é encontrado e a lista tem no máximo 8 sugestões', async () => {
-    repository.publicList.mockResolvedValue(Array.from({ length: 12 }, (_, i) => hotel(i + 1, `Cidade Centro ${i}`, 'Centro')));
+    repository.publicList.mockImplementation(async type=>type==='hoteis'?Array.from({ length: 12 }, (_, i) => hotel(i + 1, `Cidade Centro ${i}`, 'Centro')):Array.from({length:12},(_,i)=>room(i+1,i+1,2,'10.00')));
     const r = await request(app).get('/api/v1/hoteis/destinos?q=centro');
     expect(r.body.data).toHaveLength(8);
   });

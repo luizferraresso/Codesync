@@ -1,5 +1,5 @@
 
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import {
   HashRouter,
   Routes,
@@ -44,11 +44,22 @@ import {
 import ReservationDetailScreen from './screens/ReservationDetailScreen';
 import UnavailableScreen from './screens/UnavailableScreen';
 import { PaymentInfoScreen, PaymentStatusScreen } from './screens/PaymentScreens';
-import AuditLogsScreen from './screens/AuditLogsScreen';
-import LegacyAuditScreen from './screens/LegacyAuditScreen';
-import {RefundScreen,CasesScreen,AdminWorkflowScreen} from './screens/WorkflowScreens';
 import {ForgotPasswordScreen,ResetPasswordScreen} from './screens/PasswordRecoveryScreens';
-import {HotelHomeScreen,HotelApplicationScreen,ManagedHotelScreen,GuideAreaScreen,AdminRegistrationsScreen,AdminRegistrationDetailScreen} from './screens/ProfessionalScreens';
+
+// Telas de uso ocasional (administração, áreas profissionais, auditoria e decisões) carregam sob demanda.
+const AuditLogsScreen = lazy(() => import('./screens/AuditLogsScreen'));
+const LegacyAuditScreen = lazy(() => import('./screens/LegacyAuditScreen'));
+const workflow = () => import('./screens/WorkflowScreens');
+const RefundScreen = lazy(() => workflow().then(m => ({ default: m.RefundScreen })));
+const CasesScreen = lazy(() => workflow().then(m => ({ default: m.CasesScreen })));
+const AdminWorkflowScreen = lazy(() => workflow().then(m => ({ default: m.AdminWorkflowScreen })));
+const professional = () => import('./screens/ProfessionalScreens');
+const HotelHomeScreen = lazy(() => professional().then(m => ({ default: m.HotelHomeScreen })));
+const HotelApplicationScreen = lazy(() => professional().then(m => ({ default: m.HotelApplicationScreen })));
+const ManagedHotelScreen = lazy(() => professional().then(m => ({ default: m.ManagedHotelScreen })));
+const GuideAreaScreen = lazy(() => professional().then(m => ({ default: m.GuideAreaScreen })));
+const AdminRegistrationsScreen = lazy(() => professional().then(m => ({ default: m.AdminRegistrationsScreen })));
+const AdminRegistrationDetailScreen = lazy(() => professional().then(m => ({ default: m.AdminRegistrationDetailScreen })));
 
 function RequireRoles({roles}:{roles:string[]}) {
   const {user}=useAuth();
@@ -147,6 +158,7 @@ export default function App() {
                 tabIndex={-1}
                 className="outline-none w-full min-h-screen"
               >
+                <Suspense fallback={<p role="status" className="notice m-6">Carregando…</p>}>
                 <Routes>
                   <Route path="/" element={<SplashScreen />} />
 
@@ -303,6 +315,7 @@ export default function App() {
                     }
                   />
                 </Routes>
+                </Suspense>
               </main>
             </div>
           </div>

@@ -31,3 +31,12 @@ test('busca usa catálogo público, filtros completos e links locais', async () 
   expect(result.resposta).toContain('200.00');
   expect(result.actions[0].href).toMatch(/^\/app\/hotel\/2\?/);
 });
+test('sugestões do painel: situação consulta a conta; procedimentos continuam na FAQ', async () => {
+  pool.execute.mockResolvedValue([[{ id_reserva: '9', status: 'CONFIRMADA', pagamento: 'APROVADO' }]]);
+  const status = await service.reservationReply({ id_usuario: '2' }, 'Como está minha reserva?');
+  expect(status).toMatchObject({ modo: 'consulta' });
+  expect(pool.execute.mock.calls[0][1]).toEqual(['2']);
+  for (const text of ['Como cancelar minha reserva?', 'Como funciona o reembolso?', 'Quais são os meios de pagamento?'])
+    expect(await service.reservationReply({ id_usuario: '2' }, text)).toBeNull();
+  expect(pool.execute).toHaveBeenCalledTimes(1);
+});

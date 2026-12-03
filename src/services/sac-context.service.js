@@ -9,7 +9,10 @@ const reservationsAction = { label: 'Minhas reservas e reembolsos', href: '/app/
 // Dados privados são respondidos localmente: nunca enviados ao provedor de IA.
 async function reservationReply(user, message) {
   const text = normalize(message);
-  if (/como|cancel|reembolso|estorno/.test(text) && !/status|situacao|aprovad|#/.test(text)) return null;
+  // Perguntas de procedimento ("como cancelar", "como funciona o reembolso") ficam com a FAQ;
+  // "como está minha reserva?" é consulta de situação e precisa chegar aos dados do titular.
+  const procedure = /como\s+(?:cancel|pag|funcion|solicit|fac|peco|alter)|cancel|reembolso|estorno/.test(text);
+  if (procedure && !/status|situacao|aprovad|#|como\s+(?:esta|anda|ficou)/.test(text)) return null;
   if (!/reserv|pagamento|reembolso/.test(text) || !/minh|#\s*\d|reserva\s+\d/.test(text)) return null;
   const match = text.match(/(?:#|reserva\s+)\s*(\d{1,18})\b/);
   const [rows] = await pool.execute(`SELECT r.id_reserva, s.codigo AS status,

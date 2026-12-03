@@ -1,7 +1,7 @@
 ﻿openapi: 3.0.3
 info:
-  title: HospedJá — API REST (Checkpoint 3)
-  version: 0.3.0
+  title: HospedJá — API REST (Checkpoint 4)
+  version: 1.0.0
   description: API acadêmica HospedJá. Checkout Pro conferido no servidor. Estornos totais exigem ADMIN humano, intenção durável e confirmação do provedor. Penalidades exigem decisão versionada e aplicação explícita. O SAC não decide nem executa essas ações. Implementação local não representa publicação.
 servers:
 - url: /
@@ -42,6 +42,28 @@ components:
         valor_diaria: {type: string, description: Diária de uma unidade; preço por noite do grupo = diária vezes quartos}
         noites: {type: integer, nullable: true}
         total: {type: string, nullable: true}
+    CidadeDestino:
+      type: object
+      additionalProperties: false
+      required: [chave, cidade, uf, hoteis]
+      properties:
+        chave: {type: string, description: Cidade normalizada sem acentos seguida de pipe e UF, example: 'ubatuba|SP'}
+        cidade: {type: string}
+        uf: {type: string}
+        hoteis: {type: integer, minimum: 1, description: Hotéis distintos com oferta elegível}
+    CidadesPagina:
+      type: object
+      additionalProperties: false
+      required: [items, total, limit, offset, hasMore]
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/CidadeDestino'}
+        total: {type: integer, minimum: 0}
+        limit: {type: integer, minimum: 1, maximum: 100}
+        offset: {type: integer, minimum: 0, maximum: 1000000}
+        hasMore: {type: boolean}
     DestinoBusca:
       type: object
       properties:
@@ -1545,16 +1567,65 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/HotelCriar'
+  /api/v1/hoteis/cidades:
+    get:
+      tags: [Hospedagens]
+      summary: Lista cidades com hospedagens contratáveis para os filtros
+      description: "Pública, paginada por cidade/UF e ordenada por cidade e UF. Conta hotéis distintos com hotel e quarto públicos, sem restrição vigente, preço/capacidade/estoque positivos e oferta para o grupo. Com datas, considera ocupação do período. Sem datas, não promete vaga por período. Lotes internos não impõem teto global de 5.000. Parâmetros desconhecidos retornam 422. Compartilha limite de 60/min por IP com destinos (429 MUITAS_BUSCAS)."
+      parameters:
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 24}
+      - name: offset
+        in: query
+        schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}
+      - name: checkin
+        in: query
+        description: De amanhã até 365 dias em UTC; exige checkout
+        schema: {type: string, format: date}
+      - name: checkout
+        in: query
+        description: Posterior ao checkin, até 30 noites; exige checkin
+        schema: {type: string, format: date}
+      - name: hospedes
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Cidades elegíveis, incluindo página vazia quando não há oferta
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {$ref: '#/components/schemas/CidadesPagina'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '429': {$ref: '#/components/responses/Erro'}
   /api/v1/hoteis/destinos:
     get:
       tags: [Hospedagens]
-      summary: Sugere cidades e bairros de hotéis publicados
-      description: Até 8 sugestões, sem acento ou diferença de caixa. Limite de 60/min por IP (429 MUITAS_BUSCAS).
+      summary: Sugere cidades e bairros com oferta elegível
+      description: Até 8 sugestões, sem acento ou diferença de caixa, com a mesma elegibilidade dos cards e resultados. UF opcional distingue homônimos. Datas são opcionais e devem ser enviadas juntas. Compartilha limite de 60/min por IP com cidades (429 MUITAS_BUSCAS).
       parameters:
       - name: q
         in: query
         required: true
         schema: {type: string, minLength: 2, maxLength: 60}
+      - name: uf
+        in: query
+        schema: {type: string, pattern: '^[A-Za-z]{2}$'}
+      - name: checkin
+        in: query
+        description: De amanhã até 365 dias em UTC; exige checkout
+        schema: {type: string, format: date}
+      - name: checkout
+        in: query
+        description: Posterior ao checkin, até 30 noites; exige checkin
+        schema: {type: string, format: date}
+      - name: hospedes
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
       responses:
         '200':
           description: Destinos publicados

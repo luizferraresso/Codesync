@@ -1,6 +1,8 @@
 'use strict';
 require('dotenv').config();
 const { z } = require('zod');
+// Hosts de banco que só existem localmente: a máquina do desenvolvedor ou o serviço `db` do Compose.
+const LOCAL_DB_HOSTS = ['127.0.0.1', 'localhost', 'db'];
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -15,6 +17,8 @@ const schema = z.object({
   JWT_EXPIRES_IN: z.string().default('1h'),
   MFA_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   MFA_MAIL_PROVIDER: z.enum(['ses', 'mailpit']).default('ses'),
+  // Mailpit só existe em ambiente local: na máquina ou no serviço `mailpit` do Compose do plano B.
+  MFA_MAILPIT_URL: z.enum(['http://127.0.0.1:8025', 'http://mailpit:8025']).default('http://127.0.0.1:8025'),
   MFA_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
@@ -43,9 +47,10 @@ const schema = z.object({
   DEEPSEEK_MODEL: z.string().min(1).default('deepseek-flash'),
   DEEPSEEK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(30000)
 }).superRefine((value, ctx) => {
+  // Sem MFA a API só escuta em 127.0.0.1: o banco também precisa ser o da própria máquina (o serviço `db` do Compose não vale aqui).
   if (!value.MFA_ENABLED && (value.NODE_ENV !== 'development' || !['127.0.0.1', 'localhost'].includes(value.DB_HOST)))
     ctx.addIssue({ code: 'custom', path: ['MFA_ENABLED'], message: 'Desativar MFA apenas em desenvolvimento com banco local' });
-  if (value.MFA_MAIL_PROVIDER === 'mailpit' && (value.NODE_ENV !== 'development' || !['127.0.0.1', 'localhost'].includes(value.DB_HOST)))
+  if (value.MFA_MAIL_PROVIDER === 'mailpit' && (value.NODE_ENV !== 'development' || !LOCAL_DB_HOSTS.includes(value.DB_HOST)))
     ctx.addIssue({ code: 'custom', path: ['MFA_MAIL_PROVIDER'], message: 'Mailpit apenas em desenvolvimento local' });
   if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)
     ctx.addIssue({ code: 'custom', path: ['SES_FROM_EMAIL'], message: 'Obrigatorio com PASSWORD_RESET_ENABLED=true' });
@@ -61,3 +66,4 @@ if (!parsed.success) {
   throw new Error(`Variaveis de ambiente invalidas: ${names}. Consulte .env.example.`);
 }
 module.exports = parsed.data;
+module.exports.LOCAL_DB_HOSTS = LOCAL_DB_HOSTS;

@@ -1,4 +1,5 @@
 export type SearchCriteria = { cidade?: string; uf?: string; bairro?: string | null; checkin?: string; checkout?: string; hospedes?: number };
+type DestinationOption=SearchCriteria&{tipo:'CIDADE'|'BAIRRO';cidade:string;uf:string;rotulo:string};
 export const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const keys = ['cidade', 'uf', 'bairro', 'checkin', 'checkout', 'hospedes'] as const;
 export function parseSearch(params: URLSearchParams): SearchCriteria {
@@ -40,4 +41,22 @@ export const periodLabel = (data: SearchCriteria) => data.checkin && data.checko
 export const guestsLabel = (guests = 1) => `${guests} ${guests === 1 ? 'hóspede' : 'hóspedes'}`;
 export function bookingQuery(data: SearchCriteria) {
   return searchToParams({ checkin: data.checkin, checkout: data.checkout, hospedes: data.hospedes }).toString();
+}
+export function destinationTerm(text:string) {
+  const match=/^(.*?)(?:,|\s+-)\s*([A-Za-z]{2})$/.exec(text.trim());
+  return {term:match?match[1].trim():text.trim(),uf:match?match[2].toUpperCase():undefined};
+}
+// Texto livre nunca escolhe silenciosamente a primeira cidade de uma lista ambígua.
+export function resolveDestination<T extends DestinationOption>(text:string,items:T[]):T|null {
+  const {term,uf}=destinationTerm(text),needle=normalize(term);
+  const options=items.filter(item=>!uf||item.uf===uf);
+  const exact=options.filter(item=>normalize(placeLabel(item))===normalize(text)||normalize(item.rotulo)===normalize(text)
+    ||normalize(item.tipo==='CIDADE'?item.cidade:item.bairro||'')===needle);
+  const matches=exact.length?exact:options.filter(item=>item.tipo==='CIDADE'&&normalize(item.cidade).includes(needle));
+  const fallback=matches.length?matches:options.filter(item=>item.tipo==='BAIRRO'&&normalize(item.bairro||'').includes(needle));
+  const unique=[...new Map(fallback.map(item=>[`${normalize(item.cidade)}|${item.uf}|${normalize(item.bairro||'')}`,item])).values()];
+  return unique.length===1?unique[0]:null;
+}
+export function cityParams(data:SearchCriteria) {
+  return searchToParams({checkin:data.checkin,checkout:data.checkout,hospedes:data.hospedes});
 }

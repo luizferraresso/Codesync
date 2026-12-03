@@ -1,10 +1,11 @@
 
 import { Capacitor } from '@capacitor/core';
 import { ApiError, createClient } from './client';
-import { searchToParams, type SearchCriteria } from '../lib/search';
+import { searchToParams, cityParams, type SearchCriteria } from '../lib/search';
 
 import type {
   User,
+  CityPage,
   Registration,
   GuideRegistration,
   GuideRegistrationResult,
@@ -210,7 +211,11 @@ export const api = {
     }
     return items;
   },
-  destinations: (q: string, signal?: AbortSignal) => request<Destination[]>(`/hoteis/destinos?${new URLSearchParams({ q })}`, { signal }),
+  destinations: (q: string, signal?: AbortSignal, uf?:string) => request<Destination[]>(`/hoteis/destinos?${new URLSearchParams({ q,...(uf?{uf}:{}) })}`, { signal }),
+  cities: (criteria:SearchCriteria,offset=0,signal?:AbortSignal)=>{
+    const params=cityParams(criteria);params.set('offset',String(offset));params.set('limit','24');
+    return request<CityPage>(`/hoteis/cidades?${params}`,{signal});
+  },
   searchHistory: () => request<SearchHistoryItem[]>('/pesquisas'),
   saveSearch: (data: SearchCriteria) => request<SearchHistoryItem[]>('/pesquisas', json('POST', { ...Object.fromEntries(searchToParams(data)), hospedes: data.hospedes ?? 1 })),
   clearSearchHistory: () => request<{ apagadas: number }>('/pesquisas', { method: 'DELETE' }),
