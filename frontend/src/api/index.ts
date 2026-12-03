@@ -120,7 +120,8 @@ async function listAll<T>(
 // O SAC usa um contrato legado sem o envelope { data } das demais rotas.
 export type SacMessage = { id_mensagem: string; remetente: 'CLIENTE' | 'BOT' | 'OPERADOR'; conteudo: string; origem: string; data_hora: string };
 export type SacHistory = { atendimento: { id_atendimento: string; assunto: string; status: string; data_inicio: string }; mensagens: SacMessage[] };
-export type SacReply = { id_atendimento: string | number; resposta: string; assunto?: string; modo: string };
+export type SacAction = { label: string; href: string };
+export type SacReply = { id_atendimento: string | number; resposta: string; assunto?: string; modo: string; actions?: SacAction[]; searchRequested?: boolean };
 
 async function sacRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const currentToken = token;
@@ -153,8 +154,8 @@ async function sacRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const api = {
   reservationHistory: (id: string, cursor?: string, signal?: AbortSignal) => request<ReservationHistory>(
     `/reservas/${encodeURIComponent(id)}/historico${cursor ? '?cursor=' + encodeURIComponent(cursor) : ''}`, { signal }),
-  sacSend: (mensagem: string, idAtendimento?: number) => sacRequest<SacReply>('/chatbot/mensagem', {
-    method: 'POST', body: JSON.stringify({ mensagem, ...(idAtendimento === undefined ? {} : { id_atendimento: idAtendimento }) }),
+  sacSend: (mensagem: string, idAtendimento?: number, busca?: SearchCriteria) => sacRequest<SacReply>('/chatbot/mensagem', {
+    method: 'POST', body: JSON.stringify({ mensagem, ...(idAtendimento === undefined ? {} : { id_atendimento: idAtendimento }), ...(busca ? { busca } : {}) }),
   }),
   sacHistory: (id: number, signal?: AbortSignal) => sacRequest<SacHistory>(`/chatbot/atendimentos/${id}/historico`, { signal }),
   legacyLogs: (filters: LegacyAuditFilters, signal?: AbortSignal) => {

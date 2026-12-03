@@ -4,6 +4,11 @@
 @import './stay.css';
 @import './search.css';
 
+.sac-panel { background: var(--surface-raised); color: var(--ink); }
+.sac-panel > [role="log"] { min-height: 80px; background: var(--surface-soft); }
+.sac-panel input, .sac-panel textarea { background: var(--surface-raised); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .sac-panel * { scroll-behavior: auto !important; } }
+
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Sora', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
