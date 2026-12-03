@@ -1,3 +1,4 @@
+jest.mock('../../src/services/restriction.service',()=>({...jest.requireActual('../../src/services/restriction.service'),guard:async()=>{},assertAllowed:async()=>{},blocked:async()=>false,reservationAllowed:async()=>true}));
 // Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
 jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 jest.mock('../../src/config/database',()=>({query:jest.fn(),execute:jest.fn()}));

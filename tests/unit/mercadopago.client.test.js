@@ -9,6 +9,35 @@ const reply = (status, body) => ({ ok: status < 400, status, json: async () => {
 beforeEach(() => { env.PAYMENTS_ENABLED = true; env.MP_ACCESS_TOKEN = TOKEN; global.fetch = jest.fn(); });
 afterAll(() => { delete global.fetch; });
 
+test('estorno total usa contrato Preferences, chave estavel e resposta sanitizada',async()=>{
+  fetch.mockResolvedValue(reply(201,{id:123,payment_id:456,amount:50,status:'approved',payer:{email:'privado'},source:{name:'privado'}}));
+  const result=await client.createRefund('456','51dbb0c8-ff98-4cef-9569-2e6245372769');
+  expect(result).toEqual({id:'123',payment_id:'456',amount:50,status:'approved'});
+  expect(fetch.mock.calls[0][0]).toBe('https://api.mercadopago.com/v1/payments/456/refunds');
+  expect(fetch.mock.calls[0][1]).toMatchObject({body:'{}',method:'POST',redirect:'error',headers:{'X-Idempotency-Key':'51dbb0c8-ff98-4cef-9569-2e6245372769'}});
+});
+test('consulta pagamento e recursos de reembolso sem devolver dados pessoais',async()=>{
+  fetch.mockResolvedValueOnce(reply(200,{id:456,status:'refunded',transaction_amount_refunded:50,payer:{email:'privado'}}));
+  expect(await client.getPayment('456')).toMatchObject({id:'456',status:'refunded',transaction_amount_refunded:50});
+  fetch.mockResolvedValueOnce(reply(200,[{id:123,payment_id:456,amount:50,status:'approved',metadata:'privado'}]));
+  expect(await client.listRefunds('456')).toEqual([{id:'123',payment_id:'456',amount:50,status:'approved'}]);
+  fetch.mockResolvedValueOnce(reply(200,{id:123,payment_id:456,amount:50,status:'approved'}));
+  await client.getRefund('456','123');expect(fetch.mock.calls[2][0]).toContain('/v1/payments/456/refunds/123');
+});
+test.each(['../outro','https://evil.test','0',Number.MAX_SAFE_INTEGER+2])('identificador externo %s nao altera host/caminho nem perde precisao',async id=>{
+  await expect(client.getPayment(id)).rejects.toMatchObject({code:'PROVEDOR_RESPOSTA_INVALIDA'});expect(fetch).not.toHaveBeenCalled();
+});
+test('resposta de lista malformada e id numerico inseguro sao recusados',async()=>{
+  fetch.mockResolvedValueOnce(reply(200,{}));await expect(client.listRefunds('456')).rejects.toMatchObject({code:'PROVEDOR_RESPOSTA_INVALIDA'});
+  fetch.mockResolvedValueOnce(reply(200,[{id:Number.MAX_SAFE_INTEGER+2,payment_id:456,amount:50,status:'approved'}]));await expect(client.listRefunds('456')).rejects.toMatchObject({code:'PROVEDOR_RESPOSTA_INVALIDA'});
+});
+test('somente codigo tecnico permitido e preservado na recusa',async()=>{
+  fetch.mockResolvedValueOnce(reply(400,{cause:[{code:2024}],message:'Dado privado'}));await expect(client.createRefund('456','51dbb0c8-ff98-4cef-9569-2e6245372769')).rejects.toMatchObject({providerCode:'2024',code:'PROVEDOR_RECUSOU'});
+});
+test.each([[500,{message:'Erro interno privado'}],[201,new Error('JSON perdido')]])('HTTP %s ambiguo nao garante ausencia de efeito financeiro',async(status,body)=>{
+  fetch.mockResolvedValueOnce(reply(status,body));await expect(client.createRefund('456','51dbb0c8-ff98-4cef-9569-2e6245372769')).rejects.toMatchObject({ambiguous:true});
+});
+
 test('cria preferência com token só no cabeçalho e chave de idempotência', async () => {
   fetch.mockResolvedValue(reply(201, { id: 'pref-1', init_point: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1', sandbox_init_point: 'https://evil.example/x' }));
   expect(await client.createPreference({ items: [] }, 'hj-pref-1')).toEqual({ id: 'pref-1', url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' });

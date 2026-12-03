@@ -55,6 +55,7 @@ async function quote(data,tx) {
     || !isPublished(room.estado_publicacao,room.publicado_legado)
     || !isPublished(room.hotel_estado_publicacao,room.hotel_publicado_legado))
     fail(404,'QUARTO_INDISPONIVEL','Quarto nao encontrado ou nao publicado');
+  await require('./restriction.service').assertAllowed('HOTEL',room.id_hotel,tx);
   const quantidade = data.quantidade_quartos ?? 1;
   if (Number(room.quantidade_disponivel) < quantidade) fail(409,'QUARTO_SEM_VAGA','Nao ha quartos suficientes deste tipo');
   if (Number(room.capacidade)*quantidade < data.quantidade_hospedes) fail(422,'CAPACIDADE_EXCEDIDA','Hospedes acima da capacidade do quarto');
@@ -76,6 +77,8 @@ async function create(user,data) {
   let id;
   try {
     await tx.beginTransaction();
+    await require('./restriction.service').guard(tx);
+    await require('./restriction.service').assertAllowed('CLIENTE',user.id_usuario,tx);
     // Primeiro o bloqueio do quarto (antes de qualquer outra leitura da transação).
     const priced = data.id_tipo_quarto ? await quote(data,tx) : null;
     const status = await reservations.statusId('PENDENTE',tx);

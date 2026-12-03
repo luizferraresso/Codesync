@@ -54,6 +54,7 @@ async function get(type, id, user) {
   const cfg = MODELS[type];
   const item = await repository.find(type,id);
   if (!item) fail(404,'NAO_ENCONTRADO','Registro nao encontrado');
+  if (await require('./restriction.service').blocked(type==='guias'?'GUIA':'HOTEL',type==='guias'?item.id_guia:item.id_hotel)) fail(404,'NAO_ENCONTRADO','Registro nao encontrado');
   if (!visible(type,item) || !published(item) || !await parentIsActive(type,item))
     fail(404,'NAO_ENCONTRADO','Registro nao encontrado');
   if(type==='guias' && item.tipo_guia==='INTERNO' && !await professional.activeGuide(item.id_usuario))

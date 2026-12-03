@@ -270,6 +270,7 @@ CREATE TABLE IF NOT EXISTS tb_status_mensagem (
 -- RESERVAS, HOSPEDES, ITENS, HISTORICOS E PAGAMENTOS
 CREATE TABLE IF NOT EXISTS tb_reserva (
   id_reserva BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  requer_revisao BOOLEAN NOT NULL DEFAULT FALSE,
   id_usuario BIGINT UNSIGNED NOT NULL,
   id_status_reserva TINYINT UNSIGNED NOT NULL,
   codigo_confirmacao VARCHAR(40) NOT NULL,
@@ -453,6 +454,7 @@ CREATE TABLE IF NOT EXISTS tb_atendimento_historico (
 -- OCORRENCIAS PARA CLIENTES, HOTEIS E GUIAS (ampliacao do DER v4).
 CREATE TABLE IF NOT EXISTS tb_ocorrencia (
   id_ocorrencia BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  versao INT UNSIGNED NOT NULL DEFAULT 1,
   id_usuario BIGINT UNSIGNED NOT NULL,
   id_reserva_guia BIGINT UNSIGNED NULL,
   id_reserva BIGINT UNSIGNED NULL,
@@ -486,8 +488,32 @@ CREATE TABLE IF NOT EXISTS tb_ocorrencia (
   CONSTRAINT fk_ocorrencia_analista FOREIGN KEY (id_usuario_analista) REFERENCES tb_usuario(id_usuario) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS tb_workflow_control (
+  id TINYINT UNSIGNED PRIMARY KEY,
+  CONSTRAINT ck_workflow_control CHECK (id=1)
+) ENGINE=InnoDB;
+INSERT IGNORE INTO tb_workflow_control (id) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS tb_ocorrencia_analise (
+  id_analise BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_ocorrencia BIGINT UNSIGNED NOT NULL,
+  versao INT UNSIGNED NOT NULL,
+  id_analista BIGINT UNSIGNED NOT NULL,
+  status ENUM('EM_ANALISE','PROCEDENTE','IMPROCEDENTE','ENCERRADA') NOT NULL,
+  analise TEXT NOT NULL,
+  criado_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  UNIQUE KEY uq_ocorrencia_analise_versao (id_ocorrencia,versao),
+  CONSTRAINT fk_analise_ocorrencia FOREIGN KEY (id_ocorrencia) REFERENCES tb_ocorrencia(id_ocorrencia) ON DELETE RESTRICT,
+  CONSTRAINT fk_analise_humana FOREIGN KEY (id_analista) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS tb_penalidade (
   id_penalidade BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_decisao BIGINT UNSIGNED NULL,
+  versao INT UNSIGNED NOT NULL DEFAULT 1,
+  revogada_em DATETIME(6) NULL,
+  revogada_por BIGINT UNSIGNED NULL,
+  motivo_revogacao VARCHAR(1000) NULL,
   id_ocorrencia BIGINT UNSIGNED NOT NULL,
   id_usuario_penalizador BIGINT UNSIGNED NOT NULL,
   tipo ENUM('ADVERTENCIA','SUSPENSAO_TEMPORARIA','BLOQUEIO') NOT NULL,
@@ -497,12 +523,58 @@ CREATE TABLE IF NOT EXISTS tb_penalidade (
   status ENUM('ATIVA','CUMPRIDA','REVOGADA') NOT NULL DEFAULT 'ATIVA',
   INDEX ix_penalidade_ocorrencia (id_ocorrencia),
   INDEX ix_penalidade_responsavel (id_usuario_penalizador),
+  UNIQUE KEY uq_penalidade_decisao (id_decisao),
+  CONSTRAINT fk_penalidade_decisao FOREIGN KEY (id_decisao) REFERENCES tb_ocorrencia_analise(id_analise) ON DELETE RESTRICT,
   CONSTRAINT ck_penalidade_data_fim CHECK (data_fim_suspensao IS NULL OR data_fim_suspensao >= data_aplicacao),
   CONSTRAINT fk_penalidade_ocorrencia FOREIGN KEY (id_ocorrencia) REFERENCES tb_ocorrencia(id_ocorrencia) ON DELETE RESTRICT,
   CONSTRAINT fk_penalidade_admin FOREIGN KEY (id_usuario_penalizador) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 -- Destinatario e identificado unicamente por tb_ocorrencia.tipo_alvo e *_alvo.
 -- Backend exigira analise humana e decisao PROCEDENTE antes de inserir tb_penalidade.
+
+CREATE TABLE IF NOT EXISTS tb_estorno (
+  id_estorno BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_reserva BIGINT UNSIGNED NOT NULL,
+  id_pagamento BIGINT UNSIGNED NOT NULL,
+  id_solicitante BIGINT UNSIGNED NOT NULL,
+  id_admin BIGINT UNSIGNED NULL,
+  motivo VARCHAR(1000) NOT NULL,
+  motivo_decisao VARCHAR(1000) NULL,
+  versao INT UNSIGNED NOT NULL DEFAULT 1,
+  valor_centavos BIGINT UNSIGNED NOT NULL,
+  moeda CHAR(3) NOT NULL DEFAULT 'BRL',
+  transacao_externa_id VARCHAR(100) NOT NULL,
+  recebedor_id VARCHAR(100) NULL,
+  live_mode BOOLEAN NOT NULL,
+  chave_provedor CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  refund_externo_id VARCHAR(100) NULL,
+  decisao ENUM('SOLICITADA','APROVADA','RECUSADA') NOT NULL DEFAULT 'SOLICITADA',
+  execucao ENUM('PENDENTE','PROCESSANDO','RESULTADO_DESCONHECIDO','CONFIRMADA','FALHA','CONCILIACAO_NECESSARIA') NOT NULL DEFAULT 'PENDENTE',
+  erro_codigo VARCHAR(80) NULL,
+  tentativa CHAR(36) NULL,
+  lease_ate DATETIME(6) NULL,
+  criado_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  atualizado_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  UNIQUE KEY uq_estorno_pagamento (id_pagamento),
+  UNIQUE KEY uq_estorno_chave (chave_provedor),
+  UNIQUE KEY uq_estorno_externo (refund_externo_id),
+  CONSTRAINT ck_estorno_valor CHECK (valor_centavos>0 AND moeda='BRL'),
+  CONSTRAINT fk_estorno_reserva FOREIGN KEY (id_reserva) REFERENCES tb_reserva(id_reserva) ON DELETE RESTRICT,
+  CONSTRAINT fk_estorno_pagamento FOREIGN KEY (id_pagamento) REFERENCES tb_pagamento(id_pagamento) ON DELETE RESTRICT,
+  CONSTRAINT fk_estorno_solicitante FOREIGN KEY (id_solicitante) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT,
+  CONSTRAINT fk_estorno_admin FOREIGN KEY (id_admin) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS tb_estorno_historico (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_estorno BIGINT UNSIGNED NOT NULL,
+  id_ator BIGINT UNSIGNED NOT NULL,
+  decisao VARCHAR(20) NOT NULL,
+  execucao VARCHAR(40) NOT NULL,
+  criado_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  CONSTRAINT fk_estorno_historico FOREIGN KEY (id_estorno) REFERENCES tb_estorno(id_estorno) ON DELETE RESTRICT,
+  CONSTRAINT fk_estorno_hist_ator FOREIGN KEY (id_ator) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT
+) ENGINE=InnoDB;
 
 -- DOMAIN AUDIT V1: colunas antigas preservadas; eventos e negocio na mesma transacao.
 CREATE TABLE IF NOT EXISTS tb_log (

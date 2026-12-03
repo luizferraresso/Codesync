@@ -9,7 +9,7 @@ const input={tipo_alvo:'GUIA',id_alvo:'4',id_reserva:'8',id_reserva_guia:'9',tip
 beforeEach(()=>{
   jest.resetAllMocks();
   sql.findById.mockImplementation(async table=>({
-    tb_guia:{id_guia:'4'}, tb_hotel:{id_hotel:'3'}, tb_usuario:{id_usuario:'2'},
+    tb_guia:{id_guia:'4'}, tb_hotel:{id_hotel:'3'}, tb_usuario:{id_usuario:'2',tipo_usuario:'CLIENTE'},
     tb_reserva_guia:{id_reserva:'8',id_guia:'4'},tb_reserva:{id_usuario:'2'},tb_ocorrencia:{id_usuario:'2',status:'ABERTA'}
   }[table]));
   sql.create.mockResolvedValue('10');pool.execute.mockResolvedValue([[{ok:1}]]);
@@ -46,5 +46,3 @@ test('guia deve estar na reserva mesmo sem id_reserva_guia',async()=>{
 test('ocorrencia de terceiro nao pode ser consultada',async()=>{sql.findById.mockResolvedValue({id_usuario:'77'});await expect(service.get(client,'10')).rejects.toMatchObject({status:403});});
 test('ocorrencia inexistente retorna 404',async()=>{sql.findById.mockResolvedValue(null);await expect(service.get(client,'10')).rejects.toMatchObject({status:404});});
 test('cliente nao revisa ocorrencia',async()=>await expect(service.review(client,'10',{})).rejects.toMatchObject({status:403}));
-test('admin revisa ocorrencia aberta',async()=>{await service.review(admin,'10',{status:'EM_ANALISE',analise:'Revisado'});expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining('id_usuario_analista'),['EM_ANALISE','Revisado','1','10']);});
-test('ocorrencia encerrada nao pode ser reaberta',async()=>{sql.findById.mockResolvedValue({id_usuario:'2',status:'ENCERRADA'});await expect(service.review(admin,'10',{status:'EM_ANALISE'})).rejects.toMatchObject({status:409});});

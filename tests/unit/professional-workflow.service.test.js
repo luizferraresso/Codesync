@@ -1,3 +1,4 @@
+jest.mock('../../src/services/restriction.service',()=>({...jest.requireActual('../../src/services/restriction.service'),guard:async()=>{},assertAllowed:async()=>{},blocked:async()=>false,reservationAllowed:async()=>true}));
 'use strict';
 // Regras do fluxo profissional (P4–P6) com um repositório em memória: permissões, versões,
 // idempotência, completude antes do envio, decisão do ADMIN e auditoria de cada desfecho.

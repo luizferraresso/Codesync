@@ -45,6 +45,7 @@ import UnavailableScreen from './screens/UnavailableScreen';
 import { PaymentInfoScreen, PaymentStatusScreen } from './screens/PaymentScreens';
 import AuditLogsScreen from './screens/AuditLogsScreen';
 import LegacyAuditScreen from './screens/LegacyAuditScreen';
+import {RefundScreen,CasesScreen,AdminWorkflowScreen} from './screens/WorkflowScreens';
 import {ForgotPasswordScreen,ResetPasswordScreen} from './screens/PasswordRecoveryScreens';
 import {HotelHomeScreen,HotelApplicationScreen,ManagedHotelScreen,GuideAreaScreen,AdminRegistrationsScreen,AdminRegistrationDetailScreen} from './screens/ProfessionalScreens';
 
@@ -240,6 +241,7 @@ export default function App() {
                       <Route path="favorites" element={<CatalogScreen favoritesOnly />} />
                       <Route element={<RequireRoles roles={['ADMIN']}/> }>
                         <Route path="admin/cadastros" element={<AdminRegistrationsScreen/>}/>
+                        <Route path="admin/workflows" element={<AdminWorkflowScreen/>}/>
                         <Route path="admin/cadastros/:domain/:recordId" element={<AdminRegistrationDetailScreen/>}/>
                       </Route>
                       <Route path="admin/logs" element={<AuditLogsScreen />} />
@@ -264,6 +266,8 @@ export default function App() {
                         element={<ReservationsListScreen />}
                       />
                       <Route path="reservations/:id" element={<ReservationDetailScreen />} />
+                      <Route path="refunds/:id" element={<RefundScreen/>}/>
+                      <Route path="cases" element={<CasesScreen/>}/>
 
                       <Route
                         path="booking"

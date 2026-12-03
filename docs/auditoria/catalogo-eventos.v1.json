@@ -150,7 +150,8 @@
         "checkout",
         "quantidade_hospedes",
         "valor_total",
-        "taxas"
+        "taxas",
+        "requer_revisao"
       ],
       "changedOnlyFields": [
         "observacoes"
@@ -171,7 +172,12 @@
         "metodo",
         "provedor"
       ],
-      "changedOnlyFields": []
+      "changedOnlyFields": [],
+      "eventFields": [
+        "id_estorno",
+        "decisao_estorno",
+        "execucao_estorno"
+      ]
     },
     "MENSAGEM": {
       "table": "tb_log_mensagem",
@@ -198,9 +204,15 @@
       "valueFields": [
         "id_ocorrencia",
         "tipo",
-        "status"
+        "status",
+        "id_decisao",
+        "versao",
+        "data_fim_suspensao"
       ],
-      "changedOnlyFields": []
+      "changedOnlyFields": [
+        "descricao",
+        "motivo_revogacao"
+      ]
     },
     "GUIA": {
       "table": "tb_log_guia",
@@ -272,7 +284,8 @@
         "status",
         "tipo_alvo",
         "id_reserva",
-        "id_reserva_guia"
+        "id_reserva_guia",
+        "versao"
       ],
       "changedOnlyFields": [
         "descricao",
@@ -857,9 +870,9 @@
     {
       "event": "PENALIDADE_CRIADO",
       "domain": "PENALIDADE",
-      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "producer": "src/services/penalty.service.js#apply",
       "operation": "INSERT",
-      "phase": "FUTURE",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_penalidade",
       "fieldsPolicy": "PENALIDADE",
@@ -885,9 +898,9 @@
     {
       "event": "PENALIDADE_ENCERRADO",
       "domain": "PENALIDADE",
-      "producer": "FUTURE_SERVICE_NOT_IMPLEMENTED",
+      "producer": "src/services/penalty.service.js#revoke",
       "operation": "UPDATE",
-      "phase": "FUTURE",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_penalidade",
       "fieldsPolicy": "PENALIDADE",
@@ -927,9 +940,9 @@
     {
       "event": "PAGAMENTO_ESTORNO",
       "domain": "PAGAMENTO",
-      "producer": "FUTURE_PAYMENT_SERVICE",
+      "producer": "src/services/refund.service.js",
       "operation": "UPDATE",
-      "phase": "FUTURE",
+      "phase": "CURRENT",
       "legacyAliases": [],
       "table": "tb_log_pagamento",
       "fieldsPolicy": "PAGAMENTO",

@@ -22,11 +22,13 @@ export function AccountScreen() {
     {icon:'calendar',label:'Minhas reservas',subtitle:'Acompanhar reservas e rascunhos',path:'/app/reservations'},
     {icon:'edit',label:'Editar perfil',subtitle:'Nome, telefone e data de nascimento',path:'/app/edit-profile'},
     {icon:'lock',label:'Segurança',subtitle:'Alterar sua senha',path:'/app/security'},
+    {icon:'shield',label:'Ocorrências e minha situação',subtitle:'Relatos, penalidades e pedidos de revisão',path:'/app/cases'},
   ];
   const professional: typeof personal = [];
   if(user.tipo_usuario==='GUIA') professional.push({icon:'compass',label:'Área do guia',subtitle:'Meu cadastro, fotos e aprovação',path:'/guia'});
   if(['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN'].includes(user.tipo_usuario)) professional.push({icon:'building',label:user.tipo_usuario==='CLIENTE'?'Cadastrar minha hospedagem':'Área da hospedagem',subtitle:'Dados, quartos, fotos e situação dos cadastros',path:'/hotel'});
   if(user.tipo_usuario==='ADMIN') professional.push({icon:'shield',label:'Administração de cadastros',subtitle:'Analisar e aprovar hospedagens e guias',path:'/app/admin/cadastros'});
+  if(user.tipo_usuario==='ADMIN') professional.push({icon:'shield',label:'Decisões humanas e estornos',subtitle:'Análise, penalidades, devoluções e conciliação',path:'/app/admin/workflows'});
   if(canReadAudit(user.tipo_usuario)) professional.push({icon:'list',label:'Logs de auditoria',subtitle:'Eventos, resultados e alterações do sistema',path:'/app/admin/logs'});
   const menu = (items:typeof personal) => <div className="profile-menu">{items.map(item=><Link key={item.path} to={item.path} className="profile-menu-item"><span className="profile-menu-icon"><Icon name={item.icon}/></span><div className="flex-1 min-w-0"><strong>{item.label}</strong><p>{item.subtitle}</p></div><Icon name="chevron" size={17} className="text-gray-400"/></Link>)}</div>;
   return <section className="profile">

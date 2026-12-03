@@ -3,7 +3,7 @@ const pool = require('../config/database');
 // tb_favorito já existe no schema base (PK id_usuario,id_hotel); nenhuma migração é necessária.
 async function list(userId) {
   const [rows] = await pool.execute(
-    `SELECT id_hotel, data_adicao FROM tb_favorito WHERE id_usuario = ?
+    `SELECT id_hotel, data_adicao FROM tb_favorito WHERE id_usuario = ? AND ${require('../services/restriction.service').predicate('HOTEL','tb_favorito.id_hotel')}
      ORDER BY data_adicao DESC, id_hotel DESC`, [userId]);
   return rows.map(row => ({ id_hotel: String(row.id_hotel), data_adicao: row.data_adicao }));
 }

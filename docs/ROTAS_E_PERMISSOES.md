@@ -158,3 +158,22 @@ Análise humana: `PATCH /ocorrencias/1/analise` (ADMIN):
 - Completar contratos de resposta OpenAPI e cenários das funcionalidades futuras; abrir Swagger não garante todo o contrato.
 - Exercitar permissões e TLS no ambiente AWS real, ainda sem acesso nesta revisão.
 - Revisar permissões de operações administrativas em produção, controles de concorrência, disponibilidade, preços, pagamentos e auditoria transacional.
+
+## Decisões humanas e estornos — implementação local de 03/12/2026
+
+Contrato ativo: `src/docs/openapi.yaml`. Versão anterior preservada em [ROTAS_E_PERMISSOES_60754d7.md](revisao-estornos-2026-12-03/ROTAS_E_PERMISSOES_60754d7.md).
+
+| Método | Caminho | Permissão e efeito |
+| --- | --- | --- |
+| GET/POST | `/reservas/:id/estorno` | Titular, ADMIN ou profissional do próprio serviço; consultar ou pedir análise de estorno total; sem envio de valor/ID externo |
+| GET | `/admin/estornos` e `/admin/estornos/:id` | ADMIN; fila e histórico local sem IDs financeiros externos |
+| POST | `/admin/estornos/:id/decisao` | ADMIN ativo sem conflito de interesse, versão esperada e motivo; autoriza ou recusa, sem chamar refund |
+| POST | `/admin/estornos/:id/executar` | ADMIN; retoma intenção durável com a mesma chave; pré-consulta recursos financeiros |
+| POST | `/admin/estornos/:id/conciliar` | ADMIN; consulta sem enviar novo refund, pode concluir o estado local confirmado |
+| PATCH | `/ocorrencias/:id/analise` | ADMIN ativo sem conflito, `versao_esperada` e análise; grava histórico imutável e não aplica pena |
+| POST | `/ocorrencias/:id/penalidades` | ADMIN ativo; versão PROCEDENTE com decisão humana; tipo/motivo/fim; uma pena por decisão |
+| POST | `/admin/penalidades/:id/revogar` | ADMIN ativo sem conflito, versão e motivo; preserva histórico e demais restrições |
+| GET | `/penalidades/me` | Próprios alvos ou vínculos profissionais; ADMIN vê todos; sem relato de terceiros |
+| GET | `/admin/penalidades` | ADMIN; penalidades validadas |
+
+`OPERADOR_SAC` não recebe poder financeiro ou disciplinar. A restrição não impede login, consulta da conta, reservas existentes ou acompanhamento financeiro. Advertência não bloqueia. Suspensão/bloqueio impedem novas contratações e publicação apenas do alvo; editar um rascunho não publica o recurso. Novos endpoints sensíveis usam limite por conta, validação estrita, versão e unicidade no banco.

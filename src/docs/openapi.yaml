@@ -2,9 +2,7 @@
 info:
   title: HospedJá — API REST (Checkpoint 3)
   version: 0.3.0
-  description: Equipe CodeSync • Grupo 3 • Universidade de Uberaba. **API acadêmica, não pronta para transações
-    reais.** Reservas são rascunhos PENDENTE, pagamentos são registros internos preliminares. Sem integração
-    de cobrança/estorno. Ocorrências exigem análise humana e nunca aplicam punição automaticamente.
+  description: API acadêmica HospedJá. Checkout Pro conferido no servidor. Estornos totais exigem ADMIN humano, intenção durável e confirmação do provedor. Penalidades exigem decisão versionada e aplicação explícita. O SAC não decide nem executa essas ações. Implementação local não representa publicação.
 servers:
 - url: /
   description: Mesmo host do Swagger; use /api/v1 no caminho
@@ -513,6 +511,7 @@ components:
       type: object
       additionalProperties: false
       properties:
+        versao_esperada: {type: integer, minimum: 1}
         status:
           type: string
           enum:
@@ -523,9 +522,317 @@ components:
         analise:
           type: string
       required:
+      - versao_esperada
       - status
       - analise
       description: Admin humano analisa; sem punição automática
+    EstornoSolicitar:
+      type: object
+      additionalProperties: false
+      required:
+        - motivo
+      properties:
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+    EstornoDecidir:
+      type: object
+      additionalProperties: false
+      required:
+        - versao_esperada
+        - decisao
+        - motivo
+      properties:
+        versao_esperada:
+          type: integer
+          minimum: 1
+        decisao:
+          type: string
+          enum:
+            - APROVADA
+            - RECUSADA
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+    PenalidadeAplicar:
+      type: object
+      additionalProperties: false
+      required:
+        - versao_esperada
+        - tipo
+        - motivo
+      properties:
+        versao_esperada:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+          enum:
+            - ADVERTENCIA
+            - SUSPENSAO_TEMPORARIA
+            - BLOQUEIO
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        fim:
+          type: string
+          format: date-time
+          description: 'Exclusivo e obrigatório para suspensão: término futuro com fuso explícito.'
+    PenalidadeRevogar:
+      type: object
+      additionalProperties: false
+      required:
+        - versao_esperada
+        - motivo
+      properties:
+        versao_esperada:
+          type: integer
+          minimum: 1
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+    Estorno:
+      type: object
+      additionalProperties: false
+      required:
+        - id_estorno
+        - id_reserva
+        - id_pagamento
+        - versao
+        - valor_centavos
+        - moeda
+        - motivo
+        - motivo_decisao
+        - decisao
+        - execucao
+        - erro_codigo
+        - criado_em
+        - atualizado_em
+      properties:
+        id_estorno:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        id_reserva:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        id_pagamento:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        versao:
+          type: integer
+          minimum: 1
+        valor_centavos:
+          oneOf:
+            -
+              type: string
+              pattern: '^[0-9]+$'
+            -
+              type: integer
+              minimum: 1
+        moeda:
+          type: string
+          enum:
+            - BRL
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        motivo_decisao:
+          type: string
+          minLength: 10
+          maxLength: 1000
+          nullable: true
+        decisao:
+          type: string
+          enum:
+            - SOLICITADA
+            - APROVADA
+            - RECUSADA
+        execucao:
+          type: string
+          enum:
+            - PENDENTE
+            - PROCESSANDO
+            - RESULTADO_DESCONHECIDO
+            - CONFIRMADA
+            - FALHA
+            - CONCILIACAO_NECESSARIA
+        erro_codigo:
+          type: string
+          nullable: true
+        criado_em:
+          type: string
+        atualizado_em:
+          type: string
+    EstornoDetalhe:
+      type: object
+      additionalProperties: false
+      required:
+        - id_estorno
+        - id_reserva
+        - id_pagamento
+        - versao
+        - valor_centavos
+        - moeda
+        - motivo
+        - motivo_decisao
+        - decisao
+        - execucao
+        - erro_codigo
+        - criado_em
+        - atualizado_em
+        - historico
+      properties:
+        id_estorno:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        id_reserva:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        id_pagamento:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        versao:
+          type: integer
+          minimum: 1
+        valor_centavos:
+          oneOf:
+            -
+              type: string
+              pattern: '^[0-9]+$'
+            -
+              type: integer
+              minimum: 1
+        moeda:
+          type: string
+          enum:
+            - BRL
+        motivo:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        motivo_decisao:
+          type: string
+          minLength: 10
+          maxLength: 1000
+          nullable: true
+        decisao:
+          type: string
+          enum:
+            - SOLICITADA
+            - APROVADA
+            - RECUSADA
+        execucao:
+          type: string
+          enum:
+            - PENDENTE
+            - PROCESSANDO
+            - RESULTADO_DESCONHECIDO
+            - CONFIRMADA
+            - FALHA
+            - CONCILIACAO_NECESSARIA
+        erro_codigo:
+          type: string
+          nullable: true
+        criado_em:
+          type: string
+        atualizado_em:
+          type: string
+        historico:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - id_ator
+              - decisao
+              - execucao
+              - criado_em
+            properties:
+              id:
+                type: string
+                pattern: '^[1-9][0-9]{0,19}$'
+              id_ator:
+                type: string
+                pattern: '^[1-9][0-9]{0,19}$'
+              decisao:
+                type: string
+              execucao:
+                type: string
+              criado_em:
+                type: string
+    Penalidade:
+      type: object
+      additionalProperties: false
+      required:
+        - id_penalidade
+        - id_ocorrencia
+        - versao
+        - tipo
+        - tipo_alvo
+        - id_usuario_alvo
+        - id_hotel_alvo
+        - id_guia_alvo
+        - motivo
+        - status
+        - data_aplicacao
+        - data_fim_suspensao
+        - motivo_revogacao
+      properties:
+        id_penalidade:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        id_ocorrencia:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+        versao:
+          type: integer
+          minimum: 1
+        tipo:
+          type: string
+          enum:
+            - ADVERTENCIA
+            - SUSPENSAO_TEMPORARIA
+            - BLOQUEIO
+        tipo_alvo:
+          type: string
+          enum:
+            - CLIENTE
+            - HOTEL
+            - GUIA
+        id_usuario_alvo:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+          nullable: true
+        id_hotel_alvo:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+          nullable: true
+        id_guia_alvo:
+          type: string
+          pattern: '^[1-9][0-9]{0,19}$'
+          nullable: true
+        motivo:
+          type: string
+        status:
+          type: string
+          enum:
+            - ATIVA
+            - CUMPRIDA
+            - REVOGADA
+        data_aplicacao:
+          type: string
+        data_fim_suspensao:
+          type: string
+          nullable: true
+        motivo_revogacao:
+          type: string
+          nullable: true
     AlterarStatusUsuario:
       type: object
       additionalProperties: false
@@ -5014,3 +5321,481 @@ paths:
           '$ref': "#/components/responses/Erro"
         '503':
           '$ref': "#/components/responses/Erro"
+
+  '/api/v1/reservas/{id}/estorno':
+    get:
+      tags:
+        - Administração
+      summary: 'Consultar pedido de estorno'
+      description: 'Titular, ADMIN ou profissional do próprio serviço. Somente leitura; data null quando ainda não há solicitação.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      -
+                        $ref: '#/components/schemas/Estorno'
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+    post:
+      tags:
+        - Administração
+      summary: 'Solicitar análise de estorno total'
+      description: 'Titular ou profissional do próprio serviço; ADMIN pode registrar providência. Não executa dinheiro. Um pedido por pagamento: reenvios retornam a mesma solicitação. O cliente não fornece preço, pagamento externo, token ou destino.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Estorno'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstornoSolicitar'
+  /api/v1/admin/estornos:
+    get:
+      tags:
+        - Administração
+      summary: 'Fila de estornos'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Estorno'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+  '/api/v1/admin/estornos/{id}':
+    get:
+      tags:
+        - Administração
+      summary: 'Histórico e detalhe de estorno'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Nenhum identificador financeiro externo é devolvido.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EstornoDetalhe'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+  '/api/v1/admin/estornos/{id}/decisao':
+    post:
+      tags:
+        - Administração
+      summary: 'Autorizar ou recusar estorno'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Autorizar não executa a chamada financeira.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Estorno'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstornoDecidir'
+  '/api/v1/admin/estornos/{id}/executar':
+    post:
+      tags:
+        - Administração
+      summary: 'Executar ou retomar estorno'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Usa a chave persistida, com rede fora da transação. Após reinício ou falha, retome a intenção existente; lease de dois minutos. Timeout exige conferência. Confirmação do provedor não comprova crédito bancário.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Estorno'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties: {}
+  '/api/v1/admin/estornos/{id}/conciliar':
+    post:
+      tags:
+        - Administração
+      summary: 'Conciliar sem enviar novo refund'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Apenas consulta o provedor; pode confirmar o efeito e concluir o histórico local.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Estorno'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties: {}
+  '/api/v1/ocorrencias/{id}/penalidades':
+    post:
+      tags:
+        - Administração
+      summary: 'Aplicar penalidade humana explícita'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Exige análise PROCEDENTE da mesma versão. Uma penalidade por decisão. Advertência não bloqueia; suspensão e bloqueio impedem novas contratações/publicações do alvo. Login, consultas e reservas existentes são preservados.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Penalidade'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PenalidadeAplicar'
+  '/api/v1/admin/penalidades/{id}/revogar':
+    post:
+      tags:
+        - Administração
+      summary: 'Revogar sem apagar histórico'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios. Preserva as demais penalidades e o estado administrativo/editorial.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Penalidade'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,19}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PenalidadeRevogar'
+  /api/v1/admin/penalidades:
+    get:
+      tags:
+        - Administração
+      summary: 'Listar penalidades'
+      description: 'Somente ADMIN ativo. Autoria e datas são resolvidas pelo servidor. Conflito de interesse é recusado. Versão e unicidade por decisão/pagamento protegem reenvios.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Penalidade'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
+  /api/v1/penalidades/me:
+    get:
+      tags:
+        - Administração
+      summary: 'Consultar minha situação disciplinar'
+      description: 'Autenticado, inclusive alvo restrito. Apenas próprios alvos ou recursos com vínculo ativo. Nenhum relato de terceiros. Vigência temporal independe de job.'
+      security:
+        -
+          bearerAuth: []
+      responses:
+        '200':
+          description: 'Sucesso; dados em data'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Penalidade'
+        '401':
+          $ref: '#/components/responses/Erro'
+        '403':
+          $ref: '#/components/responses/Erro'
+        '404':
+          $ref: '#/components/responses/Erro'
+        '409':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
