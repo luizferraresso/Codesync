@@ -10,33 +10,81 @@ jest.mock('express-rate-limit', () => {
   return factory;
 });
 jest.mock('../../src/repositories/user.repository');
-jest.mock('../../src/services/domain-audit.service', () => ({independent:jest.fn(async()=>{})}));
+jest.mock('../../src/services/domain-audit.service', () => ({independent:jest.fn(async()=>{}),record:jest.fn(async()=>{})}));
+jest.mock('../../src/services/mfa-mail.service',()=>({sendCode:jest.fn(async()=>{})}));
+jest.mock('../../src/config/database',()=>({execute:jest.fn(),query:jest.fn()}));
+jest.mock('../../src/audit/transaction',()=>({run:jest.fn()}));
+const pool = require('../../src/config/database');
+const transaction = require('../../src/audit/transaction');
+const mail = require('../../src/services/mfa-mail.service');
 const users = require('../../src/repositories/user.repository');
 const audit = require('../../src/services/domain-audit.service');
-const {verifyToken} = require('../../src/utils/security');
+const {verifyToken,signToken} = require('../../src/utils/security');
 const app = require('../../src/app');
 const db = new Map();
 let nextId = 100;
+const challenges = new Map();
+const tx = {execute:jest.fn(async(sql,values)=>{
+  const id=String(values[values.length-1]);
+  if(sql.startsWith('SELECT id_usuario,email,status,token_version')) return [[...db.values()].filter(u=>u.id_usuario===id)];
+  if(sql.startsWith('SELECT * FROM tb_usuario_mfa_email')) return [[challenges.get(id)].filter(Boolean)];
+  if(sql.startsWith('INSERT INTO tb_usuario_mfa_email')) {
+    challenges.set(id,{attempts:0,attempt_until:0,last_sent:0});return [{affectedRows:1}];
+  }
+  const row=challenges.get(id);
+  if(sql.includes('SET challenge_hash=')) {
+    [row.challenge_hash,row.code_mac,row.challenge_expires,row.challenge_version,row.last_sent]=values;
+    return [{affectedRows:1}];
+  }
+  if(sql.includes('SET attempts=?,attempt_until=?')) {
+    [row.attempts,row.attempt_until]=values;return [{affectedRows:1}];
+  }
+  if(sql.includes('SET attempts=0')) {
+    Object.assign(row,{attempts:0,attempt_until:0,challenge_hash:null,code_mac:null,challenge_expires:null,challenge_version:null});
+    return [{affectedRows:1}];
+  }
+  throw new Error('SQL MFA inesperado: '+sql);
+})};
 
 beforeEach(() => {
   require('express-rate-limit').resetTestCounters();
-  jest.clearAllMocks(); db.clear(); nextId=100;
+  jest.clearAllMocks(); db.clear(); challenges.clear(); nextId=100;
+  mail.sendCode.mockResolvedValue(undefined);
+  transaction.run.mockImplementation(fn=>fn(tx));
+  pool.execute.mockImplementation(async(sql,values)=>{
+    if(sql.startsWith('SELECT id_usuario FROM tb_usuario_mfa_email')) {
+      return [[...challenges].filter(([,row])=>row.challenge_hash?.equals(values[0])).map(([id_usuario])=>({id_usuario}))];
+    }
+    if(sql.startsWith('UPDATE tb_usuario_mfa_email SET challenge_hash=NULL')) {
+      const row=challenges.get(String(values[0]));
+      if(row?.challenge_hash?.equals(values[1])) Object.assign(row,{challenge_hash:null,code_mac:null,challenge_expires:null,challenge_version:null});
+      return [{affectedRows:1}];
+    }
+    throw new Error('SQL MFA inesperado: '+sql);
+  });
   users.byEmail.mockImplementation(async email => db.get(email)||null);
   users.byCpf.mockImplementation(async cpf => [...db.values()].find(user => user.cpf === cpf) || null);
-  users.byId.mockImplementation(async id => {
+  users.byId.mockImplementation(async (id,includeTokenVersion=false) => {
     const u=[...db.values()].find(x=>String(x.id_usuario)===String(id));
     if (!u) return null;
-    const {senha_hash,...safe}=u;
-    return safe;
+    const {senha_hash,token_version,...safe}=u;
+    return includeTokenVersion?{...safe,token_version}:safe;
   });
   users.create.mockImplementation(async data => {
     const id=String(++nextId);
-    db.set(data.email,{...data,id_usuario:id,status:'ATIVO'});
+    db.set(data.email,{...data,id_usuario:id,status:'ATIVO',token_version:0});
     return id;
   });
 });
 const payload={nome:'Aluno Exemplo',email:'aluno.tdd@example.com',cpf:'529.982.247-25',senha:'Aluno#Senha2026'};
 async function register() {return request(app).post('/api/v1/auth/register').send(payload);}
+const startLogin=()=>request(app).post('/api/v1/auth/login').send({email:payload.email,senha:payload.senha});
+const verifyLogin=(challenge,code)=>request(app).post('/api/v1/auth/verify-2fa').send({challenge,code});
+async function completeLogin(){
+  const r=await startLogin();
+  expect(r.status).toBe(200);
+  return verifyLogin(r.body.data.challenge,mail.sendCode.mock.calls[0][1]);
+}
 
 describe('API HTTP (Supertest, repositorio simulado)',()=>{
   test('POST register => 201, sem senha ou hash na resposta',async()=>{
@@ -69,15 +117,46 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
     expect(r.body.error.message).not.toMatch(/cpf|email/i);
     expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({reason:'CPF_CADASTRADO'}));
   });
-  test('login valido retorna JWT e /usuarios/me exige Bearer',async()=>{
+  test('login exige código por email antes do JWT; desafio é de uso único',async()=>{
     await register();
     expect((await request(app).get('/api/v1/usuarios/me')).status).toBe(401);
-    const r=await request(app).post('/api/v1/auth/login').send({email:payload.email,senha:payload.senha});
+    const r=await startLogin();
     expect(r.status).toBe(200);
-    expect(verifyToken(r.body.data.token).sub).toBe('101');
-    const me=await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${r.body.data.token}`);
+    expect(r.headers['cache-control']).toBe('no-store');
+    expect(r.body.data).toMatchObject({mfaRequired:true,expiresIn:300});
+    expect(r.body.data.challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(r.body.data).not.toHaveProperty('token');
+    expect(r.body.data).not.toHaveProperty('code');
+    expect(mail.sendCode).toHaveBeenCalledTimes(1);
+    const [to,code]=mail.sendCode.mock.calls[0];
+    expect(to).toBe(payload.email);
+    expect(code).toMatch(/^\d{6}$/);
+    expect(audit.record).not.toHaveBeenCalled();
+    const wrong=await verifyLogin(r.body.data.challenge,code==='000000'?'000001':'000000');
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.data?.token).toBeUndefined();
+    const verified=await verifyLogin(r.body.data.challenge,code);
+    expect(verified.status).toBe(200);
+    expect(verified.headers['cache-control']).toBe('no-store');
+    expect(verifyToken(verified.body.data.token)).toMatchObject({sub:'101',mfa:'email'});
+    const me=await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${verified.body.data.token}`);
     expect(me.status).toBe(200);
     expect(me.body.data.email).toBe(payload.email);
+    expect((await verifyLogin(r.body.data.challenge,code)).status).toBe(401);
+  });
+  test('JWT sem segundo fator não autoriza uma rota protegida',async()=>{
+    await register();
+    const token=signToken({id_usuario:'101',token_version:0});
+    expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${token}`)).status).toBe(401);
+  });
+  test('falha no envio do código impede login',async()=>{
+    await register();
+    mail.sendCode.mockRejectedValueOnce(new Error('Falha simulada de envio'));
+    const r=await startLogin();
+    expect(r.status).toBe(503);
+    expect(r.body.error.code).toBe('MFA_ENVIO_FALHOU');
+    expect(r.body.data?.token).toBeUndefined();
+    expect(challenges.get('101').challenge_hash).toBeNull();
   });
   test('login incorreto => 401',async()=>{
     await register();
@@ -94,14 +173,18 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
   });
   test('token alterado => 401 e perfil cliente nao administra usuarios',async()=>{
     await register();
-    const r=await request(app).post('/api/v1/auth/login').send({email:payload.email,senha:payload.senha});
+    const r=await completeLogin();
+    expect(r.status).toBe(200);
     const jwt=r.body.data.token;
     expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${jwt.split('.').slice(0,2).join('.')}.INVALIDA`)).status).toBe(401);
     expect((await request(app).get('/api/v1/usuarios').set('Authorization',`Bearer ${jwt}`)).status).toBe(403);
   });
   test('middleware nao duplica auditoria de sucessos dos servicos',async()=>{
     await register();
-    await request(app).post('/api/v1/auth/login').send({email:payload.email,senha:payload.senha});
+    const r=await completeLogin();
+    expect(r.status).toBe(200);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({event:'AUTENTICACAO',result:'SUCESSO'}),tx);
     await new Promise(resolve=>setImmediate(resolve));
     const events=audit.independent.mock.calls.map(x=>x[0]);
     expect(events).toEqual([]); // Sem duplicação de sucesso HTTP; contrato real validado na suíte L2 MySQL.

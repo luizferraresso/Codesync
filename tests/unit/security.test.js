@@ -10,9 +10,11 @@ describe('TDD 1: senhas bcrypt e JWT', () => {
     expect(await verifyPassword('senha-incorreta', hashed)).toBe(false);
   });
   test('JWT valido contem somente sub e claims tecnicos, e token adulterado falha', () => {
-    const token = signToken({id_usuario: 42, tipo_usuario: 'ADMIN'});
+    const token = signToken({id_usuario: 42, tipo_usuario: 'ADMIN'}, true);
     const payload = verifyToken(token);
     expect(payload.sub).toBe('42');
+    expect(payload.mfa).toBe('email');
+    expect(verifyToken(signToken({id_usuario:42})).mfa).toBe(false);
     expect(payload).not.toHaveProperty('tipo_usuario');
     expect(() => verifyToken(token.slice(0,-4) + 'xxxx')).toThrow();
   });

@@ -14,7 +14,7 @@ const app = require('../../src/app');
 
 const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const client = { id_usuario: '10', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
-const header = `Bearer ${signToken(client)}`;
+const header = `Bearer ${signToken(client,true)}`;
 // Linhas como o banco devolve: campos internos que nunca podem sair na resposta pública.
 const hotel = (id, cidade, bairro, extra = {}) => ({ id_hotel: String(id), nome: `Hotel ${id}`, status: 'ATIVO', categoria: 'HOTEL',
   estado_publicacao: 'APROVADA', versao: 1, email: 'interno@example.com', publicar_email: 0, cnpj: '00000000000000', motivo_reprovacao: 'x',

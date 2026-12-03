@@ -29,11 +29,15 @@ const registerGuide = asyncHandler(async (req, res) => {
 const login = asyncHandler(async (req, res) => {
   const data = await auth.authenticate(req.body);
 
-  req.user = data.user;
+  res.set('Cache-Control', 'no-store');
+  res.json({ data });
+});
 
-  res.json({
-    data
-  });
+const verifyMfa = asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const data = await require('../services/mfa.service').verify(req.body);
+  req.user = data.user;
+  res.json({ data });
 });
 
 const changePassword = asyncHandler(async (req, res) => {
@@ -46,5 +50,6 @@ module.exports = {
   register,
   registerGuide,
   login,
+  verifyMfa,
   changePassword
 };

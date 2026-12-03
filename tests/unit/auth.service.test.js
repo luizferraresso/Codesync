@@ -1,9 +1,11 @@
 // Fixture de negócio: atomicidade real coberta por docs/auditoria/test-l2.cjs.
 jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 jest.mock('../../src/repositories/user.repository');
+jest.mock('../../src/services/mfa.service',()=>({begin:jest.fn(),auditFailure:jest.fn()}));
+const mfa = require('../../src/services/mfa.service');
 const users = require('../../src/repositories/user.repository');
 const auth = require('../../src/services/auth.service');
-const { verifyPassword, verifyToken, hashPassword } = require('../../src/utils/security');
+const { verifyPassword, hashPassword } = require('../../src/utils/security');
 
 describe('TDD 2/3: cadastro, login e JWT', () => {
   beforeEach(() => jest.resetAllMocks());
@@ -48,23 +50,31 @@ describe('TDD 2/3: cadastro, login e JWT', () => {
     await expect(auth.registerStaff({nome:'Pessoa',email:'outro@example.com',cpf:'52998224725',senha:'Senha2026#',tipo_usuario:'GUIA'}))
       .rejects.toMatchObject({status:409,code:'CPF_CADASTRADO'});
   });
-  test('login com senha correta entrega JWT sem hash', async () => {
-    users.byEmail.mockResolvedValue({id_usuario:'10',senha_hash:await hashPassword('SenhaCerta#2026'),status:'ATIVO'});
-    users.byId.mockResolvedValue({id_usuario:'10',tipo_usuario:'CLIENTE',status:'ATIVO'});
-    const out = await auth.authenticate({email:'teste@example.com',senha:'SenhaCerta#2026'});
-    expect(verifyToken(out.token).sub).toBe('10');
-    expect(out.token_type).toBe('Bearer');
-    expect(out.user).not.toHaveProperty('senha_hash');
+  test('senha correta inicia MFA sem emitir JWT', async () => {
+    const user={id_usuario:'10',email:'teste@example.com',senha_hash:await hashPassword('SenhaCerta#2026'),status:'ATIVO',token_version:0};
+    users.byEmail.mockResolvedValue(user);
+    const challenge={mfaRequired:true,challenge:'a'.repeat(43),expiresIn:300};
+    mfa.begin.mockResolvedValue(challenge);
+    const out = await auth.authenticate({email:user.email,senha:'SenhaCerta#2026'});
+    expect(out).toEqual(challenge);
+    expect(out).not.toHaveProperty('token');
+    expect(out).not.toHaveProperty('user');
+    expect(mfa.begin).toHaveBeenCalledWith(user);
+    expect(mfa.auditFailure).not.toHaveBeenCalled();
   });
   test('login errado retorna 401 generico', async () => {
     users.byEmail.mockResolvedValue({id_usuario:'10',senha_hash:await hashPassword('SenhaCerta#2026'),status:'ATIVO'});
     await expect(auth.authenticate({email:'teste@example.com',senha:'errada'}))
       .rejects.toMatchObject({status:401,code:'CREDENCIAIS_INVALIDAS'});
+    expect(mfa.begin).not.toHaveBeenCalled();
+    expect(mfa.auditFailure).toHaveBeenCalledWith(expect.objectContaining({auditCode:'SENHA_INCORRETA'}));
   });
   test('nao autentica usuario inativo', async () => {
     users.byEmail.mockResolvedValue({id_usuario:'10',senha_hash:await hashPassword('SenhaCerta#2026'),status:'BLOQUEADO'});
     await expect(auth.authenticate({email:'teste@example.com',senha:'SenhaCerta#2026'}))
       .rejects.toMatchObject({status:401});
+    expect(mfa.begin).not.toHaveBeenCalled();
+    expect(mfa.auditFailure).toHaveBeenCalled();
   });
   test('troca a senha com verificacao da anterior', async () => {
     users.byId.mockResolvedValue({id_usuario:'10',email:'teste@example.com'});

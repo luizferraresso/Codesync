@@ -5,7 +5,6 @@ import AuthLayout from '../components/AuthLayout';
 import { useAuth } from '../context/AuthContext';
 import { messageOf } from '../api/client';
 import { ErrorNotice } from '../components/Page';
-import { loginDestination } from '../lib/navigation';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -25,11 +24,8 @@ export default function LoginScreen() {
 
     try {
       await login(email, password);
-      const from = location.state?.from;
-      navigate(
-        loginDestination(from),
-        { replace: true }
-      );
+      setPassword('');
+      navigate('/verify-2fa', { replace: true, state: { from: location.state?.from } });
     } catch (error) {
       setError(messageOf(error));
     } finally {

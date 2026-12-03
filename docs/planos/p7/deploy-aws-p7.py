@@ -36,10 +36,13 @@ WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_fot
             'tb_atendimento', 'tb_mensagem',  # SAC (chatbot)
             'tb_reserva_guia',  # Passeio com guia
             'tb_pesquisa', 'tb_ocorrencia', 'tb_penalidade', 'tb_workflow_control',
-            'tb_ocorrencia_analise', 'tb_estorno', 'tb_estorno_historico']
+            'tb_ocorrencia_analise', 'tb_estorno', 'tb_estorno_historico',
+            'tb_usuario_mfa_email']  # Login por e-mail (008)
 # Pagamento (Mercado Pago, modo de teste): HOSPEDJA_PAYMENTS_ENABLED=true liga; o token fica só no SSM.
 # Credenciais APP_USR da conta vendedora de teste: HOSPEDJA_MP_LIVE_MODE=true e HOSPEDJA_MP_COLLECTOR_ID=<User ID>.
 MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'
+# Login por e-mail: chave HMAC de 64 hex, criada uma única vez pelo responsável (não rotacionar a cada deploy).
+MFA_KEY_PARAMETER = '/hospedja/prod/MFA_ENCRYPTION_KEY'
 
 
 def required(name):
@@ -310,6 +313,14 @@ def payments_config():
     return enabled, collector, live
 
 
+def mfa_config():
+    # Sem a chave, o deploy-ec2.sh aborta e ninguém conseguiria entrar: confere só metadados, nunca o valor.
+    found = aws('ssm', 'describe-parameters', '--parameter-filters', f'Key=Name,Values={MFA_KEY_PARAMETER}',
+                '--region', REGION, '--output', 'json')['Parameters']
+    if not found or found[0].get('Type') != 'SecureString':
+        raise SystemExit(f'Crie {MFA_KEY_PARAMETER} como SecureString (openssl rand -hex 32) antes do deploy.')
+
+
 def safe_sender():
     # O remetente vai para o api.env e para o shell remoto: só um e-mail simples é aceito.
     sender = required('HOSPEDJA_SES_FROM')
@@ -323,6 +334,7 @@ def phase_deploy():
     info = release_info()
     sender = safe_sender()
     payments, collector, live = payments_config()
+    mfa_config()
     script = f'''#!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
@@ -353,7 +365,7 @@ def phase_verify():
     checks = {}
     checks['health'] = get('/health')[0]
     spec = json.loads(get('/openapi.json')[1])
-    checks['contracts'] = all(p in spec['paths'] for p in ['/api/v1/solicitacoes-hospedagem', '/api/v1/admin/cadastros', '/api/v1/auth/forgot-password'])
+    checks['contracts'] = all(p in spec['paths'] for p in ['/api/v1/solicitacoes-hospedagem', '/api/v1/admin/cadastros', '/api/v1/auth/forgot-password', '/api/v1/auth/verify-2fa'])
     for path in ['/api/v1/minhas-hospedagens', '/api/v1/solicitacoes-hospedagem', '/api/v1/admin/cadastros', '/api/v1/guias/me']:
         checks[path] = get(path)[0]
     # E-mail inexistente: resposta genérica 202 sem envio de mensagem.

@@ -16,8 +16,8 @@ APP_PUBLIC_URL="${APP_PUBLIC_URL:-https://44.201.28.10}"
 if [[ "$PASSWORD_RESET_ENABLED" != true && "$PASSWORD_RESET_ENABLED" != false ]]; then
   echo 'PASSWORD_RESET_ENABLED deve ser true ou false.' >&2; exit 2
 fi
-if [[ "$PASSWORD_RESET_ENABLED" == true && -z "$SES_FROM_EMAIL" ]]; then
-  echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para ligar a recuperacao.' >&2; exit 2
+if [[ -z "$SES_FROM_EMAIL" ]]; then
+  echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para o login por e-mail.' >&2; exit 2
 fi
 # Valores do operador vao para o api.env (uma variavel por linha): so caracteres seguros.
 if [[ ! "$AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]]; then
@@ -116,17 +116,20 @@ printf '%s\n' \
   'JWT_EXPIRES_IN=1h' 'BCRYPT_ROUNDS=12' 'TRUST_PROXY_HOPS=1' \
   "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' \
   'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
-  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" \
+  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" 'MFA_MAIL_PROVIDER=ses' \
   "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" "MP_EXPECTED_LIVE_MODE=$MP_EXPECTED_LIVE_MODE" > "$ENV_TMP"
 if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
 if [[ -n "$MP_EXPECTED_COLLECTOR_ID" ]]; then printf '%s\n' "MP_EXPECTED_COLLECTOR_ID=$MP_EXPECTED_COLLECTOR_ID" >> "$ENV_TMP"; fi
-SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET)
+SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET MFA_ENCRYPTION_KEY)
 if [[ "$PAYMENTS_ENABLED" == true ]]; then SECRET_KEYS+=(MP_ACCESS_TOKEN); fi
 for KEY in "${SECRET_KEYS[@]}"; do
   VALUE="$(aws ssm get-parameter --name "$SCOPE/$KEY" --with-decryption \
     --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
   if [[ -z "$VALUE" || "$VALUE" == *$'\n'* || "$VALUE" == *$'\r'* ]]; then
     echo "Parametro SSM vazio ou com quebra de linha: $KEY" >&2; exit 1
+  fi
+  if [[ "$KEY" == MFA_ENCRYPTION_KEY && ! "$VALUE" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    echo 'MFA_ENCRYPTION_KEY invalida no SSM.' >&2; exit 1
   fi
   printf '%s=%s\n' "$KEY" "$VALUE" >> "$ENV_TMP"
   unset VALUE

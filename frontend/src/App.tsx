@@ -19,6 +19,7 @@ import { ErrorNotice, Page } from './components/Page';
 import SplashScreen from './screens/SplashScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 import LoginScreen from './screens/LoginScreen';
+import VerifyMfaScreen from './screens/VerifyMfaScreen';
 import RegisterScreen from './screens/RegisterScreen';
 import GuideRegisterScreen from './screens/GuideRegisterScreen';
 
@@ -177,11 +178,7 @@ export default function App() {
 
                   <Route
                     path="/verify-2fa"
-                    element={
-                      <UnavailableScreen
-                        title="Verificação em duas etapas"
-                      />
-                    }
+                    element={<VerifyMfaScreen />}
                   />
 
                   <Route element={<Layout/>}>

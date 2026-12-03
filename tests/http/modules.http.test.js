@@ -12,7 +12,7 @@ const reservations=require('../../src/services/reservation.service');
 const app=require('../../src/app');
 const client={id_usuario:'10',tipo_usuario:'CLIENTE',status:'ATIVO'};
 const admin={id_usuario:'20',tipo_usuario:'ADMIN',status:'ATIVO'};
-const header=u=>`Bearer ${signToken(u)}`;
+const header=u=>`Bearer ${signToken(u, true)}`;
 beforeEach(()=>{
   jest.resetAllMocks();
   users.byId.mockImplementation(async id => String(id)==='20'?admin:client);

@@ -10,7 +10,7 @@ const app = require('../../src/app');
 const mp = require('../../src/integrations/mercadopago.client');
 const { hashPassword, signToken } = require('../../src/utils/security');
 const run = process.env.RUN_DB_TESTS === '1';
-const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
+const headers = user => ({ Authorization: `Bearer ${signToken(user,true)}` });
 const nonce = `busca-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 // Cidade fictícia exclusiva deste teste (só letras, como a validação exige).
 const CITY = `Vila ${Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('')} Ã`;
