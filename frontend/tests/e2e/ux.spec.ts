@@ -193,11 +193,20 @@ test('autenticação no celular começa o formulário perto do topo', async ({ p
   }
 });
 
-test('perfil informa que o SAC não está disponível sem levar a uma tela vazia', async ({ page }) => {
+test('perfil abre o chatbot do SAC no mesmo painel, sem levar a outra tela', async ({ page }) => {
   await fixture(page, { signedIn: true });
   await page.goto('/#/app/profile');
-  await expect(page.getByText('Atendimento online (SAC)')).toBeVisible();
+  await expect(page.getByText('Ainda não disponível')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /SAC/ })).toHaveCount(0);
+  const shortcut = page.getByRole('button', { name: /Atendimento online \(SAC\)/ });
+  await expect(shortcut).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Conversa com o SAC' })).toHaveCount(0);
+  await shortcut.click();
+  await expect(page.getByRole('region', { name: 'Conversa com o SAC' })).toBeVisible();
+  await expect(page.getByPlaceholder('Digite sua mensagem…')).toBeVisible();
+  await expect(page).toHaveURL(/#\/app\/profile$/);
+  await page.getByRole('button', { name: 'Fechar atendimento' }).click();
+  await expect(page.getByRole('region', { name: 'Conversa com o SAC' })).toHaveCount(0);
 });
 
 test('resumo da reserva mostra hospedagem, quarto, datas, noites, hóspedes, quartos, diária e total', async ({ page }) => {

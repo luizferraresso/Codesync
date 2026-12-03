@@ -21,6 +21,7 @@ tags:
 - name: Pagamentos
 - name: Ocorrências
 - name: Favoritos
+- name: Atendimento (SAC)
 - name: Administração
 - name: Áreas profissionais
 - name: Fotos
@@ -2386,6 +2387,102 @@ paths:
               schema: {type: object, properties: {data: {type: object, properties: {id_hotel: {type: string}, favorito: {type: boolean}}}}}
         '401': {$ref: '#/components/responses/Erro'}
         '422': {$ref: '#/components/responses/Erro'}
+  /api/v1/chatbot/mensagem:
+    post:
+      tags: [Atendimento (SAC)]
+      summary: Envia uma mensagem ao chatbot do SAC
+      description: >-
+        Responde pelo FAQ local ou, com chave configurada no servidor, pelo DeepSeek (falha do provedor volta ao FAQ).
+        Sem id_atendimento abre uma conversa nova; com ele, continua uma conversa ABERTA da propria conta.
+        Grava atendimento e mensagens com auditoria. Contrato sem o envelope {data} das demais rotas. Limite de 20 mensagens por minuto.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mensagem]
+              properties:
+                mensagem: {type: string, minLength: 1, maxLength: 2000}
+                id_atendimento: {type: integer, minimum: 1, nullable: true}
+      responses:
+        '200':
+          description: Resposta do SAC
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id_atendimento: {oneOf: [{type: integer}, {type: string}]}
+                  resposta: {type: string}
+                  assunto: {type: string}
+                  modo: {type: string, description: 'faq ou deepseek'}
+        '400': {$ref: '#/components/responses/Erro'}
+        '401': {$ref: '#/components/responses/Erro'}
+        '404': {$ref: '#/components/responses/Erro'}
+        '429': {$ref: '#/components/responses/Erro'}
+  /api/v1/chatbot/atendimentos/{id}/historico:
+    get:
+      tags: [Atendimento (SAC)]
+      summary: Historico de uma conversa da propria conta
+      description: Atendimento de outro usuario responde 404.
+      security: [{bearerAuth: []}]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Atendimento e mensagens em ordem
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  atendimento:
+                    type: object
+                    properties:
+                      id_atendimento: {type: string}
+                      assunto: {type: string}
+                      status: {type: string}
+                      data_inicio: {type: string, format: date-time}
+                  mensagens:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id_mensagem: {type: string}
+                        remetente: {type: string, enum: [CLIENTE, BOT, OPERADOR]}
+                        conteudo: {type: string}
+                        origem: {type: string}
+                        data_hora: {type: string, format: date-time}
+        '400': {$ref: '#/components/responses/Erro'}
+        '401': {$ref: '#/components/responses/Erro'}
+        '404': {$ref: '#/components/responses/Erro'}
+  /api/v1/chatbot/hoteis:
+    get:
+      tags: [Atendimento (SAC)]
+      summary: Hospedagens publicadas usadas como contexto do SAC
+      security: [{bearerAuth: []}]
+      parameters:
+      - name: cidade
+        in: query
+        required: false
+        schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: Hospedagens publicadas e ativas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: {type: integer}
+                  hoteis: {type: array, items: {type: object}}
+        '400': {$ref: '#/components/responses/Erro'}
+        '401': {$ref: '#/components/responses/Erro'}
 
   '/api/v1/auth/forgot-password':
     post:
