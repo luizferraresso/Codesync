@@ -21,8 +21,10 @@ module.exports = (resource) => {
     const destinationsLimit = rateLimit({windowMs:60*1000,limit:60,standardHeaders:'draft-7',legacyHeaders:false,
       handler:(_req,_res,next)=>next(new ApiError(429,'MUITAS_BUSCAS','Muitas buscas em pouco tempo; aguarde um minuto'))});
     router.get('/',optionalAuth,validate(s.hotelSearch,'query'),asyncHandler(async(req,res)=>res.json({data:await search.list(req.user,req.query)})));
+    router.get('/cidades',destinationsLimit,optionalAuth,validate(s.cityQuery,'query'),
+      asyncHandler(async(req,res)=>res.json({data:await search.cities(req.user,req.query)})));
     router.get('/destinos',destinationsLimit,optionalAuth,validate(s.destinationQuery,'query'),
-      asyncHandler(async(req,res)=>res.json({data:await search.destinations(req.user,req.query.q)})));
+      asyncHandler(async(req,res)=>res.json({data:await search.destinations(req.user,req.query.q,req.query)})));
   } else router.get('/',optionalAuth,validate(s.pagination,'query'),c.list);
   if(resource==='guias')router.get('/me',requireAuth,allowRoles('GUIA'),
     require('../utils/errors').asyncHandler(async(req,res)=>res.json({data:await require('../services/catalog.service').me(req.user)})));

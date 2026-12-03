@@ -18,6 +18,7 @@ async function fixture(page:Page,role='CLIENTE') {
     const fail=(code:number,message:string)=>route.fulfill({status:code,json:{error:{code:'TESTE',message}}});
     const pageOf=(items:any[])=>({items,limit:20,offset:0,hasMore:false});
     const photo=()=>({id:'1',principal:true,ordem:0,legenda:'Foto de teste',url_leitura:'/api/v1/media/GUIA/1',thumbnail_url:'/api/v1/media/GUIA/1/thumbnail'});
+    if(path==='/hoteis/cidades')return respond({items:state.hotel.estado==='APROVADA'&&state.app.quartos.length?[{chave:'uberaba|MG',cidade:'Uberaba',uf:'MG',hoteis:1}]:[],total:state.hotel.estado==='APROVADA'&&state.app.quartos.length?1:0,limit:24,offset:0,hasMore:false});
     if(path==='/usuarios/me')return respond(state.user);
     if(path==='/auth/login')return respond({user:state.user,token:'fixture-session-not-real'});
     if(path==='/hoteis')return respond(state.hotel.estado==='APROVADA'?[{...state.hotel.dados,id_hotel:'7',status:'ATIVO',estado_publicacao:'APROVADA',versao:state.hotel.versao}]:[]);
@@ -95,11 +96,12 @@ test('conflito de versão preserva formulário e mostra erro ao guia',async({pag
 
 test('admin aprova hospedagem na fila e ela aparece no catálogo',async({page})=>{
   const state=await fixture(page,'ADMIN');state.hotel.estado='ENVIADA';
+  state.app.quartos.push({id_tipo_quarto:'9',id_hotel:'7',dados:{nome:'Quarto publicado',capacidade:2,valor_diaria:'150.00',quantidade_disponivel:1},estado:'APROVADA',versao:1});
   await page.goto('/#/app/admin/cadastros');await page.getByRole('link',{name:/Pousada de teste/}).click();
   await page.getByRole('button',{name:'Aprovar ou reprovar',exact:true}).click();await page.getByRole('button',{name:'Aprovar cadastro',exact:true}).click();
   await expect(page.getByText('Cadastro aprovado e publicado.',{exact:true})).toBeVisible();
   expect(state.requests.find(item=>item.path.endsWith('/decisao'))?.key).toMatch(/^[0-9a-f-]{36}$/);
-  await page.goto('/#/app/home');await expect(page.getByRole('heading',{name:'Pousada de teste'})).toBeVisible();
+  await page.goto('/#/app/home');await page.getByRole('link',{name:'Ver hospedagens em Uberaba, MG'}).click();await expect(page.getByRole('heading',{name:'Pousada de teste'})).toBeVisible();
 });
 
 test('foto inválida é recusada e imagem válida usa multipart com prévia',async({page})=>{

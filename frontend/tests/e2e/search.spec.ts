@@ -16,6 +16,7 @@ async function fixture(page: Page, loggedIn = true) {
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const path = url.pathname.replace('/api/v1', '');
     const respond = (data: unknown, status = 200) => route.fulfill({ status, json: { data } });
+    if (path === '/hoteis/cidades') return respond({items:[{chave:'uberlandia|MG',cidade:city.cidade,uf:'MG',hoteis:1}],total:1,limit:24,offset:0,hasMore:false});
     const error = (status: number, code: string) => route.fulfill({ status, json: { error: { code, message: 'Falha simulada' } } });
     if (path === '/usuarios/me') return respond({ id_usuario: '5', nome: 'Maria Exemplo', email: 'maria@example.test', telefone: null, data_nascimento: null, tipo_usuario: 'CLIENTE', status: 'ATIVO' });
     if (path === '/hoteis/destinos') { state.suggestions.push(url.searchParams.get('q')!); return respond(url.searchParams.get('q') === 'Inexistente' ? [] : [city, district]); }
@@ -63,7 +64,7 @@ for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const state = await fixture(page);
     await page.goto('/#/app/home');
-    await expect(page.getByRole('heading', { name: 'Pousada Exemplo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Escolha seu destino', exact: true })).toBeVisible();
     await check(page, 'barra', info);
     await openWhere(page, width);
     await expect(page.getByRole('listbox', { name: 'Buscas recentes' }).getByRole('option')).toHaveCount(1);

@@ -18,6 +18,7 @@ async function fixture(page: Page, { role = 'ADMIN', session = true } = {}) {
     if (!url.pathname.startsWith('/api/v1/')) return route.continue();
     const path = url.pathname.replace('/api/v1', '');
     const respond = (data: unknown) => route.fulfill({ json: { data } });
+    if (path === '/hoteis/cidades') return respond({items:[{chave:'cidade exemplo|SP',cidade:'Cidade Exemplo',uf:'SP',hoteis:1}],total:1,limit:24,offset:0,hasMore:false});
     if (path === '/usuarios/me') return session ? respond({ id_usuario: '5', nome: 'Pessoa de demonstração', email: 'demo@example.test', tipo_usuario: role, status: 'ATIVO' }) : route.fulfill({ status: 401, json: { error: { code: 'TOKEN_AUSENTE', message: 'Entre' } } });
     if (path === '/hoteis') return respond([hotel, { ...hotel, id_hotel: '8', nome: 'Hotel de demonstração', categoria: 'HOTEL' }]);
     if (path === '/hoteis/7') return respond(hotel);

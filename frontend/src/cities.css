@@ -1,0 +1,27 @@
+.city-destinations { min-width: 0; }
+.city-destinations .results-heading { align-items: flex-start; gap: 1.25rem; }
+.city-destinations .results-heading p { max-width: 44rem; }
+.city-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+.city-card { min-width: 0; border: 1px solid var(--line); border-radius: 1.4rem; background: var(--surface-raised); overflow: clip; box-shadow: 0 8px 28px #17203308; }
+.city-card-link { display: block; border-radius: 1.4rem; text-decoration: none; color: var(--ink); }
+.city-card-link:focus-visible { outline-offset: -4px; }
+.city-card-media { aspect-ratio: 8 / 5; overflow: hidden; background: var(--surface-soft); }
+.city-card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.city-card-link:hover img { transform: scale(1.025); }
+.city-card-body { padding: 1.2rem 1.4rem; }
+.city-state { display: inline-block; color: var(--brand-ink); background: var(--surface-soft); border-radius: .5rem; padding: .1rem .55rem; font-size: .875rem; font-weight: 700; margin-bottom: .65rem; }
+.city-card h3 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; margin-bottom: .35rem; }
+.city-card-body p { font-size: 1rem; color: var(--muted); }
+.city-card-action { display: inline-block; margin-top: .9rem; color: var(--brand-ink); font-size: .875rem; font-weight: 700; }
+.city-photo-credit { border-top: 1px solid var(--line); font-size: .8125rem; color: var(--muted); padding: .65rem 1.4rem; overflow-wrap: anywhere; }
+.city-photo-credit summary { cursor: pointer; min-height: 1.75rem; padding-block: .25rem; }
+.city-photo-credit p { padding-block: .5rem; }
+.city-photo-credit a { text-decoration: underline; color: var(--brand-ink); }
+.city-image-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; width: 100%; height: 100%; color: var(--brand-ink); font-size: 1.2rem; font-weight: 700; }
+.city-loading { padding: 2.5rem; text-align: center; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); }
+.city-load-more { display: flex; margin: 1.5rem auto 0; }
+.city-selected { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-bottom: 1.5rem; }
+.city-selected h2 { margin: 0; }
+@media (max-width: 1000px) { .city-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 639px) { .city-grid { grid-template-columns: minmax(0,1fr); gap: 1.1rem; } .city-card-body { padding: 1rem 1.15rem; } .city-photo-credit { padding-inline: 1.15rem; } }
+@media (prefers-reduced-motion: reduce) { .city-card-media img { transition: none; } }

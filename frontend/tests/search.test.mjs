@@ -1,8 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingQuery, guestsLabel, normalize, parseSearch, periodLabel, placeLabel, searchError, searchToParams } from '../src/lib/search.ts';
+import { bookingQuery, guestsLabel, normalize, parseSearch, periodLabel, placeLabel, searchError, searchToParams, resolveDestination,destinationTerm,cityParams } from '../src/lib/search.ts';
 const now = Date.parse('2026-12-03T23:30:00Z');
 const valid = { cidade: 'Uberlândia', uf: 'MG', bairro: 'Centro', checkin: '2026-12-04', checkout: '2026-12-07', hospedes: 3 };
+test('texto ambíguo não escolhe primeira sugestão; UF digitada resolve o município correto',()=>{
+  const a={tipo:'CIDADE',cidade:'São João',uf:'MG',bairro:null,rotulo:'São João, MG'},b={...a,uf:'SP',rotulo:'São João, SP'};
+  assert.equal(resolveDestination('São João',[a,b]),null);assert.equal(resolveDestination('sao joao, sp',[a,b]),b);
+  assert.deepEqual(destinationTerm(' São João - SP '),{term:'São João',uf:'SP'});assert.equal(resolveDestination('São João',[]),null);
+  assert.equal(resolveDestination('sao jo',[a]),a);
+});
+test('troca de cidade remove o bairro e preserva apenas datas/hóspedes',()=>{
+  assert.equal(cityParams(valid).toString(),'checkin=2026-12-04&checkout=2026-12-07&hospedes=3');
+});
 test('normaliza acentos, caixa e espaços', () => assert.equal(normalize('  UBERLÂNDIA  MG '), 'uberlandia mg'));
 test('critérios fazem ida e volta pela URL, sem campos alheios', () => {
   assert.deepEqual(parseSearch(searchToParams(valid)), valid);

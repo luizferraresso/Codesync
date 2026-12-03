@@ -1,5 +1,7 @@
 # HospedJá — estado atual do projeto
 
+**Implementação local em 03/12/2026, ainda sem publicação:** [cidades em cards e correção da busca](planos/cidades/README.md), na branch isolada `feat/cidades-cards-busca`, a partir de `4f64f99`. O início passa a oferecer destinos com fotos licenciadas e a busca compartilha a elegibilidade de quartos, ofertas e cidades. Os registros de produção abaixo continuam descrevendo suas próprias publicações.
+
 **Publicado em produção em 03/12/2026, por volta das 16h15:** `main` `a03f59c`, com modo escuro (PR #24), depois da reserva (#25), busca (#26), estornos e penalidades com decisão humana (#27) e **login com código por e-mail** (#28, entrega do Victor). Migrações 007 e 008 aplicadas depois do snapshot `hospedja-pre-p1-20261203-1910`. Detalhes na tabela de publicação abaixo. Revisão dos estornos: [revisão da entrega](revisao-estornos-2026-12-03/REVISAO.md).
 
 **Documento oficial para a apresentação de 03/12/2026.** Os demais relatórios datados em `docs/` são históricos e registram o estado de cada etapa.
