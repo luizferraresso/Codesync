@@ -43,6 +43,8 @@ WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_fot
 MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'
 # Login por e-mail: chave HMAC de 64 hex, criada uma única vez pelo responsável (não rotacionar a cada deploy).
 MFA_KEY_PARAMETER = '/hospedja/prod/MFA_ENCRYPTION_KEY'
+# SAC com IA: chave da API do DeepSeek, criada pelo responsável. Todo deploy com IA repete HOSPEDJA_SAC_AI_ENABLED=true.
+DEEPSEEK_KEY_PARAMETER = '/hospedja/prod/DEEPSEEK_API_KEY'
 
 
 def required(name):
@@ -321,6 +323,23 @@ def mfa_config():
         raise SystemExit(f'Crie {MFA_KEY_PARAMETER} como SecureString (openssl rand -hex 32) antes do deploy.')
 
 
+def sac_ai_config():
+    # SAC com IA: HOSPEDJA_SAC_AI_ENABLED=true liga o DeepSeek (DEEPSEEK_MOCK=false). Sem ela, só FAQ.
+    enabled = os.environ.get('HOSPEDJA_SAC_AI_ENABLED', 'false').strip().lower()
+    if enabled not in ('true', 'false'):
+        raise SystemExit('HOSPEDJA_SAC_AI_ENABLED deve ser true ou false.')
+    model = os.environ.get('HOSPEDJA_DEEPSEEK_MODEL', 'deepseek-flash').strip()
+    if not re.fullmatch(r'[A-Za-z0-9._-]{1,64}', model):
+        raise SystemExit('HOSPEDJA_DEEPSEEK_MODEL inválido.')
+    if enabled == 'true':
+        # Só metadados; a validade da chave e do modelo é conferida na EC2 (GET /models, sem tokens).
+        found = aws('ssm', 'describe-parameters', '--parameter-filters', f'Key=Name,Values={DEEPSEEK_KEY_PARAMETER}',
+                    '--region', REGION, '--output', 'json')['Parameters']
+        if not found or found[0].get('Type') != 'SecureString':
+            raise SystemExit(f'Crie {DEEPSEEK_KEY_PARAMETER} como SecureString antes de ligar o SAC com IA.')
+    return enabled, model
+
+
 def safe_sender():
     # O remetente vai para o api.env e para o shell remoto: só um e-mail simples é aceito.
     sender = required('HOSPEDJA_SES_FROM')
@@ -335,12 +354,14 @@ def phase_deploy():
     sender = safe_sender()
     payments, collector, live = payments_config()
     mfa_config()
+    sac_ai, model = sac_ai_config()
     script = f'''#!/usr/bin/env bash
 set -Eeuo pipefail
 umask 077
 cd {info['release']}
 test -z "$(git status --porcelain)"
-AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL={shlex.quote(sender)} APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID={shlex.quote(collector)} MP_EXPECTED_LIVE_MODE={live} bash aws/deploy-ec2.sh
+AWS_REGION={REGION} CORS_ORIGINS={PUBLIC} PASSWORD_RESET_ENABLED=true SES_FROM_EMAIL={shlex.quote(sender)} APP_PUBLIC_URL={PUBLIC} PAYMENTS_ENABLED={payments} MP_EXPECTED_COLLECTOR_ID={shlex.quote(collector)} MP_EXPECTED_LIVE_MODE={live} SAC_AI_ENABLED={sac_ai} DEEPSEEK_MODEL={shlex.quote(model)} bash aws/deploy-ec2.sh
+grep -E '^DEEPSEEK_(MOCK|MODEL)=' /etc/hospedja/api.env
 docker inspect --format 'revision={{{{index .Config.Labels "org.opencontainers.image.revision"}}}} commit={{{{index .Config.Labels "com.hospedja.source-commit"}}}} status={{{{.State.Status}}}} user={{{{.Config.User}}}}' hospedja-api
 docker inspect --format '{{{{range .Mounts}}}}{{{{.Destination}}}} {{{{end}}}}' hospedja-api
 docker exec hospedja-api node scripts/preflight-deploy.js

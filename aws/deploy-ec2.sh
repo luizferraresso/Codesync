@@ -49,6 +49,15 @@ fi
 if [[ "$MP_EXPECTED_LIVE_MODE" == true && -z "$MP_EXPECTED_COLLECTOR_ID" ]]; then
   echo 'MP_EXPECTED_LIVE_MODE=true exige MP_EXPECTED_COLLECTOR_ID (conta vendedora de teste).' >&2; exit 2
 fi
+# SAC com IA (DeepSeek). Desligado por padrao (responde pelo FAQ local); ligado, a chave vem do SSM.
+SAC_AI_ENABLED="${SAC_AI_ENABLED:-false}"
+DEEPSEEK_MODEL="${DEEPSEEK_MODEL:-deepseek-flash}"
+if [[ "$SAC_AI_ENABLED" != true && "$SAC_AI_ENABLED" != false ]]; then
+  echo 'SAC_AI_ENABLED deve ser true ou false.' >&2; exit 2
+fi
+if [[ ! "$DEEPSEEK_MODEL" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; then
+  echo 'DEEPSEEK_MODEL invalido.' >&2; exit 2
+fi
 # Fotos (P3): volume nomeado preservado entre deploys e rollbacks.
 MEDIA_VOLUME="hospedja-media"
 MEDIA_MOUNT="$MEDIA_VOLUME:/var/lib/hospedja/media"
@@ -118,10 +127,17 @@ printf '%s\n' \
   'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
   "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" 'MFA_MAIL_PROVIDER=ses' \
   "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" "MP_EXPECTED_LIVE_MODE=$MP_EXPECTED_LIVE_MODE" > "$ENV_TMP"
+# Explicito nos dois sentidos: sem a linha, o codigo assume DEEPSEEK_MOCK=true (so FAQ).
+if [[ "$SAC_AI_ENABLED" == true ]]; then
+  printf '%s\n' 'DEEPSEEK_MOCK=false' "DEEPSEEK_MODEL=$DEEPSEEK_MODEL" >> "$ENV_TMP"
+else
+  printf '%s\n' 'DEEPSEEK_MOCK=true' >> "$ENV_TMP"
+fi
 if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
 if [[ -n "$MP_EXPECTED_COLLECTOR_ID" ]]; then printf '%s\n' "MP_EXPECTED_COLLECTOR_ID=$MP_EXPECTED_COLLECTOR_ID" >> "$ENV_TMP"; fi
 SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET MFA_ENCRYPTION_KEY)
 if [[ "$PAYMENTS_ENABLED" == true ]]; then SECRET_KEYS+=(MP_ACCESS_TOKEN); fi
+if [[ "$SAC_AI_ENABLED" == true ]]; then SECRET_KEYS+=(DEEPSEEK_API_KEY); fi
 for KEY in "${SECRET_KEYS[@]}"; do
   VALUE="$(aws ssm get-parameter --name "$SCOPE/$KEY" --with-decryption \
     --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
@@ -130,6 +146,17 @@ for KEY in "${SECRET_KEYS[@]}"; do
   fi
   if [[ "$KEY" == MFA_ENCRYPTION_KEY && ! "$VALUE" =~ ^[0-9a-fA-F]{64}$ ]]; then
     echo 'MFA_ENCRYPTION_KEY invalida no SSM.' >&2; exit 1
+  fi
+  if [[ "$KEY" == DEEPSEEK_API_KEY ]]; then
+    # Chave recusada ou modelo inexistente fariam o SAC voltar ao FAQ em silencio: confere antes.
+    # GET /models nao consome tokens; a chave vai pelo stdin, nunca na linha de comando.
+    MODELS="$(printf 'Authorization: Bearer %s\n' "$VALUE" | curl --fail --silent --show-error \
+      --max-time 15 -H @- https://api.deepseek.com/models)" || {
+      echo 'DEEPSEEK_API_KEY recusada pela API do DeepSeek (ou API indisponivel).' >&2; exit 1; }
+    if ! printf '%s' "$MODELS" | grep -Eq "\"id\"[[:space:]]*:[[:space:]]*\"$DEEPSEEK_MODEL\""; then
+      echo "Modelo $DEEPSEEK_MODEL nao disponivel para esta chave do DeepSeek." >&2; exit 1
+    fi
+    unset MODELS
   fi
   printf '%s=%s\n' "$KEY" "$VALUE" >> "$ENV_TMP"
   unset VALUE

@@ -19,6 +19,15 @@ else echo 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; fi
 STUB
 cat > "$STUBS/curl" <<'STUB'
 #!/usr/bin/env bash
+if [[ -n "${STATE:-}" ]]; then printf '%s\n' "$*" >> "$STATE/curl"; fi
+if [[ $* == *api.deepseek.com/models* ]]; then
+  # A chave chega so pelo stdin (cabecalho); DEEPSEEK_STUB simula recusa da chave.
+  header="$(cat)"
+  [[ $header == 'Authorization: Bearer ficticio_apenas_teste_sem_credenciais_reais_32_chars' ]] || exit 22
+  [[ ${DEEPSEEK_STUB:-ok} == ok ]] || exit 22
+  printf '%s' '{"object":"list","data":[{"id":"deepseek-flash","object":"model"},{"id":"deepseek-pro","object":"model"}]}'
+  exit 0
+fi
 while (( $# )); do
   if [[ $1 == -o ]]; then printf '%s\n' 'CA FICTICIA' > "$2"; exit 0; fi
   shift
@@ -91,6 +100,9 @@ for CASE in dirty build preflight candidate frontend promotion unhealthy success
     grep -Eq '^MFA_ENCRYPTION_KEY=(ab){32}$' /etc/hospedja/api.env
     grep -q -- '--name /hospedja/prod/MFA_ENCRYPTION_KEY --with-decryption' "$STATE/aws"
     if grep -q 'abababab' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+    # SAC com IA desligado por padrao: DEEPSEEK_MOCK=true explicito e chave nem lida do SSM.
+    grep -q '^DEEPSEEK_MOCK=true$' /etc/hospedja/api.env
+    if grep -q 'DEEPSEEK_API_KEY' /etc/hospedja/api.env "$STATE/aws"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
     if grep -q '^MP_ACCESS_TOKEN=' /etc/hospedja/api.env; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
     if grep -q 'MP_ACCESS_TOKEN' "$STATE/aws"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
   else
@@ -154,4 +166,30 @@ status=0; MFA_KEY_STUB=curta bash /source/deploy-ec2.sh > "$STATE/output" 2>&1 |
 [[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
 if grep -q 'curta' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
 echo 'OK deploy: login por e-mail exige remetente e chave valida'
-echo 'OK: 12 cenarios, pagamento, login por e-mail, frontend, rollback e permissoes; nenhuma chamada AWS real.'
+# SAC com IA ligado: DEEPSEEK_MOCK=false, chave do SSM conferida em /models sem aparecer em argumentos ou saida.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+SAC_AI_ENABLED=true bash /source/deploy-ec2.sh > "$STATE/output" 2>&1
+grep -q '^DEEPSEEK_MOCK=false$' /etc/hospedja/api.env
+grep -q '^DEEPSEEK_MODEL=deepseek-flash$' /etc/hospedja/api.env
+grep -q '^DEEPSEEK_API_KEY=ficticio_apenas_teste_sem_credenciais_reais_32_chars$' /etc/hospedja/api.env
+grep -q -- '--name /hospedja/prod/DEEPSEEK_API_KEY --with-decryption' "$STATE/aws"
+grep -q 'api.deepseek.com/models' "$STATE/curl"
+if grep -q 'ficticio_apenas_teste' "$STATE/curl" "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+[[ $(cat "$STATE/hospedja-api") == new ]]
+echo 'OK deploy: SAC com IA ligado'
+# Chave recusada ou modelo indisponivel: aborta antes de gravar o api.env, versao ativa preservada.
+before="$(sha256sum /etc/hospedja/api.env)"
+for args in 'DEEPSEEK_STUB=recusa' 'DEEPSEEK_MODEL=modelo-inexistente'; do
+  CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+  echo old > "$STATE/hospedja-api"
+  status=0; env SAC_AI_ENABLED=true $args bash /source/deploy-ec2.sh > "$STATE/output" 2>&1 || status=$?
+  [[ $status != 0 && $(cat "$STATE/hospedja-api") == old ]] || { echo "FALHA: aceito com $args" >&2; exit 1; }
+  [[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
+done
+for args in 'SAC_AI_ENABLED=sim' 'DEEPSEEK_MODEL=a;id' "DEEPSEEK_MODEL=x${nl}DEEPSEEK_MOCK=true"; do
+  status=0; env "$args" bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]] || { echo "FALHA: valor aceito: $args" >&2; exit 1; }
+done
+echo 'OK deploy: SAC com IA recusa chave invalida, modelo ausente e valores inseguros'
+echo 'OK: 14 cenarios, pagamento, login por e-mail, SAC com IA, frontend, rollback e permissoes; nenhuma chamada AWS real.'
