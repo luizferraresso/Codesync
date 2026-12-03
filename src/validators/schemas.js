@@ -169,6 +169,18 @@ const reservaPatch = z.object({
   observacoes: optional(2000)
 }).strict();
 
+// Passeio com guia: o valor vem da diária do guia, lida no servidor; o cliente nunca envia preço.
+const hhmm = value => (value ? value.slice(0, 5) : value);
+const passeioCreate = z.object({
+  id_guia: bigintId,
+  data_servico: date,
+  quantidade_pessoas: positiveInt.max(50),
+  horario_inicio: time,
+  horario_fim: time,
+  observacoes: optional(1000)
+}).strict().refine(x => !x.horario_inicio || !x.horario_fim || hhmm(x.horario_fim) > hhmm(x.horario_inicio),
+  'O horario de fim deve ser depois do inicio');
+
 const pagamentoCreate = z.object({
   id_reserva: bigintId,
   valor: nonnegative,
@@ -215,6 +227,7 @@ module.exports = {
   guiaPatch,
   reservaCreate,
   reservaPatch,
+  passeioCreate,
   pagamentoCreate,
   guideReject,
   occurrenceCreate,

@@ -4,6 +4,7 @@ import Logo from '../components/Logo';
 import Icon from '../components/Icon';
 import { Empty, ErrorNotice, Page } from '../components/Page';
 import { PublishedPhotos } from '../components/PhotoManager';
+import TourRequestForm from '../components/TourRequestForm';
 import { useCatalog } from '../context/CatalogContext';
 import { useAuth } from '../context/AuthContext';
 import { amenitiesOf, lowestRate, money, placeOf, roomFacts } from '../lib/format';
@@ -174,12 +175,15 @@ export function HotelDetailScreen({ roomsOnly = false, roomOnly = false }: { roo
 export function GuidesCatalogScreen() {
   const { guides, loading, error, ready } = useCatalog();
   const [query, setQuery] = useState('');
+  // Atalho da reserva de hotel (?de=&ate=): as datas da estadia seguem para a página do guia.
+  const { search } = useLocation();
   const matches = guides.filter(guide => `${guide.nome} ${guide.especialidade ?? ''} ${guide.area_atuacao ?? ''}`.toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR')));
   const showList = ready || (!loading && !error);
   return <Page title="Guias locais" wide>
+    {search.includes('de=') && <p className="notice">Escolha um guia para um passeio durante a sua estadia. O passeio é uma reserva separada da hospedagem.</p>}
     {(guides.length > 0 || query) && <div className="catalog-search !mt-0"><Icon name="search" size={20} /><input aria-label="Buscar guia" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, especialidade ou região" /></div>}
     <div className="results-heading"><p>{showList && `${matches.length} ${matches.length === 1 ? 'profissional' : 'profissionais'}`}</p><CatalogStatus /></div>
-    {showList && (matches.length ? <div className="guide-grid">{matches.map(guide => <Link key={guide.id_guia} className="card guide-card" to={`/app/guide/${guide.id_guia}`}>
+    {showList && (matches.length ? <div className="guide-grid">{matches.map(guide => <Link key={guide.id_guia} className="card guide-card" to={`/app/guide/${guide.id_guia}${search}`}>
       <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} cover fallback={<PhotoPlaceholder guide />} />
       <h2 className="font-display font-semibold text-lg mt-2">{guide.nome}</h2><p className="text-violet-700 text-sm">{guide.especialidade || 'Guia de turismo'}</p>
       <p className="text-gray-500 text-sm flex gap-2 items-center"><Icon name="pin" size={16} />{guide.area_atuacao || 'Área de atuação não informada'}</p>
@@ -200,7 +204,7 @@ export function GuideDetailScreen() {
       <PublishedPhotos resource="guias" id={guide.id_guia} title={guide.nome} version={guide.versao} fallback={<PhotoPlaceholder guide />} />
       <div className="card"><h2 className="detail-section-title">Conheça o profissional</h2><p className="detail-prose whitespace-pre-line">{guide.descricao || 'Apresentação não informada.'}</p>
         {guide.servicos_oferecidos && <><h3 className="detail-section-title mt-6">Serviços oferecidos</h3><p className="detail-prose whitespace-pre-line">{guide.servicos_oferecidos}</p></>}
-      </div><p className="notice">A contratação de guias ainda não está disponível pelo HospedJá. Esta página apresenta o profissional publicado.</p>
+      </div><TourRequestForm guide={guide} />
     </> : <Empty>Guia não encontrado ou indisponível.</Empty>)}
   </Page>;
 }

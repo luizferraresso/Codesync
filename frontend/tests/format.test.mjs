@@ -1,6 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { area, lowestRate, placeOf, plural, reservationState, roomFacts } from '../src/lib/format.ts';
+import { area, lowestRate, placeOf, plural, reservationState, roomFacts, timeRange, tourState } from '../src/lib/format.ts';
+
+test('passeio com guia: situação para cliente e guia e horário opcional', () => {
+  assert.equal(tourState('AGUARDANDO_ACEITE').label, 'Aguardando aceite do guia');
+  assert.equal(tourState('AGUARDANDO_ACEITE', 'guia').label, 'Nova solicitação');
+  assert.equal(tourState('AGUARDANDO_PAGAMENTO').label, 'Aceito: pague para confirmar');
+  assert.equal(tourState('PAGA').tone, 'confirmed');
+  assert.equal(tourState('VENCIDA').tone, 'other');
+  assert.equal(tourState('CANCELADA').label, 'Cancelado');
+  assert.equal(tourState('CANCELADA', 'guia').label, 'Encerrada');
+  assert.equal(timeRange('09:00:00', '12:30:00'), '09:00 às 12:30');
+  assert.equal(timeRange('09:00', null), 'a partir das 09:00');
+  assert.equal(timeRange(null, '17:00'), 'até 17:00');
+  assert.equal(timeRange(null, null), 'horário a combinar');
+});
 
 test('textos naturais de quartos: plural, área e fatos na ordem de comparação', () => {
   assert.equal(plural(1, 'cama', 'camas'), '1 cama');

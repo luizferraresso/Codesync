@@ -46,3 +46,21 @@ export function reservationState(status: string, total: string | number | null |
   const label = status ? status.charAt(0) + status.slice(1).toLocaleLowerCase('pt-BR').replaceAll('_', ' ') : 'Sem situação';
   return { label, tone: 'other', help: 'Consulte os detalhes desta reserva.' };
 }
+/** Situação do passeio com guia (derivada no servidor) em linguagem do usuário. */
+export function tourState(situacao: string, viewer: 'cliente' | 'guia' = 'cliente'): ReservationState {
+  const guide = viewer === 'guia';
+  if (situacao === 'AGUARDANDO_ACEITE') return { label: guide ? 'Nova solicitação' : 'Aguardando aceite do guia', tone: 'pending',
+    help: guide ? 'Aceite para reservar esta data ou recuse se não puder atender.' : 'O guia ainda vai responder. Nada foi cobrado.' };
+  if (situacao === 'AGUARDANDO_PAGAMENTO') return { label: guide ? 'Aceito · aguardando pagamento' : 'Aceito: pague para confirmar', tone: 'pending',
+    help: guide ? 'A data está reservada para este cliente. O passeio é confirmado quando o pagamento for aprovado.' : 'O guia aceitou. Pague pelo Mercado Pago para confirmar o passeio.' };
+  if (situacao === 'PAGA') return { label: 'Confirmado', tone: 'confirmed', help: guide ? 'Pagamento aprovado. Combine o encontro com o cliente pelos contatos abaixo.' : 'Pagamento aprovado. Combine o encontro com o guia pelos contatos abaixo.' };
+  if (situacao === 'VENCIDA') return { label: 'Data passada', tone: 'other', help: 'A data do passeio já passou sem confirmação.' };
+  return { label: guide ? 'Encerrada' : 'Cancelado', tone: 'cancelled', help: guide ? 'Solicitação recusada, liberada ou cancelada.' : 'Passeio recusado pelo guia ou cancelado.' };
+}
+/** Horário opcional do passeio (HH:MM). */
+export function timeRange(start?: string | null, end?: string | null): string {
+  const hhmm = (value?: string | null) => (value ? value.slice(0, 5) : '');
+  if (start && end) return `${hhmm(start)} às ${hhmm(end)}`;
+  if (start) return `a partir das ${hhmm(start)}`;
+  return end ? `até ${hhmm(end)}` : 'horário a combinar';
+}

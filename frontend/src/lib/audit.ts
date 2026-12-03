@@ -27,7 +27,7 @@ export const auditEvents: [string, AuditDomain, string][] = [
   ['ATENDIMENTO_CRIADO', 'ATENDIMENTO', 'Atendimento iniciado'], ['ATENDIMENTO_ALTERADO', 'ATENDIMENTO', 'Atendimento atualizado'], ['ATENDIMENTO_ENCERRADO', 'ATENDIMENTO', 'Atendimento encerrado'],
   ['MENSAGEM_CRIADO', 'MENSAGEM', 'Mensagem registrada'], ['MENSAGEM_ALTERADO', 'MENSAGEM', 'Mensagem atualizada'], ['MENSAGEM_ENCERRADO', 'MENSAGEM', 'Mensagem encerrada'],
   ['PENALIDADE_CRIADO', 'PENALIDADE', 'Penalidade registrada'], ['PENALIDADE_ALTERADO', 'PENALIDADE', 'Penalidade atualizada'], ['PENALIDADE_ENCERRADO', 'PENALIDADE', 'Penalidade encerrada'],
-  ['RESERVA_CONFIRMADA', 'RESERVA', 'Reserva confirmada'], ['PAGAMENTO_STATUS_ATUALIZADO', 'PAGAMENTO', 'Situação do pagamento atualizada'], ['PAGAMENTO_ESTORNO', 'PAGAMENTO', 'Estorno de pagamento registrado'], ['PAGAMENTO_CHECKOUT_INICIADO', 'PAGAMENTO', 'Checkout Mercado Pago iniciado'],
+  ['RESERVA_CONFIRMADA', 'RESERVA', 'Reserva confirmada'], ['PAGAMENTO_STATUS_ATUALIZADO', 'PAGAMENTO', 'Situação do pagamento atualizada'], ['PAGAMENTO_ESTORNO', 'PAGAMENTO', 'Estorno de pagamento registrado'], ['PAGAMENTO_CHECKOUT_INICIADO', 'PAGAMENTO', 'Checkout Mercado Pago iniciado'], ['PASSEIO_SOLICITADO', 'RESERVA', 'Passeio com guia solicitado'], ['PASSEIO_ACEITO', 'RESERVA', 'Passeio aceito pelo guia'], ['PASSEIO_RECUSADO', 'RESERVA', 'Passeio recusado pelo guia'], ['PASSEIO_LIBERADO_PELO_GUIA', 'RESERVA', 'Data do passeio liberada pelo guia'],
 ];
 export const eventLabel = (event: string) => auditEvents.find(([name]) => name === event)?.[2] || 'Evento histórico sem classificação';
 export const resultLabel = (result: AuditResult | null) => result ? { SUCESSO: 'Sucesso', FALHA: 'Falha', NEGADO: 'Negado' }[result] : 'Não informado';

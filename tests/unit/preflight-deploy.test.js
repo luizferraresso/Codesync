@@ -70,6 +70,9 @@ test('preflight aceita GRANT por tabela nas tabelas novas e informa só a faltan
   // SAC (chatbot): sem GRANT em atendimento e mensagens, o deploy para antes de promover a API.
   const noSac = database({ grants: perTable(professionalTables.filter(t => !['tb_atendimento', 'tb_mensagem'].includes(t))) });
   await expect(preflight(noSac, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_atendimento, tb_mensagem$/);
+  // Passeio com guia: sem GRANT em tb_reserva_guia, o deploy para antes de promover a API.
+  const noTour = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_reserva_guia')) });
+  await expect(preflight(noTour, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_reserva_guia$/);
 });
 
 test('ALL PRIVILEGES no schema (banco local de testes) satisfaz a verificação', async () => {

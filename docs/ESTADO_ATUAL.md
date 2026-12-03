@@ -59,6 +59,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site e app) |
 | Reservas | Reserva de quarto com total calculado no servidor; rascunho sem quarto; cancelamento sem pagamento em andamento. Pagamento pelo Checkout Pro do Mercado Pago (modo de teste) atrás da chave `PAYMENTS_ENABLED` — veja a seção abaixo |
 | Atendimento (SAC) | Chatbot flutuante nas telas logadas, também aberto pelo atalho "Atendimento online (SAC)" do Perfil. Em produção responde pelo FAQ local (sem chave do DeepSeek no servidor); conversa e mensagens ficam na conta, com auditoria |
+| Passeios com guia | **Na branch `feat/contratacao-guias`, ainda não publicado.** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 
 **Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
@@ -87,6 +88,27 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 - Links criados antes de 03/12 (sem validade no Mercado Pago) expiram localmente 1 dia após a criação e seguem conferidos por 30 dias. Pagamento feito num link antigo depois de a reserva ser cancelada ou já paga por outra tentativa não é estornado automaticamente (sem estorno nesta versão); a validade de 30 minutos reduz essa janela.
 - O cadastro público ainda permite inferir, com tentativas limitadas, que um e-mail ou CPF existe; eliminar isso exige confirmação de e-mail, fora do recorte.
 - No app Android o checkout abre no navegador do aparelho; depois de pagar, o cliente volta ao app e usa "Verificar pagamento".
+
+## Passeio com guia (ainda não publicado)
+
+Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/ROTAS_E_PERMISSOES.md`.
+
+| Etapa | Como funciona |
+| --- | --- |
+| Solicitação | `POST /api/v1/passeios` cria uma **reserva própria do passeio** (`tb_reserva` PENDENTE, sem quarto, check-in = data do passeio) e a contratação em `tb_reserva_guia` (PENDENTE), na mesma transação auditada (`PASSEIO_SOLICITADO`). O valor é a diária do guia, lida no servidor e congelada; preço enviado pelo cliente é recusado. Só guias internos (com conta para aceitar), aprovados, ativos, publicados e com diária; o catálogo indica `contratavel`. Data de amanhã até 180 dias; no máximo 5 solicitações pendentes por cliente; `Idempotency-Key` obrigatória |
+| Aceite | O guia aceita ou recusa em `/guias/me/contratacoes`. O aceite bloqueia a linha do guia (`FOR UPDATE`): um passeio por dia, e as outras solicitações pendentes do mesmo dia são recusadas automaticamente. Aceites concorrentes no mesmo dia: um confirma, o outro recebe 409 (teste com MySQL real) |
+| Pagamento | Só depois do aceite (antes: 409 `AGUARDANDO_ACEITE_GUIA`), pelo mesmo Checkout Pro e com as mesmas conferências da reserva de quarto. Aprovado confirma a reserva do passeio. O dinheiro vai para a conta recebedora do grupo |
+| Cancelamento | O cliente cancela pelo `DELETE /reservas/:id` (mesmas regras de pagamento); a contratação é encerrada junto. O guia pode liberar a data só antes de qualquer tentativa de pagamento. Pago, não cancela (sem estorno) |
+| Privacidade | Antes do pagamento, o guia vê só o primeiro nome do cliente, a data, as pessoas e a mensagem; depois do pagamento, cliente e guia veem nome, e-mail e telefone um do outro. Nunca CPF |
+
+**Limites conhecidos (fora do recorte):**
+- **Repasse ao guia:** o pagamento cai na conta do grupo; o repasse fica para a próxima rodada (`docs/planos/PLANO_REPASSE_GUIAS.md`).
+- Sem estorno, sem cancelamento de passeio pago e sem desistência do guia depois que o cliente iniciou o pagamento.
+- Sem aviso por e-mail: o guia precisa abrir a Área do guia para ver os pedidos. Solicitação sem resposta só expira na data do passeio (aparece como "Data passada").
+- Uma solicitação aceita e não paga mantém o dia do guia ocupado até o cliente cancelar ou o guia liberar (antes de o cliente iniciar o pagamento).
+- Status `CONCLUIDA` não é aplicado automaticamente; não há avaliação do guia nem passeio de vários dias numa só solicitação.
+- Guias externos (sem conta) continuam só no catálogo.
+- **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema.
 
 ## Modelado × implementado
 

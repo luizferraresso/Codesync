@@ -11,7 +11,7 @@ beforeEach(()=>{jest.resetAllMocks();access.managesHotel.mockResolvedValue(false
 test('guia publica omite documento, contato e usuario',async()=>{
   pool.execute.mockResolvedValue([[{id_guia:'5',id_usuario:'3',documento_identidade:'privado',telefone:'privado',email:'privado',status:'ATIVO',status_aprovacao:'APROVADO'}]]);
   const [row]=await service.list('guias');
-  expect(row).toEqual({id_guia:'5',status:'ATIVO',status_aprovacao:'APROVADO'});
+  expect(row).toEqual({id_guia:'5',status:'ATIVO',status_aprovacao:'APROVADO',contratavel:false});
   expect(pool.execute).toHaveBeenCalledWith(expect.stringContaining("g.status_aprovacao='APROVADO'"),['100','0']);
 });
 test('hotel publico traz so bairro, cidade e UF do endereco, nunca rua, numero ou CEP',async()=>{
@@ -76,4 +76,10 @@ test('DTO de ficha propria nao devolve documento ou id de identidade',async()=>{
   const result=await service.me(guide);expect(result.id_guia).toBe('5');expect(result.dados.valor_diaria).toBe('20.00');
   expect(JSON.stringify(result)).not.toContain('NAO_EXIBIR');expect(result).not.toHaveProperty('id_usuario');
   own.mockRestore();
+});
+test('guia interno com diaria e contratavel; externo ou sem diaria nao',async()=>{
+  pool.execute.mockResolvedValue([[{id_guia:'5',id_usuario:'3',tipo_guia:'INTERNO',valor_diaria:'150.00',status:'ATIVO',status_aprovacao:'APROVADO'},
+    {id_guia:'6',id_usuario:null,tipo_guia:'EXTERNO',valor_diaria:'150.00',status:'ATIVO',status_aprovacao:'APROVADO'},
+    {id_guia:'7',id_usuario:'4',tipo_guia:'INTERNO',valor_diaria:null,status:'ATIVO',status_aprovacao:'APROVADO'}]]);
+  expect((await service.list('guias')).map(g=>g.contratavel)).toEqual([true,false,false]);
 });

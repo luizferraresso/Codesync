@@ -38,12 +38,17 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | POST | `/guias` | ADMIN | Cria guia interno/externo |
 | PATCH | `/guias/:id` | ADMIN ou próprio guia interno | Guia não edita aprovação nem status |
 | DELETE | `/guias/:id` | ADMIN ou próprio guia interno | Desativação lógica |
-| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas) |
+| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas). Reserva de passeio traz o bloco `passeio` (guia, data, situação); contato do guia só depois do pagamento |
 | POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação e a capacidade e calcula o total; sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
 | PATCH | `/reservas/:id` | Proprietário ou ADMIN | Edita observações de pendente |
 | DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela reserva PENDENTE sem pagamento pendente ou aprovado (tentativas recusadas/expiradas não impedem). Com pagamento ligado, confere antes o Mercado Pago (503 sem resposta). 30/min por conta |
-| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga, checkout em andamento ou link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
+| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga, checkout em andamento, link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`) ou passeio ainda sem aceite do guia (`AGUARDANDO_ACEITE_GUIA`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
 | GET | `/reservas/:id/pagamento` | Proprietário ou ADMIN | Consulta o Mercado Pago e aplica a transição conferida (aprovado confirma a reserva, inclusive aprovação tardia numa tentativa anterior; link vencido sem pagamento expira); nunca devolve o ID da transação externa. 30/min por conta |
+| POST | `/passeios` | Autenticado | Solicita passeio com guia: cria uma reserva própria do passeio (PENDENTE, sem quarto) e a contratação em `tb_reserva_guia`. Exige `Idempotency-Key` (UUID). Valor = diária do guia, lida no servidor e congelada (preço do cliente: 422). Só guia interno aprovado, ativo, publicado e com diária (senão 404); não contrata a si mesmo; data de amanhã até 180 dias; 409 para dia já ocupado, solicitação repetida ou 5 pendentes. 10/min por conta |
+| GET | `/guias/me/contratacoes` | GUIA | Só as contratações do próprio guia; cliente pelo primeiro nome até o pagamento, depois nome, e-mail e telefone |
+| POST | `/guias/me/contratacoes/:id/aceitar` | GUIA dono da contratação | Bloqueia o guia na transação; um passeio por dia (409 `GUIA_OCUPADO`); recusa automaticamente as outras pendentes do mesmo dia. Contratação de outro guia: 404. 30/min por conta |
+| POST | `/guias/me/contratacoes/:id/recusar` | GUIA dono da contratação | Contratação e reserva do passeio passam a CANCELADA |
+| POST | `/guias/me/contratacoes/:id/liberar` | GUIA dono da contratação | Desfaz um aceite só antes de qualquer tentativa de pagamento (409 `PAGAMENTO_INICIADO`) e nunca depois de pago (409 `PASSEIO_PAGO`) |
 | GET | `/pagamentos/retorno` | Público | URL de retorno do checkout: só redireciona (303) para a tela de status; não altera nada |
 | GET | `/pagamentos/configuracao` | Público | Informa se o pagamento online está ligado, sem segredos |
 | GET | `/pagamentos`, `/pagamentos/:id` | Proprietário ou ADMIN | Histórico próprio, sem transação externa no retorno ao cliente |
@@ -58,7 +63,7 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | GET | `/chatbot/atendimentos/:id/historico` | Somente o dono do atendimento | Histórico da conversa; de outro usuário responde 404 |
 | GET | `/chatbot/hoteis` | Autenticado | Hospedagens publicadas usadas como contexto do SAC (filtro opcional `cidade`) |
 
-Hóspedes, histórico de pesquisas, atendimento por operador do SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
+Hóspedes, histórico de pesquisas e atendimento por operador do SAC estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado. Reservas de guia (`tb_reserva_guia`) passaram a ser usadas pelo passeio com guia (rotas acima).
 
 ## Sessão, paginação e limites
 

@@ -117,6 +117,52 @@ export interface GuideRecord {
   valor_diaria: string | number | null;
   status: string;
   status_aprovacao: string;
+  // Guia interno com diária: pode receber solicitação de passeio pelo HospedJá.
+  contratavel?: boolean;
+}
+
+// Situação do passeio, derivada no servidor.
+export type TourSituation = 'AGUARDANDO_ACEITE' | 'AGUARDANDO_PAGAMENTO' | 'PAGA' | 'CANCELADA' | 'VENCIDA';
+
+// Passeio com guia visto pelo cliente (bloco `passeio` da reserva do passeio).
+export interface TourBooking {
+  id_contratacao: string;
+  id_guia: string;
+  guia_nome: string;
+  data_servico: string;
+  horario_inicio: string | null;
+  horario_fim: string | null;
+  valor: string | number;
+  status: string;
+  situacao: TourSituation;
+  // Só depois do pagamento confirmado.
+  contato_guia: { email: string | null; telefone: string | null } | null;
+}
+
+// O valor nunca é enviado: o servidor usa a diária do guia.
+export interface TourRequest {
+  id_guia: string;
+  data_servico: string;
+  quantidade_pessoas: number;
+  horario_inicio?: string;
+  horario_fim?: string;
+  observacoes?: string | null;
+}
+
+// Contratação vista pelo guia na Área do guia.
+export interface GuideBooking {
+  id_contratacao: string;
+  id_reserva: string;
+  data_servico: string;
+  horario_inicio: string | null;
+  horario_fim: string | null;
+  valor: string | number;
+  pessoas: number;
+  observacoes: string | null;
+  solicitado_em: string;
+  situacao: TourSituation;
+  // Antes do pagamento, só o primeiro nome.
+  cliente: { nome: string; email?: string | null; telefone?: string | null };
 }
 
 export interface ReservationRecord {
@@ -130,6 +176,7 @@ export interface ReservationRecord {
   taxas: number | string;
   observacoes: string | null;
   itens?: ReservationItem[];
+  passeio?: TourBooking;
 }
 
 export type ReservationDraft = Pick<

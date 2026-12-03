@@ -1231,6 +1231,62 @@
       "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
       "readPolicy": "ADMIN_ONLY",
       "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PASSEIO_SOLICITADO",
+      "domain": "RESERVA",
+      "producer": "src/services/tour.service.js#request",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PASSEIO_ACEITO",
+      "domain": "RESERVA",
+      "producer": "src/services/tour.service.js#accept",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PASSEIO_RECUSADO",
+      "domain": "RESERVA",
+      "producer": "src/services/tour.service.js#refuse",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PASSEIO_LIBERADO_PELO_GUIA",
+      "domain": "RESERVA",
+      "producer": "src/services/tour.service.js#release",
+      "operation": "UPDATE",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_reserva",
+      "fieldsPolicy": "RESERVA",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
     }
   ],
   "routes": [

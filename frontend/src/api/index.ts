@@ -13,6 +13,8 @@ import type {
   GuideRecord,
   ReservationRecord,
   ReservationDraft,
+  TourRequest,
+  GuideBooking,
   CheckoutResult,
   PaymentState,
   PaymentConfig,
@@ -237,6 +239,19 @@ export const api = {
 
   paymentStatus: (id: string, signal?: AbortSignal) =>
     request<PaymentState>(`/reservas/${encodeURIComponent(id)}/pagamento`, { signal }),
+
+  // Passeio com guia: a mesma chave em cliques repetidos nunca cria outra solicitação.
+  requestTour: (data: TourRequest, idempotencyKey: string) =>
+    request<ReservationRecord>('/passeios', {
+      ...json('POST', data),
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+
+  guideBookings: (signal?: AbortSignal) =>
+    request<GuideBooking[]>('/guias/me/contratacoes', { signal }),
+
+  answerBooking: (id: string, action: 'aceitar' | 'recusar' | 'liberar') =>
+    request<GuideBooking>(`/guias/me/contratacoes/${encodeURIComponent(id)}/${action}`, { method: 'POST' }),
 
   cancelDraft: (id: string) =>
     request<{ status: string }>(

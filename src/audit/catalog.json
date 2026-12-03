@@ -464,6 +464,26 @@
       "event": "SENHA_RECUPERADA",
       "domain": "USUARIO",
       "operation": "UPDATE"
+    },
+    {
+      "event": "PASSEIO_SOLICITADO",
+      "domain": "RESERVA",
+      "operation": "INSERT"
+    },
+    {
+      "event": "PASSEIO_ACEITO",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PASSEIO_RECUSADO",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
+    },
+    {
+      "event": "PASSEIO_LIBERADO_PELO_GUIA",
+      "domain": "RESERVA",
+      "operation": "UPDATE"
     }
   ],
   "routes": [

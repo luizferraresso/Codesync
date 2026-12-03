@@ -32,6 +32,8 @@ function output(type, item, user) {
     const cidade=item.localizacao_cidade, uf=item.localizacao_uf;
     safe.localizacao=cidade&&uf?{bairro:item.localizacao_bairro||null,cidade,uf}:null;
   }
+  // Contratação pelo HospedJá: só guia interno (com conta para aceitar) e com diária definida.
+  if (type==='guias') safe.contratavel=item.tipo_guia==='INTERNO' && item.id_usuario!=null && Number(item.valor_diaria)>0;
   if (type!=='quartos') {
     if(item.publicar_email)safe.email=item.email;
     if(item.publicar_telefone)safe.telefone=item.telefone;

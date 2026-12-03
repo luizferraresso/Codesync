@@ -184,7 +184,7 @@ export default function App() {
 
                   <Route element={<Layout/>}>
                   <Route element={<RequireAuth/>}>
-                    <Route element={<RequireRoles roles={['GUIA']}/> }>{['/guia','/guia/resumo','/guia/cadastro','/guia/fotos','/guia/situacao'].map(path=><Route key={path} path={path} element={<GuideAreaScreen/>}/>)}</Route>
+                    <Route element={<RequireRoles roles={['GUIA']}/> }>{['/guia','/guia/resumo','/guia/contratacoes','/guia/cadastro','/guia/fotos','/guia/situacao'].map(path=><Route key={path} path={path} element={<GuideAreaScreen/>}/>)}</Route>
                     <Route element={<RequireRoles roles={['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN']}/> }>
                       <Route path="/hotel" element={<HotelHomeScreen/>}/>
                       <Route path="/hotel/cadastrar" element={<HotelApplicationScreen/>}/>

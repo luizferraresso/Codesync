@@ -3,7 +3,9 @@ const crypto = require('crypto');
 const pool = require('../config/database');
 const reservations = require('../repositories/reservation.repository');
 const { fail } = require('../utils/errors');
-async function list(user) { return reservations.listFor(user); }
+// Passeios com guia aparecem com o bloco `passeio` (require tardio: tour.service usa cents daqui).
+const tourService = () => require('./tour.service');
+async function list(user) { return tourService().attach(await reservations.listFor(user)); }
 async function get(user,id) {
   const r = await reservations.find(id);
   if (!r) fail(404,'NAO_ENCONTRADO','Reserva nao encontrada');
@@ -12,7 +14,8 @@ async function get(user,id) {
 }
 async function detail(user,id) {
   const r = await get(user,id);
-  return {...r, itens: await reservations.items(id)};
+  const [withTour] = await tourService().attach([r]);
+  return {...withTour, itens: await reservations.items(id)};
 }
 const MAX_NOITES = 30;
 const nights = (checkin,checkout) => Math.round((Date.parse(checkout+'T00:00:00Z')-Date.parse(checkin+'T00:00:00Z'))/86400000);
@@ -91,6 +94,8 @@ async function cancelPendingDraft(user,id) {
     await tx.execute('UPDATE tb_reserva SET id_status_reserva = ? WHERE id_reserva = ?', [status,id]);
     await tx.execute(`INSERT INTO tb_reserva_status (id_reserva,id_status_reserva,id_usuario,observacao)
       VALUES (?,?,?,'Rascunho sem pagamento cancelado')`, [id,status,user.id_usuario]);
+    // Passeio com guia: a contratação é encerrada junto e libera o dia do guia.
+    await require('../repositories/tour.repository').cancelForReservation(id,tx);
     await tx.commit();
     return {id,status:'CANCELADA'};
   } catch(err) { await tx.rollback(); throw err; }

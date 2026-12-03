@@ -3,7 +3,9 @@
 // (item da reserva, pagamento e históricos). Sem GRANT, o deploy para aqui em vez de quebrar em produção.
 const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_item_reserva','tb_pagamento','tb_pagamento_status',
   // SAC (chatbot): grava atendimento e mensagens.
-  'tb_atendimento','tb_mensagem'];
+  'tb_atendimento','tb_mensagem',
+  // Passeio com guia: contratação ligada à reserva do passeio.
+  'tb_reserva_guia'];
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
