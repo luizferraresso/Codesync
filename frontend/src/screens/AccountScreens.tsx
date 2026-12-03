@@ -6,31 +6,36 @@ import { useCatalog } from '../context/CatalogContext';
 import { api } from '../api';
 import { messageOf } from '../api/client';
 import { passwordError } from '../lib/validation';
+import { canReadAudit } from '../lib/audit';
+import { openSac } from '../lib/sac';
+import Icon, {type IconName} from '../components/Icon';
 
 export function AccountScreen() {
   const { user, logout } = useAuth();
   const { favorites } = useCatalog();
   const navigate = useNavigate();
   if (!user) return null;
-  return <section className="min-h-screen bg-gray-50 pb-28">
-    <header className="bg-gradient-to-br from-violet-950 to-violet-600 px-5 pt-12 pb-8 rounded-b-3xl">
-      <div className="flex items-center gap-4"><span className="w-16 h-16 rounded-2xl bg-white/20 border-2 border-white/60 flex items-center justify-center text-2xl text-white font-bold" aria-hidden="true">{user.nome.slice(0, 1)}</span>
-        <div className="min-w-0"><h1 className="font-display font-bold text-xl text-white break-words">{user.nome}</h1><p className="text-violet-200 text-xs mt-1 break-all">{user.email}</p><p className="text-violet-200 text-xs mt-2">{user.tipo_usuario.replaceAll('_', ' ')}</p></div>
-      </div>
-      <div className="mt-5 bg-white/15 rounded-2xl px-4 py-3 text-white text-sm"><strong>{favorites.length}</strong> hospedagens favoritas nesta sessão</div>
-    </header>
-    <div className="p-5 flex flex-col gap-3">
-      {[
-        ['✏️', 'Editar perfil', 'Nome, telefone e data de nascimento', '/app/edit-profile'],
-        ['🔒', 'Segurança', 'Alterar sua senha', '/app/security'],
-        ['♡', 'Favoritos', 'Lugares que você salvou', '/app/favorites'],
-        ['📅', 'Minhas reservas', 'Acompanhar rascunhos e solicitações', '/app/reservations'],
-        ['🧭', 'Área do guia', 'Em desenvolvimento', '/guia'],
-        ['🏨', 'Área da hospedagem', 'Em desenvolvimento', '/hotel'],
-        ['💬', 'Ajuda e SAC', 'Em desenvolvimento', '/app/chat'],
-      ].map(([icon, label, subtitle, path]) => <Link key={path} to={path} className="card flex items-center gap-4"><span className="text-xl w-8 text-center" aria-hidden="true">{icon}</span><div className="flex-1"><p className="font-bold text-sm">{label}</p><p className="text-xs text-gray-500 mt-1">{subtitle}</p></div><span className="text-gray-400" aria-hidden="true">›</span></Link>)}
-      <button className="mt-2 border border-red-200 rounded-2xl bg-red-50 text-red-700 font-semibold py-4" onClick={() => { logout(); navigate('/login', { replace: true }); }}>Sair da conta</button>
-    </div>
+  const roles: Record<string,string> = { CLIENTE:'Viajante', GUIA:'Guia local', GESTOR_HOSPEDAGEM:'Gestor de hospedagem', ADMIN:'Administrador' };
+  const personal: {icon:IconName;label:string;subtitle:string;path:string}[] = [
+    {icon:'heart',label:'Favoritos',subtitle:'Lugares que você salvou',path:'/app/favorites'},
+    {icon:'calendar',label:'Minhas reservas',subtitle:'Acompanhar reservas e rascunhos',path:'/app/reservations'},
+    {icon:'edit',label:'Editar perfil',subtitle:'Nome, telefone e data de nascimento',path:'/app/edit-profile'},
+    {icon:'lock',label:'Segurança',subtitle:'Alterar sua senha',path:'/app/security'},
+  ];
+  const professional: typeof personal = [];
+  if(user.tipo_usuario==='GUIA') professional.push({icon:'compass',label:'Área do guia',subtitle:'Meu cadastro, fotos e aprovação',path:'/guia'});
+  if(['CLIENTE','GESTOR_HOSPEDAGEM','ADMIN'].includes(user.tipo_usuario)) professional.push({icon:'building',label:user.tipo_usuario==='CLIENTE'?'Cadastrar minha hospedagem':'Área da hospedagem',subtitle:'Dados, quartos, fotos e situação dos cadastros',path:'/hotel'});
+  if(user.tipo_usuario==='ADMIN') professional.push({icon:'shield',label:'Administração de cadastros',subtitle:'Analisar e aprovar hospedagens e guias',path:'/app/admin/cadastros'});
+  if(canReadAudit(user.tipo_usuario)) professional.push({icon:'list',label:'Logs de auditoria',subtitle:'Eventos, resultados e alterações do sistema',path:'/app/admin/logs'});
+  const menu = (items:typeof personal) => <div className="profile-menu">{items.map(item=><Link key={item.path} to={item.path} className="profile-menu-item"><span className="profile-menu-icon"><Icon name={item.icon}/></span><div className="flex-1 min-w-0"><strong>{item.label}</strong><p>{item.subtitle}</p></div><Icon name="chevron" size={17} className="text-gray-400"/></Link>)}</div>;
+  return <section className="profile">
+    <header className="profile-summary"><span className="profile-avatar" aria-hidden="true">{user.nome.slice(0,1)}</span><div className="min-w-0"><p>{roles[user.tipo_usuario]||'Minha conta'}</p><h1>{user.nome}</h1><p className="mt-1">{user.email}</p><span className="profile-favorites"><Icon name="heart" size={17}/>{favorites.length} {favorites.length===1?'hospedagem favorita':'hospedagens favoritas'}</span></div></header>
+    <div className="profile-columns"><div className="profile-group"><h2>Sua conta e suas viagens</h2>{menu(personal)}</div><div className="flex flex-col gap-7">
+      {!!professional.length&&<div className="profile-group"><h2>Área profissional</h2>{menu(professional)}</div>}
+      {/* O SAC é o chatbot flutuante: o atalho abre o mesmo painel, sem levar a outra tela. */}
+      <div className="profile-group"><h2>Precisa de ajuda?</h2><div className="profile-menu"><button type="button" className="profile-menu-item w-full text-left" onClick={openSac}><span className="profile-menu-icon"><Icon name="message"/></span><div className="flex-1 min-w-0"><strong>Atendimento online (SAC)</strong><p>Tire dúvidas sobre hospedagens, reservas, pagamento e cancelamento com o assistente virtual.</p></div><Icon name="chevron" size={17} className="text-gray-400"/></button></div></div>
+    </div></div>
+    <button className="logout-button" onClick={()=>{logout();navigate('/login',{replace:true});}}><Icon name="logout" size={19}/>Sair da conta</button>
   </section>;
 }
 
@@ -92,5 +97,5 @@ export function PasswordScreen() {
     <label className="field-label">Nova senha<input type="password" autoComplete="new-password" className="form-input mt-2" value={next} onChange={e => setNext(e.target.value)} minLength={10} maxLength={72} required /></label>
     <label className="field-label">Confirmar nova senha<input type="password" autoComplete="new-password" className="form-input mt-2" value={confirm} onChange={e => setConfirm(e.target.value)} minLength={10} maxLength={72} required /></label>
     <button className="primary-button" disabled={loading}>{loading ? 'Alterando…' : 'Alterar senha'}</button>
-  </form><p className="notice">Autenticação em dois fatores e recuperação por e-mail estão previstas para uma próxima etapa.</p></Page>;
+  </form><Link className="text-violet-700 underline" to="/forgot-password">Recuperar senha por e-mail</Link></Page>;
 }

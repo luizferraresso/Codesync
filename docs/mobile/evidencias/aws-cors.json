@@ -1,0 +1,9 @@
+{
+  "commandId": "3b816ea4-07c5-41e5-a5e5-f7be5b20e879",
+  "schemaChanged": false,
+  "grantsChanged": false,
+  "Status": "Success",
+  "ResponseCode": 0,
+  "StandardOutputContent": "ANDROID_CORS_READY: web e origem Android autorizadas; origem externa recusada; imagem e banco preservados.\n",
+  "StandardErrorContent": ""
+}

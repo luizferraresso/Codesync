@@ -1,6 +1,20 @@
 # Documentação do HospedJá
 
-**Situação consolidada em 18/11/2026:** [entregas e plano completo de banco, backend e frontend](STATUS_E_PLANO_COMPLETO_2026-11-18.md). Use esse relatório para acompanhar o estado atual e as pendências. Os relatórios datados abaixo preservam os resultados de suas próprias revisões.
+**Comece por aqui (02/12/2026):** [estado atual oficial](ESTADO_ATUAL.md) · [roteiro, checklist e plano B da apresentação de 03/12](APRESENTACAO_03-12.md) · [tutorial de cadastro pelas telas](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md). Os demais relatórios abaixo são históricos.
+
+Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).
+
+Publicado em 02/12 (`83ed227`): [endereço pelo CEP e melhorias de navegação e design](planos/design/cep-ux/README.md).
+
+Equipe: [tutorial de cadastro de hotéis, quartos e guias pela interface disponível](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md).
+
+Plano executado (P0–P7 entregues em 02/12/2026): [plano de ação para áreas de guia/hospedagem, acesso profissional, cadastro com fotos e recuperação de senha](planos/PLANO_AREAS_CADASTROS_FOTOS_RECUPERACAO.md).
+
+P0: [regras e contratos das áreas profissionais](planos/p0/P0_DEFINICOES_E_ACEITE.md), [resultado e limites da validação](planos/p0/RESULTADO_P0.md) e [homologação local isolada](planos/p0/HOMOLOGACAO.md).
+
+**Situação atual — 01/12/2026:** [relatório final de logs L0–L6](auditoria/L6_RESULTADO.md), [arquivo legado para apresentação dos 303 registros históricos](auditoria/ARQUIVO_LEGADO.md), [guia de validação local/AWS e configuração pessoal de ADMIN](auditoria/GUIA_VALIDACAO.md), [correções F01–F07](correcoes-2026-11-30/CORRECOES.md) e [planejamento de Mercado Pago](planos/PLANO_MERCADO_PAGO.md).
+
+**Histórico de 18/11/2026:** [entregas e plano anterior](STATUS_E_PLANO_COMPLETO_2026-11-18.md). Os relatórios datados abaixo preservam os resultados de suas próprias revisões; afirmações sobre ausência de frontend ou falta de testes Docker não descrevem a etapa atual.
 
 **Documento técnico consolidado de 16/11/2026:** [fonte e conteúdo completo](DOCUMENTO_TECNICO_CHECKPOINT3_2026-11-16.md), [PDF final com imagens](../entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.pdf) e [Word editável](../entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.docx). Inclui inventário de versões, modelagem/persistência, regras de negócio, próximos passos e dez capturas reais com legendas na seção 14. Identificação acadêmica preenchida; o passo a passo e os quadros vazios foram retirados da edição final.
 
@@ -8,9 +22,9 @@
 
 Revisão de 28/10/2026, comparada ao backend integrado no commit `0c4aa05` e às configurações presentes no repositório. Os documentos desta pasta descrevem o escopo efetivo; tabelas modeladas não significam APIs completas.
 
-**Atualização operacional de 29/10/2026:** o [deploy AWS foi executado e verificado](DEPLOY_AWS_2026-10-29.md), com o commit `eb05c89`, HTTPS no IP público e 19 verificações reais aprovadas. As referências a acesso/deploy pendentes nos relatórios datados de 28/10 e no PDF pertencem àquela revisão; o adendo de 29/10 descreve a situação remota atual.
+**Registro operacional de 29/10/2026:** o [deploy AWS foi executado e verificado](DEPLOY_AWS_2026-10-29.md), com o commit `eb05c89`, HTTPS no IP público e 19 verificações reais aprovadas. As referências a acesso/deploy pendentes nos relatórios datados de 28/10 pertencem àquela revisão; o adendo de 29/10 descreve a situação daquela data, substituída pela publicação de 30/11.
 
-## Situação verificada
+## Situação verificada na revisão histórica de outubro
 
 | Item | Evidência e limite |
 |---|---|

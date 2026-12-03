@@ -32,6 +32,7 @@
     "test:tdd:refactor": "node scripts/tdd-runner.js refactor"
   },
   "dependencies": {
+    "@aws-sdk/client-ses": "3.1183.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
@@ -39,7 +40,9 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
+    "multer": "2.5.0",
     "mysql2": "^3.15.0",
+    "sharp": "0.35.6",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.17.0",
     "yamljs": "^0.3.0",

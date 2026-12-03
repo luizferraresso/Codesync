@@ -1,0 +1,135 @@
+{
+  "checkedAt": "2026-12-01T02:13:31.487Z",
+  "base": "http://127.0.0.1:3001",
+  "apiMocked": false,
+  "database": "MySQL Docker isolado 127.0.0.1:3309",
+  "fictionalDataOnly": true,
+  "results": [
+    {
+      "name": "Banco real: versão, 40 tabelas, chaves estrangeiras e coluna da migração 003",
+      "status": "PASS",
+      "ms": 32,
+      "details": {
+        "version": "8.0.46",
+        "tables": "40",
+        "foreignKeys": "68"
+      }
+    },
+    {
+      "name": "Imagem real: frontend, assets, CSP, Swagger e health",
+      "status": "PASS",
+      "ms": 80
+    },
+    {
+      "name": "Login real das contas fictícias CLIENTE e ADMIN do seed",
+      "status": "PASS",
+      "ms": 152
+    },
+    {
+      "name": "API real: autenticação e permissão administrativas",
+      "status": "PASS",
+      "ms": 74
+    },
+    {
+      "name": "Navegador real: catálogo do seed e filtro por hospedagem",
+      "status": "PASS",
+      "ms": 17438
+    },
+    {
+      "name": "Navegador real: detalhes da hospedagem e quartos vindos do banco",
+      "status": "PASS",
+      "ms": 137
+    },
+    {
+      "name": "Navegador → API → MySQL: cadastro de cliente e senha bcrypt persistida",
+      "status": "PASS",
+      "ms": 513
+    },
+    {
+      "name": "Navegador real: login e edição do perfil persistidos no MySQL",
+      "status": "PASS",
+      "ms": 508
+    },
+    {
+      "name": "Navegador → API → MySQL: rascunho com histórico e cancelamento",
+      "status": "PASS",
+      "ms": 429
+    },
+    {
+      "name": "API real: isolamento de reservas entre usuários",
+      "status": "PASS",
+      "ms": 65
+    },
+    {
+      "name": "Navegador real: troca de senha revoga JWT e persiste nova autenticação",
+      "status": "PASS",
+      "ms": 501
+    },
+    {
+      "name": "Navegador real: cadastro de guia fica pendente no MySQL e oculto do catálogo",
+      "status": "PASS",
+      "ms": 300
+    },
+    {
+      "name": "API e MySQL reais: administrador lista guias pendentes com paginação",
+      "status": "PASS",
+      "ms": 5
+    },
+    {
+      "name": "API e MySQL reais: aprovar guia, impedir nova decisão e publicar perfil na API",
+      "status": "PASS",
+      "ms": 29
+    },
+    {
+      "name": "Catálogo na mesma sessão: mostrar novo guia após aprovação administrativa",
+      "status": "FAIL",
+      "ms": 5022,
+      "error": "expect(locator).toBeVisible() failed\n\nLocator: getByText('Guia da revisão mx42bch3', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:\n  - Expect \"toBeVisible\" getByText('Guia da revisão mx42bch3', { exact: true }) with timeout 5000ms\n  - waiting for getByText('Guia da revisão mx42bch3', { exact: true })\n"
+    },
+    {
+      "name": "Catálogo após recarregar: mostrar guia aprovado com dados reais",
+      "status": "PASS",
+      "ms": 220
+    },
+    {
+      "name": "API e MySQL reais: reprovar outro guia com justificativa e auditoria",
+      "status": "PASS",
+      "ms": 207
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 320px",
+      "status": "PASS",
+      "ms": 176
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 390px",
+      "status": "PASS",
+      "ms": 145
+    },
+    {
+      "name": "Layout real: catálogo, perfil, cadastro de guia e reservas em 1440px",
+      "status": "PASS",
+      "ms": 202
+    },
+    {
+      "name": "Desktop: navegação principal visível sem precisar rolar a página",
+      "status": "FAIL",
+      "ms": 57,
+      "error": "Posição da navegação: {\"x\":0,\"y\":1100,\"width\":1440,\"height\":59}"
+    },
+    {
+      "name": "Navegador real: nenhum erro JavaScript de página ou resposta 5xx da API",
+      "status": "PASS",
+      "ms": 17
+    },
+    {
+      "name": "API real: limite de tentativas de autenticação retorna HTTP 429",
+      "status": "PASS",
+      "ms": 1057
+    }
+  ],
+  "passed": 21,
+  "failed": 2,
+  "pageErrors": [],
+  "apiErrors": []
+}

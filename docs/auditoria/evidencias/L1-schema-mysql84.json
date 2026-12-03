@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-12-01T16:26:33.630Z",
+  "localOnly": true,
+  "port": 3310,
+  "upgrade": "hospedja_audit_l1_upgrade_1796142373545",
+  "fresh": "hospedja_audit_l1_fresh_1796142373545",
+  "results": [
+    {
+      "name": "Migração aditiva aplica ao schema L0 com seed e log setorial existente",
+      "status": "PASS",
+      "details": {
+        "tables": "48"
+      }
+    },
+    {
+      "name": "Legado preserva campos e timestamp; não inventa diff nem resultado setorial",
+      "status": "PASS"
+    },
+    {
+      "name": "13 tabelas setoriais e tb_log têm colunas comuns e índices; cinco destinos novos existem",
+      "status": "PASS"
+    },
+    {
+      "name": "Excluir entidade e autor não apaga evento e preserva identificadores originais",
+      "status": "PASS"
+    },
+    {
+      "name": "UUID duplicado e vínculo de legado duplicado são recusados pelo MySQL",
+      "status": "PASS"
+    },
+    {
+      "name": "Nenhuma FK de auditoria usa RESTRICT ou CASCADE após migrar",
+      "status": "PASS",
+      "details": {
+        "foreignKeys": 55
+      }
+    },
+    {
+      "name": "Aplicação antiga continua inserindo tb_log sem novas colunas",
+      "status": "PASS"
+    },
+    {
+      "name": "Reexecução é idempotente e retoma FK ausente após interrupção de DDL",
+      "status": "PASS"
+    },
+    {
+      "name": "Schema novo inicializa com seed e migração repetida",
+      "status": "PASS",
+      "details": {
+        "tables": "48"
+      }
+    }
+  ],
+  "passed": 9,
+  "failed": 0
+}

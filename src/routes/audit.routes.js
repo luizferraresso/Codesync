@@ -1,0 +1,13 @@
+'use strict';
+const router=require('express').Router();
+const {requireAuth,allowRoles}=require('../middlewares/auth'),validate=require('../middlewares/validate');
+const schemas=require('../validators/audit.schemas'),service=require('../services/audit-query.service');
+const {asyncHandler}=require('../utils/errors');
+router.use(requireAuth,allowRoles('ADMIN','GESTOR_HOSPEDAGEM'));
+router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
+const legacySchemas=require('../validators/legacy-audit.schemas'),legacy=require('../services/legacy-audit-query.service');
+router.get('/legacy',allowRoles('ADMIN'),validate(legacySchemas.query,'query'),asyncHandler(async(req,res)=>res.json({data:await legacy.list(req.user,req.query)})));
+router.get('/legacy/:id',allowRoles('ADMIN'),validate(legacySchemas.params,'params'),asyncHandler(async(req,res)=>res.json({data:await legacy.detail(req.user,req.params)})));
+router.get('/',validate(schemas.query,'query'),asyncHandler(async(req,res)=>res.json({data:await service.list(req.user,req.query)})));
+router.get('/:domain/:eventId',validate(schemas.params,'params'),asyncHandler(async(req,res)=>res.json({data:await service.detail(req.user,req.params)})));
+module.exports=router;

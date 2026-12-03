@@ -1,0 +1,13 @@
+{
+  "checkedAtUtc": "2026-12-02T14:40:21.578Z",
+  "origin": "https://44.201.28.10",
+  "productionBusinessWrites": false,
+  "checks": [
+    "Entrada direta e novo catálogo desktop publicados",
+    "Detalhes, quartos e destino da reserva preservados",
+    "Catálogo mobile sem rolagem horizontal",
+    "Autenticação e recuperação no novo layout, sem envio",
+    "Pagamento permanece desligado"
+  ],
+  "success": true
+}

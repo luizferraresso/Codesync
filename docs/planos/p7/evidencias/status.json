@@ -1,0 +1,12 @@
+{
+  "db": {
+    "status": "available",
+    "engine": "8.4.11",
+    "public": false
+  },
+  "rolePolicies": [
+    "hospedja-secrets-read",
+    "hospedja-ses-password-recovery"
+  ],
+  "sesVerified": "Success"
+}

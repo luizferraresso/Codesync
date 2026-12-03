@@ -1,0 +1,36 @@
+{
+  "schema": "hospedja_archive_1796153187827",
+  "productionChanged": false,
+  "passed": 7,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Arquivo completo inclui todos os IDs, inclusive antigos e não mapeados, sem duplicar",
+      "status": "PASS"
+    },
+    {
+      "name": "Anônimo, CLIENTE, GUIA, gestor e SAC não leem lista nem detalhe",
+      "status": "PASS"
+    },
+    {
+      "name": "Resumo reconcilia total = classificados + não mapeados + pendentes",
+      "status": "PASS"
+    },
+    {
+      "name": "Filtros por ID, classificação, resultado, autor e período são parametrizados",
+      "status": "PASS"
+    },
+    {
+      "name": "Detalhe mantém identidade e não expõe campos livres contaminados",
+      "status": "PASS"
+    },
+    {
+      "name": "Cursor adulterado, outro usuário e filtros SQL são rejeitados",
+      "status": "PASS"
+    },
+    {
+      "name": "Consultas preservam byte a byte o arquivo e a aplicação continua sem escrita",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Matriz de rastreabilidade - documento técnico do Checkpoint 2
 
+**Registro histórico de 28/10/2026.** Para frontend, cadastro/aprovação de guias, testes e hospedagem posteriores, consulte o [estado atual de 30/11/2026](STATUS_ATUAL_2026-11-30.md). Pagamentos comerciais, disponibilidade e logs setoriais continuam trabalho futuro.
+
 **Origem:** tabela de requisitos do arquivo `referencias/checkpoint2/HospedJa_Documento_Tecnico_Completo (1).docx`.
 
 **Revisão: 28/10/2026.** Testado no escopo = endpoint/regras atuais exercitados localmente, sem certificar todo o requisito em produção; Parcial = parte do requisito disponível; Pendente = implementação insuficiente. A matriz contém 7 itens testados no escopo, 8 parciais e 20 pendentes. Evidências: [verificação](VERIFICACAO_E_LIMITACOES.md).

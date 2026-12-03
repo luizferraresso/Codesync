@@ -1,5 +1,6 @@
 
-import { createClient, ApiError } from './client';
+import { Capacitor } from '@capacitor/core';
+import { ApiError, createClient } from './client';
 
 import type {
   User,
@@ -12,15 +13,29 @@ import type {
   GuideRecord,
   ReservationRecord,
   ReservationDraft,
+  TourRequest,
+  GuideBooking,
+  CheckoutResult,
+  PaymentState,
+  PaymentConfig,
+  AuditFilters,
+  AuditPage,
+  AuditDetail,
+  LegacyAuditFilters,
+  LegacyAuditPage,
+  LegacyAuditEvent,
 } from './types';
 
-// Somente o token da aba é guardado;
-// senhas e documentos nunca são persistidos no navegador.
+// Somente o token é guardado; senhas e documentos nunca são persistidos.
+// No app Android o token fica no armazenamento privado do app (sessão
+// mantida ao fechar/abrir); no navegador continua apenas na aba.
 const storageKey = 'hospedja.session';
+const store = (): Storage =>
+  Capacitor.isNativePlatform() ? localStorage : sessionStorage;
 
 function readToken() {
   try {
-    return sessionStorage.getItem(storageKey);
+    return store().getItem(storageKey);
   } catch {
     return null;
   }
@@ -33,9 +48,9 @@ export function setToken(next: string | null) {
 
   try {
     if (next) {
-      sessionStorage.setItem(storageKey, next);
+      store().setItem(storageKey, next);
     } else {
-      sessionStorage.removeItem(storageKey);
+      store().removeItem(storageKey);
     }
   } catch {
     // Sessão mantida apenas em memória.
@@ -44,7 +59,7 @@ export function setToken(next: string | null) {
 
 export const hasToken = () => Boolean(token);
 
-const request = createClient({
+export const request = createClient({
   baseUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   getToken: () => token,
   onUnauthorized: usedToken => {
@@ -54,6 +69,24 @@ const request = createClient({
     window.dispatchEvent(new Event('hospedja:unauthorized'));
   },
 });
+
+// Somente a origem configurada da API recebe a credencial para imagens privadas.
+export function resolveMediaUrl(value: string) {
+  const base = new URL(import.meta.env.VITE_API_BASE_URL || '/api/v1', window.location.origin);
+  const result = new URL(value, base.origin);
+  if (result.origin !== base.origin || !['http:', 'https:'].includes(result.protocol)) throw new Error('Endereço de imagem inválido.');
+  return result.href;
+}
+
+export async function readMedia(value: string, signal: AbortSignal) {
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(resolveMediaUrl(value), {headers,signal,credentials:'omit',cache:'no-store',redirect:'error'});
+  if (!response.ok) throw new Error('Não foi possível carregar a imagem.');
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/')) throw new Error('Imagem inválida.');
+  return blob;
+}
 
 const json = (method: string, body: unknown) => ({
   method,
@@ -103,12 +136,13 @@ async function sacRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && currentToken === token) {
+    if (response.status === 401 && currentToken === token && ['NAO_AUTENTICADO', 'TOKEN_INVALIDO', 'USUARIO_INATIVO', 'SESSAO_REVOGADA'].includes(body?.error?.code)) {
       setToken(null);
       window.dispatchEvent(new Event('hospedja:unauthorized'));
     }
     throw new ApiError(response.status, 'ERRO_SAC', body?.erro || body?.error?.message || 'Não foi possível concluir o atendimento.');
   }
+  if (!body || typeof body !== 'object') throw new ApiError(response.status, 'RESPOSTA_INVALIDA', 'O SAC retornou uma resposta inesperada.');
   return body as T;
 }
 
@@ -117,10 +151,27 @@ export const api = {
     method: 'POST', body: JSON.stringify({ mensagem, ...(idAtendimento === undefined ? {} : { id_atendimento: idAtendimento }) }),
   }),
   sacHistory: (id: number, signal?: AbortSignal) => sacRequest<SacHistory>(`/chatbot/atendimentos/${id}/historico`, { signal }),
+  legacyLogs: (filters: LegacyAuditFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
+    return request<LegacyAuditPage>('/admin/logs/legacy?' + query.toString(), { signal });
+  },
+  legacyLogDetail: (id: string, signal?: AbortSignal) =>
+    request<LegacyAuditEvent>('/admin/logs/legacy/' + encodeURIComponent(id), { signal }),
+  logs: (filters: AuditFilters, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
+    return request<AuditPage>('/admin/logs?' + query.toString(), { signal });
+  },
+  logDetail: (domain: string, eventId: string, signal?: AbortSignal) =>
+    request<AuditDetail>('/admin/logs/' + encodeURIComponent(domain) + '/' + encodeURIComponent(eventId), { signal }),
   login: (email: string, senha: string) =>
+    request<{ mfaRequired: true; challenge: string; expiresIn: number }>(
+      '/auth/login', json('POST', { email, senha }),
+    ),
+  verifyMfa: (challenge: string, code: string) =>
     request<{ token: string; user: User }>(
-      '/auth/login',
-      json('POST', { email, senha }),
+      '/auth/verify-2fa', json('POST', { challenge, code }),
     ),
 
   register: (data: Registration) =>
@@ -173,9 +224,50 @@ export const api = {
       json('POST', data),
     ),
 
+  reservation: (id: string, signal?: AbortSignal) =>
+    request<ReservationRecord>(`/reservas/${encodeURIComponent(id)}`, { signal }),
+
+  room: (id: string, signal?: AbortSignal) =>
+    request<RoomRecord>(`/quartos/${encodeURIComponent(id)}`, { signal }),
+
+  paymentConfig: (signal?: AbortSignal) =>
+    request<PaymentConfig>('/pagamentos/configuracao', { signal }),
+
+  // A chave identifica o clique: repetir a mesma tentativa nunca cria outra cobrança.
+  startCheckout: (id: string, idempotencyKey: string) =>
+    request<CheckoutResult>(`/reservas/${encodeURIComponent(id)}/checkout`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+
+  paymentStatus: (id: string, signal?: AbortSignal) =>
+    request<PaymentState>(`/reservas/${encodeURIComponent(id)}/pagamento`, { signal }),
+
+  // Passeio com guia: a mesma chave em cliques repetidos nunca cria outra solicitação.
+  requestTour: (data: TourRequest, idempotencyKey: string) =>
+    request<ReservationRecord>('/passeios', {
+      ...json('POST', data),
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+
+  guideBookings: (signal?: AbortSignal) =>
+    request<GuideBooking[]>('/guias/me/contratacoes', { signal }),
+
+  answerBooking: (id: string, action: 'aceitar' | 'recusar' | 'liberar') =>
+    request<GuideBooking>(`/guias/me/contratacoes/${encodeURIComponent(id)}/${action}`, { method: 'POST' }),
+
   cancelDraft: (id: string) =>
     request<{ status: string }>(
       `/reservas/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
+    ),
+
+  favorites: (signal?: AbortSignal) =>
+    request<{ id_hotel: string; data_adicao: string }[]>('/favoritos', { signal }),
+
+  setFavorite: (hotelId: string, favorite: boolean) =>
+    request<{ id_hotel: string; favorito: boolean }>(
+      `/favoritos/${encodeURIComponent(hotelId)}`,
+      { method: favorite ? 'PUT' : 'DELETE' },
     ),
 };

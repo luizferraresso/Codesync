@@ -1,0 +1,154 @@
+# HospedJá — estado atual do projeto
+
+**Documento oficial para a apresentação de 03/12/2026.** Os demais relatórios datados em `docs/` são históricos e registram o estado de cada etapa.
+
+Equipe CodeSync. Os modelos (requisitos, DER, diagramas de classes e de sequência) foram produzidos pelo grupo. O frontend partiu do protótipo Figma e da contribuição de um integrante, e o aplicativo Android foi iniciado por outro colaborador. A integração, as correções e as etapas finais foram construídas sobre essa base.
+
+## Arquitetura
+
+```text
+Site (React/TypeScript)   ─┐
+                           ├─ HTTPS ─ Nginx (EC2) ─ API Node.js/Express (Docker) ─ MySQL 8.4 (RDS privado, TLS)
+Android (Capacitor)        ─┘                              │
+                                                           ├─ Fotos: volume persistente na EC2
+                                                           └─ E-mail: Amazon SES (recuperação de senha)
+```
+
+- **AWS:** EC2 t3.micro com Nginx/HTTPS e Docker; RDS MySQL 8.4 sem acesso público, criptografado e acessível só pela EC2; segredos no SSM Parameter Store; a role da EC2 tem só as permissões necessárias.
+- **Backend:** rotas → validação Zod → controllers → serviços (regras, permissões, transações) → repositórios SQL.
+- **Segurança:**
+  - senha com bcrypt e sessão JWT com versão (trocar ou recuperar a senha revoga as sessões);
+  - perfil e vínculos lidos do banco a cada requisição;
+  - cadastro de terceiro responde 404;
+  - rate limit no login e na recuperação de senha.
+- **Auditoria:** eventos por domínio (13 destinos), gravados na mesma transação da operação; falha na auditoria desfaz a operação. Os 303 registros históricos estão preservados como somente leitura.
+
+## Publicação em produção (02/12/2026, atualizada em 03/12)
+
+| Etapa | Resultado |
+| --- | --- |
+| Commit publicado | `8f8570f` (`main`, PRs #18 e #19 e chatbot SAC); histórico das atualizações abaixo |
+| Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
+| Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
+| Nginx | Limite de upload de 6 MB |
+| SES | Permissão de envio só para o remetente verificado; e-mail de recuperação aceito pelo SES |
+| Deploy | Candidato aprovado, preflight e verificação de release OK; versão anterior preservada para rollback |
+| Verificação pública HTTPS | Health, Swagger, rotas novas protegidas (401), recuperação 202, catálogo 200 |
+| Recuperação de senha em produção | Validada pelo responsável: e-mail recebido, senha trocada, senha antiga recusada e nova aceita |
+| Atualização 02/12, 01h20 | Commit `46acc4f` (PR #7): redução de fotos no aparelho. Só frontend, sem migração; candidato aprovado, versão anterior preservada para rollback, verificação pública OK |
+| Atualização 02/12, 01h52 | Commit `1adc5a4` (PR #7): cadastro de guia explica que a ficha precisa ser enviada à aprovação; ADMIN só decide cadastros enviados. Só frontend e uma mensagem da API, sem migração; verificação pública OK |
+| Atualização 02/12, 05h37 | Commit `3659861` (PR #8): **favoritos salvos na conta** (`/api/v1/favoritos`). Sem migração (`tb_favorito` já existia); o preflight passou a exigir e confirmou o GRANT de escrita em `tb_favorito`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK e rotas de favoritos protegidas (401) |
+| Atualização 02/12, 10h17 | Commit `fed0f6a` (PR #10): **reserva de quarto com total calculado no servidor e pagamento pelo Mercado Pago (modo de teste)**, publicado com `PAYMENTS_ENABLED=false` (o token ainda não está no SSM). Sem migração; o preflight confirmou o GRANT de escrita em `tb_reserva`, `tb_reserva_status`, `tb_item_reserva`, `tb_pagamento` e `tb_pagamento_status`. Candidato aprovado, versão anterior preservada para rollback; verificação pública OK: rotas de pagamento publicadas, checkout protegido (401), configuração `habilitado=false` e retorno redirecionando (303) para a tela de status. APK atualizado posteriormente com o redesenho (linha seguinte) |
+| Atualização 02/12, 11h41 | Commit `0f412b1` (PR #12): **novo design responsivo** no catálogo, galeria, autenticação, perfil e áreas profissionais; navegação e campos padronizados. CI verde (API, MySQL, Frontend e Android 15). Sem migração; pagamento permanece desligado. Candidato aprovado, preflight e verificação pública OK; versão anterior preservada para rollback. Conferência em navegador desktop/mobile sem operações de negócio |
+| Atualização 02/12, 13h42 | Commit `83ed227` (PR #14): **endereço preenchido pelo CEP** (ViaCEP, chamado do navegador e do APK; CSP `connect-src` com `https://viacep.com.br`), **localização pública** (bairro, cidade e UF) no catálogo e melhorias de navegação (aba Favoritos no lugar de Explorar, com redirecionamento), hospedagem, quartos, fotos ampliadas, formulários e reservas. CI verde na `main` (API, MySQL, Frontend e Android). Sem migração; pagamento continua desligado. Fluxo status → upload → deploy → verify: preflight e verificação pública OK; versão anterior preservada para rollback. Conferência pública só de leitura: CSP, localização sem campos privados, catálogo e detalhe em 390 e 1440 px. Detalhes em `docs/planos/design/cep-ux/README.md` |
+| Atualização 02/12, 17h54 | Commit `584434c` (PRs #15 e #16): **pagamento ligado** (`PAYMENTS_ENABLED=true`) com o Access Token no SSM. As credenciais de teste novas do Mercado Pago (`APP_USR-` da conta vendedora de teste) geram pagamentos com `live_mode=true`; o deploy usa `HOSPEDJA_MP_LIVE_MODE=true` e o recebedor obrigatório `HOSPEDJA_MP_COLLECTOR_ID` (User ID da conta vendedora de teste). Sem migração. Fluxo status → upload → deploy → verify: preflight e verificação pública OK (`habilitado=true`, checkout protegido 401); versão anterior preservada para rollback. Primeiro pagamento de teste feito pelo responsável com a conta compradora de teste: aprovado no Mercado Pago, retorno pelo IP aceito e reserva confirmada após "Verificar pagamento" |
+| Atualização 03/12, 00h25 | Commit `8f8570f`: **chatbot SAC** em modo FAQ (sem chave do DeepSeek no servidor; nenhuma chamada externa), **envio de foto sem corte em 15 s** e mensagens específicas (PR #19), e **correções da revisão** (PR #18): validade de 30 min no link do Mercado Pago, aprovação tardia conferida, link abandonado expira e libera o cancelamento, limites por conta e cadastro com 409 genérico. Snapshot `hospedja-pre-p1-20261203-0313`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_atendimento` e `tb_mensagem` (o preflight passou a exigi-lo); política IAM temporária removida. Deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401, chatbot exige login) |
+| APK | SHA-256 `38b839336adcbc36…`, do commit `8f8570f`, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas, 6 de design sem login, 8 das áreas profissionais, 8 autenticadas e 10 de CEP/UX com a sessão ADMIN), mais o chatbot aberto e fechado sem enviar mensagem; só leitura em produção. Anterior guardado em `entrega-mobile` (`…-anterior-pre-8f8570f.apk`) |
+
+Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
+
+## Funcionalidades disponíveis
+
+| Área | O que funciona |
+| --- | --- |
+| Conta | Cadastro de cliente e guia, login, perfil, troca de senha e **recuperação por e-mail** |
+| Catálogo | Hospedagens, quartos e guias aprovados, com **fotos** (ampliação com contador), **bairro, cidade e UF**, busca e filtros |
+| Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço com **preenchimento pelo CEP**, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
+| Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
+| Administração | Fila de cadastros com correção, aprovação e reprovação com motivo; logs de auditoria e arquivo legado |
+| Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site e app) |
+| Reservas | Reserva de quarto com total calculado no servidor; rascunho sem quarto; cancelamento sem pagamento em andamento. Pagamento pelo Checkout Pro do Mercado Pago (modo de teste) atrás da chave `PAYMENTS_ENABLED` — veja a seção abaixo |
+| Atendimento (SAC) | Chatbot flutuante nas telas logadas, também aberto pelo atalho "Atendimento online (SAC)" do Perfil. Em produção responde pelo FAQ local (sem chave do DeepSeek no servidor); conversa e mensagens ficam na conta, com auditoria |
+| Passeios com guia | **Na branch `feat/contratacao-guias`, ainda não publicado.** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
+| Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
+
+**Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
+
+## Reserva com pagamento (Mercado Pago, modo de teste)
+
+Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o que ficou de fora: `docs/planos/PLANO_MERCADO_PAGO.md`.
+
+| Etapa | Como funciona |
+| --- | --- |
+| Reserva | O cliente escolhe o quarto na página dele, as datas, os hóspedes e a quantidade. O servidor confere hotel e quarto publicados, capacidade, `quantidade_disponivel` > 0 e no máximo 30 noites, calcula `diária × noites × quantidade` em centavos (sem taxas) e grava `tb_item_reserva` e o total na mesma transação. Preço enviado pelo cliente é recusado (422) |
+| Checkout | `POST /api/v1/reservas/:id/checkout` (titular, `Idempotency-Key`). Cria `tb_pagamento` PENDENTE, monta a preferência no servidor (BRL, referência opaca `hj-pag-<id>`, URLs de retorno fixas) e chama o Mercado Pago **fora** da transação. Devolve só a URL do checkout, com host validado. Cliques repetidos reaproveitam a mesma preferência; um clique concorrente recebe 409; falha ou timeout do provedor expira a tentativa. A preferência **vence em 30 minutos** (`expires`/`expiration_date_to`); antes de abrir uma tentativa nova, o servidor confere no Mercado Pago as tentativas anteriores |
+| Retorno | `GET /api/v1/pagamentos/retorno?reserva=<id>` só redireciona para `/#/app/payment-status?reserva=<id>`. Os parâmetros do Mercado Pago na URL nunca confirmam nada |
+| Confirmação | `GET /api/v1/reservas/:id/pagamento` consulta o Mercado Pago com o Access Token pela referência e só aceita pagamento com a mesma referência, valor, moeda BRL, ambiente esperado (`live_mode`) e recebedor (obrigatório quando `live_mode=true`). Aprovado: pagamento `APROVADO` e reserva `CONFIRMADA` numa transação com a reserva bloqueada, histórico e auditoria (`PAGAMENTO_STATUS_ATUALIZADO`, `RESERVA_CONFIRMADA`). Recusado: `RECUSADO`, e o cliente pode tentar de novo. **Aprovação tardia:** como o comprador pode pagar de novo na mesma página do Mercado Pago depois de uma recusa, a consulta também procura aprovação nas até 5 tentativas anteriores `RECUSADO`/`EXPIRADO` ainda no prazo (1 dia após o vencimento do link); achando, confirma a reserva e expira a tentativa nova. **Link abandonado:** tentativa `PENDENTE` com link vencido há mais de 5 minutos e sem pagamento no provedor passa a `EXPIRADO` (Pix/boleto pendentes seguem `PENDENTE`) |
+| Cancelamento | `DELETE /api/v1/reservas/:id` confere o Mercado Pago antes: aprovação confirma a reserva (cancelamento responde 409), link vencido sem pagamento libera o cancelamento e, sem resposta do provedor, responde 503 sem cancelar |
+| Limites de uso | Por conta: 10 checkouts e 30 consultas/cancelamentos por minuto (429). Cadastro público: 10 por hora por IP; e-mail ou CPF já usados respondem `409 CADASTRO_INDISPONIVEL` sem dizer qual dado existe |
+| Chave | `PAYMENTS_ENABLED=false` por padrão: sem token nada é exigido, a tela de pagamento continua "indisponível" e o checkout responde 503. Ligada, o token vem do SSM (`/hospedja/prod/MP_ACCESS_TOKEN`, SecureString). **Em produção desde 02/12, 17h54**, com a conta vendedora de teste (`live_mode=true` + recebedor). No checkout, quem paga precisa ser uma conta **compradora de teste** do Mercado Pago |
+| Meios | Cartão, Pix e boleto liberados no checkout; Pix e boleto ficam pendentes no teste até o Mercado Pago aprovar |
+
+**Limites conhecidos desta versão (decididos para a apresentação):**
+- Sem webhook: a confirmação depende de o cliente (ou o ADMIN) abrir a tela de status ou "Verificar pagamento". Pagamento aprovado com o navegador fechado só é registrado na próxima consulta.
+- Sem worker de reconciliação, sem estorno, sem cancelamento de reserva paga e sem contestação.
+- Sem disponibilidade por datas nem retenção de estoque: `quantidade_disponivel` é só a quantidade cadastrada e não diminui na confirmação. Duas reservas podem ser pagas para o mesmo quarto nas mesmas datas.
+- Uma conta recebedora (a do grupo), pagamento integral em BRL, sem taxas, sem recebedores múltiplos ou split.
+- Timeout depois de o Mercado Pago criar a preferência deixa uma preferência órfã que o cliente nunca recebeu; a tentativa local expira e uma nova é criada.
+- Links criados antes de 03/12 (sem validade no Mercado Pago) expiram localmente 1 dia após a criação e seguem conferidos por 30 dias. Pagamento feito num link antigo depois de a reserva ser cancelada ou já paga por outra tentativa não é estornado automaticamente (sem estorno nesta versão); a validade de 30 minutos reduz essa janela.
+- O cadastro público ainda permite inferir, com tentativas limitadas, que um e-mail ou CPF existe; eliminar isso exige confirmação de e-mail, fora do recorte.
+- No app Android o checkout abre no navegador do aparelho; depois de pagar, o cliente volta ao app e usa "Verificar pagamento".
+
+## Passeio com guia (ainda não publicado)
+
+Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/ROTAS_E_PERMISSOES.md`.
+
+| Etapa | Como funciona |
+| --- | --- |
+| Solicitação | `POST /api/v1/passeios` cria uma **reserva própria do passeio** (`tb_reserva` PENDENTE, sem quarto, check-in = data do passeio) e a contratação em `tb_reserva_guia` (PENDENTE), na mesma transação auditada (`PASSEIO_SOLICITADO`). O valor é a diária do guia, lida no servidor e congelada; preço enviado pelo cliente é recusado. Só guias internos (com conta para aceitar), aprovados, ativos, publicados e com diária; o catálogo indica `contratavel`. Data de amanhã até 180 dias; no máximo 5 solicitações pendentes por cliente; `Idempotency-Key` obrigatória |
+| Aceite | O guia aceita ou recusa em `/guias/me/contratacoes`. O aceite bloqueia a linha do guia (`FOR UPDATE`): um passeio por dia, e as outras solicitações pendentes do mesmo dia são recusadas automaticamente. Aceites concorrentes no mesmo dia: um confirma, o outro recebe 409 (teste com MySQL real) |
+| Pagamento | Só depois do aceite (antes: 409 `AGUARDANDO_ACEITE_GUIA`), pelo mesmo Checkout Pro e com as mesmas conferências da reserva de quarto. Aprovado confirma a reserva do passeio. O dinheiro vai para a conta recebedora do grupo |
+| Cancelamento | O cliente cancela pelo `DELETE /reservas/:id` (mesmas regras de pagamento); a contratação é encerrada junto. O guia pode liberar a data só antes de qualquer tentativa de pagamento. Pago, não cancela (sem estorno) |
+| Privacidade | Antes do pagamento, o guia vê só o primeiro nome do cliente, a data, as pessoas e a mensagem; depois do pagamento, cliente e guia veem nome, e-mail e telefone um do outro. Nunca CPF |
+
+**Limites conhecidos (fora do recorte):**
+- **Repasse ao guia:** o pagamento cai na conta do grupo; o repasse fica para a próxima rodada (`docs/planos/PLANO_REPASSE_GUIAS.md`).
+- Sem estorno, sem cancelamento de passeio pago e sem desistência do guia depois que o cliente iniciou o pagamento.
+- Sem aviso por e-mail: o guia precisa abrir a Área do guia para ver os pedidos. Solicitação sem resposta só expira na data do passeio (aparece como "Data passada").
+- Uma solicitação aceita e não paga mantém o dia do guia ocupado até o cliente cancelar ou o guia liberar (antes de o cliente iniciar o pagamento).
+- Status `CONCLUIDA` não é aplicado automaticamente; não há avaliação do guia nem passeio de vários dias numa só solicitação.
+- Guias externos (sem conta) continuam só no catálogo.
+- **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema.
+
+## Modelado × implementado
+
+| Grupo de tabelas | Situação |
+| --- | --- |
+| Usuários, endereços, hotéis, endereço do hotel, gestores, tipos de quarto, guias | **Em uso** |
+| Fotos de hotel, quarto e guia; solicitações; recuperação de senha; idempotência | **Em uso** (migração 005) |
+| Reservas, itens, histórico de status, pagamentos, ocorrências | **Em uso**; cobrança só no modo de teste do Mercado Pago, com a chave ligada |
+| Logs por domínio, controle e reconciliação da auditoria | **Em uso** |
+| Favoritos | **Em uso** (API `/api/v1/favoritos`) |
+| Atendimento e mensagens (SAC) | **Em uso** pelo chatbot em modo FAQ (`/api/v1/chatbot`); atendimento por operador ainda não |
+| Pesquisas, avaliações, penalidades | **Só modelado** |
+| Disponibilidade por datas, webhook, reconciliação, estorno | **Planejado**, fora desta entrega |
+
+## Qualidade
+
+<!-- Números finais atualizados após a publicação de 02/12/2026. -->
+| Conjunto | Resultado |
+| --- | --- |
+| Backend unitário/HTTP (Jest) | 656 testes, 43 suítes |
+| Frontend unitário | 38 testes |
+| Navegador com respostas simuladas (Playwright) | 58 testes (ViaCEP sempre simulado) |
+| Navegador → API → MySQL reais (homologação local) | 4 testes: cadastro com fotos, aprovação, catálogo, gestor |
+| Fluxo HTTP completo com MySQL 8.4 real | 13 cenários, também com uma conta com as mesmas permissões da produção |
+| Áreas profissionais, fotos e senha com MySQL 8.4 real | 14 + 17 cenários |
+| Simulação do script de deploy | 8 cenários |
+| Especificação OpenAPI | Validada (openapi-spec-validator) |
+
+## Limites conhecidos e o que um produto real exigiria
+
+| Limite atual | Em um produto real |
+| --- | --- |
+| Endereço por IP público (`44.201.28.10`), com certificado de 6 dias renovado automaticamente | Domínio próprio e IP Elástico |
+| Deploy por pacote do commit enviado via SSM | Pipeline de entrega contínua a partir da `main` |
+| Backup automático de 1 dia mais snapshots manuais antes de cada migração; restauração não ensaiada | Retenção maior e ensaio periódico de restauração |
+| SES em modo sandbox: envia só para o e-mail verificado | Domínio verificado e saída do sandbox |
+| Fotos em volume da EC2 | S3 com CDN |
+| Servidor recusa foto acima de 16 MP (mensagem específica: 413 `FOTO_MUITO_GRANDE`); o site e o app recomprimem no aparelho fotos acima de 2 MiB ou de 12 MP (até 2560 px, JPEG) e dão 2 minutos ao envio, então câmeras de celular e conexões lentas funcionam. HEIC só funciona se o navegador souber abrir | Também aceitar resoluções maiores direto no servidor; upload direto para S3 com URL assinada |
+| APK de depuração (debug) | Build de release assinado |
+| Consulta de CEP pelo ViaCEP, serviço gratuito sem SLA; se ele falhar, o endereço é preenchido à mão | Provedor contratado ou proxy próprio com cache e monitoramento |
+| Sessão de 1 hora sem renovação | Refresh token |
+| Sem disponibilidade por datas; SAC só com chatbot (FAQ), sem atendimento por operador | Próximos incrementos já planejados (`docs/planos/`) |
+| Pagamento só em modo de teste, confirmado por consulta ativa (sem webhook, reconciliação ou estorno) | Webhook assinado, worker de reconciliação, estorno e credenciais de produção |

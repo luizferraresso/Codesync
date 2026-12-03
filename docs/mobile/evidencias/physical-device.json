@@ -1,0 +1,11 @@
+{
+  "deviceModel": "moto g(60)s",
+  "androidVersion": "12",
+  "sdk": 31,
+  "apkSha256": "38b839336adcbc365b681e8d0faefe26a981250ee0ce2ace9034055932fc27d1",
+  "passed": 4,
+  "success": true,
+  "httpsCertificateBypassed": false,
+  "productionBusinessWrites": false,
+  "authenticationWithRealUserPerformed": false
+}

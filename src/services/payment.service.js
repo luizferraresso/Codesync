@@ -47,4 +47,5 @@ async function createInternal(user,data) {
   finally { tx.release(); }
   return get(user,id);
 }
-module.exports = { list, get, createInternal };
+const {wrap}=require('../audit/mutation');
+module.exports={list,get,createInternal:wrap(createInternal,user=>({event:'PAGAMENTO_PRELIMINAR_CRIADO',actor:user,identify:value=>value.id_pagamento}))};

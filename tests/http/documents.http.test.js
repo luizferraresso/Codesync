@@ -1,14 +1,14 @@
 const request = require('supertest');
 jest.mock('../../src/repositories/user.repository');
-jest.mock('../../src/services/audit.service', () => ({record:jest.fn(async () => {})}));
+jest.mock('../../src/services/domain-audit.service', () => ({independent:jest.fn(async () => {})}));
 jest.mock('../../src/services/manager.service', () => ({attach:jest.fn(),detach:jest.fn()}));
 const users = require('../../src/repositories/user.repository');
 const manager = require('../../src/services/manager.service');
-const audit = require('../../src/services/audit.service');
+const audit = require('../../src/services/domain-audit.service');
 const { signToken } = require('../../src/utils/security');
 const app = require('../../src/app');
 const admin = {id_usuario:'1',tipo_usuario:'ADMIN',status:'ATIVO',token_version:0};
-const authorization = `Bearer ${signToken(admin)}`;
+const authorization = `Bearer ${signToken(admin, true)}`;
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -20,7 +20,7 @@ test.each(['11222333000182','00000000000000','texto',''])('HTTP recusa CNPJ inva
     .send({id_usuario:'2',cnpj});
   expect(r.status).toBe(422);
   expect(manager.attach).not.toHaveBeenCalled();
-  expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({action:'VINCULO_GESTOR',reason:'Falha no vinculo de gestor: CNPJ invalido'}));
+  expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({event:'REQUISICAO_RECUSADA',reason:'CNPJ_INVALIDO'}));
 });
 test('HTTP encaminha CNPJ normalizado para a persistencia', async () => {
   const r = await request(app).post('/api/v1/hoteis/1/gestores').set('Authorization',authorization)

@@ -1,5 +1,9 @@
 # Contratos REST e permissões — HospedJá
 
+Atualização de 01/12/2026: `GET /api/v1/admin/logs` e `GET /api/v1/admin/logs/:domain/:eventId` estão implementadas. ADMIN consulta todos os domínios; GESTOR_HOSPEDAGEM consulta HOTEL/QUARTO/GESTOR somente com vínculo ativo ao hotel, inclusive em detalhe/correlação. Filtros, cursor e limites no [relatório L4](auditoria/L4_RESULTADO.md) e no Swagger publicado.
+
+Complemento: `GET /api/v1/admin/logs/legacy` e `GET /api/v1/admin/logs/legacy/:id` são exclusivos de ADMIN e consultam o arquivo completo preservado, sem alteração de dados. Filtros por ID/autor/resultado/classificação e período opcional, cursor assinado e detalhes sanitizados. [Guia do arquivo legado](auditoria/ARQUIVO_LEGADO.md).
+
 **Revisão: 28/10/2026.** Escopo atual, validado localmente; consulte [evidências](VERIFICACAO_E_LIMITACOES.md).
 
 Prefixo dos endpoints de negócio: `/api/v1`. Resposta de sucesso: `{ "data": ... }`; falha: `{ "error": { "code": "...", "message": "..." } }`.
@@ -11,7 +15,7 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | Método | Caminho | Permissão | Efeito |
 |---|---|---|---|
 | GET | `/health` (sem prefixo) | Público | Verifica processo e conexão MySQL |
-| POST | `/auth/register` | Público, limitador de tentativas | Cria CLIENTE; bcrypt |
+| POST | `/auth/register` | Público, limitador de tentativas (10/hora por IP, somado ao cadastro de guia) | Cria CLIENTE; bcrypt. Duplicidade responde `409 CADASTRO_INDISPONIVEL` sem revelar se é e-mail ou CPF |
 | POST | `/auth/login` | Público, limitador de tentativas | Emite JWT com sub ID e sv (versão da sessão) |
 | PATCH | `/auth/password` | Autenticado | Valida senha atual, atualiza hash/versão atomicamente e revoga tokens anteriores |
 | GET | `/usuarios/me` | Autenticado | Próprio perfil sem hash |
@@ -34,17 +38,32 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | POST | `/guias` | ADMIN | Cria guia interno/externo |
 | PATCH | `/guias/:id` | ADMIN ou próprio guia interno | Guia não edita aprovação nem status |
 | DELETE | `/guias/:id` | ADMIN ou próprio guia interno | Desativação lógica |
-| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas) |
-| POST | `/reservas` | Autenticado | Cria rascunho pendente sem preço/estoque |
+| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas). Reserva de passeio traz o bloco `passeio` (guia, data, situação); contato do guia só depois do pagamento |
+| POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação e a capacidade e calcula o total; sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
 | PATCH | `/reservas/:id` | Proprietário ou ADMIN | Edita observações de pendente |
-| DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela somente rascunho SEM pagamento |
+| DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela reserva PENDENTE sem pagamento pendente ou aprovado (tentativas recusadas/expiradas não impedem). Com pagamento ligado, confere antes o Mercado Pago (503 sem resposta). 30/min por conta |
+| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga, checkout em andamento, link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`) ou passeio ainda sem aceite do guia (`AGUARDANDO_ACEITE_GUIA`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
+| GET | `/reservas/:id/pagamento` | Proprietário ou ADMIN | Consulta o Mercado Pago e aplica a transição conferida (aprovado confirma a reserva, inclusive aprovação tardia numa tentativa anterior; link vencido sem pagamento expira); nunca devolve o ID da transação externa. 30/min por conta |
+| POST | `/passeios` | Autenticado | Solicita passeio com guia: cria uma reserva própria do passeio (PENDENTE, sem quarto) e a contratação em `tb_reserva_guia`. Exige `Idempotency-Key` (UUID). Valor = diária do guia, lida no servidor e congelada (preço do cliente: 422). Só guia interno aprovado, ativo, publicado e com diária (senão 404); não contrata a si mesmo; data de amanhã até 180 dias; 409 para dia já ocupado, solicitação repetida ou 5 pendentes. 10/min por conta |
+| GET | `/guias/me/contratacoes` | GUIA | Só as contratações do próprio guia; cliente pelo primeiro nome até o pagamento, depois nome, e-mail e telefone |
+| POST | `/guias/me/contratacoes/:id/aceitar` | GUIA dono da contratação | Bloqueia o guia na transação; um passeio por dia (409 `GUIA_OCUPADO`); recusa automaticamente as outras pendentes do mesmo dia. Contratação de outro guia: 404. 30/min por conta |
+| POST | `/guias/me/contratacoes/:id/recusar` | GUIA dono da contratação | Contratação e reserva do passeio passam a CANCELADA |
+| POST | `/guias/me/contratacoes/:id/liberar` | GUIA dono da contratação | Desfaz um aceite só antes de qualquer tentativa de pagamento (409 `PAGAMENTO_INICIADO`) e nunca depois de pago (409 `PASSEIO_PAGO`) |
+| GET | `/pagamentos/retorno` | Público | URL de retorno do checkout: só redireciona (303) para a tela de status; não altera nada |
+| GET | `/pagamentos/configuracao` | Público | Informa se o pagamento online está ligado, sem segredos |
 | GET | `/pagamentos`, `/pagamentos/:id` | Proprietário ou ADMIN | Histórico próprio, sem transação externa no retorno ao cliente |
-| POST | `/pagamentos` | ADMIN | Bloqueia/valida a reserva na transação e cria lançamento PENDENTE, sem cobrança |
+| POST | `/pagamentos` | ADMIN | Lançamento preliminar PENDENTE, sem cobrança (legado; um checkout posterior do cliente expira esse lançamento) |
 | GET | `/ocorrencias`, `/ocorrencias/:id` | Autor ou ADMIN | Consulta próprio registro |
 | POST | `/ocorrencias` | Autenticado | Abre ocorrência; valida propriedade/coerência das reservas e alvos informados |
 | PATCH | `/ocorrencias/:id/analise` | ADMIN | Análise e decisão HUMANA, sem punição |
+| GET | `/favoritos` | Autenticado | Lista os IDs das hospedagens favoritas da própria conta |
+| PUT | `/favoritos/:hotelId` | Autenticado | Favorita hospedagem publicada (idempotente; rascunho ou inexistente = 404; limite 200) |
+| DELETE | `/favoritos/:hotelId` | Autenticado | Remove dos favoritos da própria conta (idempotente) |
+| POST | `/chatbot/mensagem` | Autenticado, 20 mensagens/min por IP | SAC (chatbot): responde pelo FAQ local ou, com chave configurada no servidor, pelo DeepSeek; grava atendimento e mensagens da própria conta, com auditoria. `id_atendimento` só continua conversa ABERTA do próprio usuário |
+| GET | `/chatbot/atendimentos/:id/historico` | Somente o dono do atendimento | Histórico da conversa; de outro usuário responde 404 |
+| GET | `/chatbot/hoteis` | Autenticado | Hospedagens publicadas usadas como contexto do SAC (filtro opcional `cidade`) |
 
-Endereços, fotos, favoritados, hóspedes, histórico, SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
+Hóspedes, histórico de pesquisas e atendimento por operador do SAC estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado. Reservas de guia (`tb_reserva_guia`) passaram a ser usadas pelo passeio com guia (rotas acima).
 
 ## Sessão, paginação e limites
 
@@ -88,6 +107,12 @@ Rascunho de reserva: `POST /reservas` (não bloqueia disponibilidade):
 {"checkin":"2027-06-15","checkout":"2027-06-20","quantidade_hospedes":2,"observacoes":"Viagem demonstrativa"}
 ```
 
+Reserva de quarto, com total calculado no servidor: `POST /reservas`:
+
+```json
+{"checkin":"2027-06-15","checkout":"2027-06-20","quantidade_hospedes":2,"id_tipo_quarto":"9","quantidade_quartos":1}
+```
+
 Ocorrência: `POST /ocorrencias`:
 
 ```json
@@ -103,8 +128,8 @@ Análise humana: `PATCH /ocorrencias/1/analise` (ADMIN):
 ## Contratos e histórico do Checkpoint 2
 
 - A classe `Hospedagem` é a tabela `tb_hotel`; `Quarto` corresponde a `tb_tipo_quarto`, refletindo o DER v4 (Parte 1).
-- Log de autenticação, alterações, reservas, cancelamentos e decisões usa `tb_log` com usuário, evento, recurso, IP e data. O documento técnico mais recente atribui logs a **RF32–RF34**, e RF26 ao chatbot (divergência em `message.txt`).
-- A política de pagamentos do diagrama de sequência (prazo de 7 dias) **ainda não é implementada**; nenhuma reserva pode ser confirmada por esta API preliminar. O fluxo real exige validação de disponibilidade, preço e webhook autenticamente verificado.
+- Logs novos de autenticação, alterações, reservas, cancelamentos e decisões usam os destinos canônicos por domínio, com transação e sanitização. A `tb_log` permanece como arquivo histórico somente leitura. O documento técnico atribui logs a **RF32–RF34**, e RF26 ao chatbot (divergência em `message.txt`).
+- A reserva só é confirmada depois que o backend consulta o Mercado Pago e confere referência, valor, moeda e ambiente do pagamento (modo de teste). A política de prazo de 7 dias do diagrama de sequência, a disponibilidade por datas e o webhook assinado **ainda não são implementados**.
 - A ocorrência não gera penalidade automática. O módulo `tb_penalidade` existe no banco para etapa posterior, conforme o documento de punições.
 - Campo `senha_hash` jamais retorna por HTTP. `documento_identidade` de guias externos e internos não é divulgado em consulta pública. Conexões ficam em variáveis de ambiente.
 

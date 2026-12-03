@@ -1,0 +1,41 @@
+{
+  "checkedAt": "2026-12-01T02:48:57.028Z",
+  "base": "https://44.201.28.10",
+  "writes": false,
+  "apiMocked": false,
+  "tlsVerification": true,
+  "navigation": {
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 59
+  },
+  "pageErrors": [],
+  "apiResponses": [
+    {
+      "path": "/api/v1/hoteis",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/guias",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/quartos",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/hoteis",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/quartos",
+      "status": 200
+    },
+    {
+      "path": "/api/v1/guias",
+      "status": 200
+    }
+  ],
+  "result": "PASS"
+}

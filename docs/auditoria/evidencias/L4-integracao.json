@@ -1,0 +1,58 @@
+{
+  "stage": "L4",
+  "schema": "hospedja_audit_l4_1796142218351",
+  "port": "3309",
+  "productionChanged": false,
+  "passed": 12,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Anônimo, CLIENTE, GUIA e OPERADOR_SAC são bloqueados",
+      "status": "PASS"
+    },
+    {
+      "name": "Consulta unificada funciona com conta SQL sem escrita em tb_log",
+      "status": "PASS"
+    },
+    {
+      "name": "Cursor composto pagina timestamps iguais, domínios distintos e UUID coincidente sem perdas",
+      "status": "PASS"
+    },
+    {
+      "name": "Cursor adulterado ou reutilizado com outros filtros/usuário é recusado",
+      "status": "PASS"
+    },
+    {
+      "name": "Gestores veem somente hotéis próprios, inclusive em detalhe e correlação",
+      "status": "PASS"
+    },
+    {
+      "name": "Desativação de vínculo revoga leitura imediatamente",
+      "status": "PASS"
+    },
+    {
+      "name": "Filtros por entidade, evento, autor, resultado, requestId e domínio",
+      "status": "PASS"
+    },
+    {
+      "name": "Entradas SQL, período excessivo, data inválida e campos desconhecidos são rejeitados",
+      "status": "PASS"
+    },
+    {
+      "name": "Detalhe sanitiza dados contaminados no banco e não expõe motivo livre",
+      "status": "PASS"
+    },
+    {
+      "name": "Entidade excluída preserva detalhe e não recebe link inválido",
+      "status": "PASS"
+    },
+    {
+      "name": "Hotel inativo e guia pendente não recebem links de catálogo",
+      "status": "PASS"
+    },
+    {
+      "name": "Mecanismo MySQL interrompe SELECT demorado no limite configurado",
+      "status": "PASS"
+    }
+  ]
+}

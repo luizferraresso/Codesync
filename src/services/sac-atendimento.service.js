@@ -2,6 +2,9 @@
 'use strict';
 
 const pool = require('../config/database');
+const transaction = require('../audit/transaction');
+const audit = require('./domain-audit.service');
+const { ApiError } = require('../utils/errors');
 
 async function registrarConversa(
   idUsuario,
@@ -9,10 +12,7 @@ async function registrarConversa(
   resultadoBot,
   idAtendimentoExistente = null
 ) {
-  const conexao = await pool.getConnection();
-
-  try {
-    await conexao.beginTransaction();
+  return transaction.run(async conexao => {
 
     let idAtendimento;
 
@@ -30,11 +30,7 @@ async function registrarConversa(
       );
 
       if (atendimentos.length === 0) {
-        const erro = new Error(
-          'Atendimento não encontrado ou indisponível.'
-        );
-        erro.status = 404;
-        throw erro;
+        throw new ApiError(404, 'NAO_ENCONTRADO', 'Atendimento não encontrado ou indisponível.');
       }
 
       idAtendimento = idAtendimentoExistente;
@@ -49,10 +45,12 @@ async function registrarConversa(
       );
 
       idAtendimento = resultado.insertId;
+      await audit.record({ event: 'ATENDIMENTO_CRIADO', entityId: idAtendimento, subjectId: idUsuario,
+        safeChanges: { status: { after: 'ABERTO' }, id_usuario: { after: idUsuario } } }, conexao);
     }
 
     // Registra a mensagem do cliente
-    await conexao.execute(
+    const [cliente] = await conexao.execute(
       `INSERT INTO tb_mensagem
        (id_atendimento, id_status_mensagem, remetente,
         id_usuario_remetente, conteudo, origem)
@@ -61,7 +59,7 @@ async function registrarConversa(
     );
 
     // Registra a resposta do chatbot
-    await conexao.execute(
+    const [bot] = await conexao.execute(
       `INSERT INTO tb_mensagem
        (id_atendimento, id_status_mensagem, remetente,
         id_usuario_remetente, conteudo, origem)
@@ -73,16 +71,13 @@ async function registrarConversa(
       ]
     );
 
-    await conexao.commit();
-
+    // A auditoria registra somente identificadores e status, nunca o texto do chat.
+    for (const mensagem of [cliente, bot]) {
+      await audit.record({ event: 'MENSAGEM_CRIADO', entityId: mensagem.insertId, subjectId: idUsuario,
+        safeChanges: { id_atendimento: { after: idAtendimento }, id_status_mensagem: { after: 1 } } }, conexao);
+    }
     return idAtendimento;
-
-  } catch (erro) {
-    await conexao.rollback();
-    throw erro;
-  } finally {
-    conexao.release();
-  }
+  });
 }
 
 

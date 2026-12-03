@@ -1,0 +1,84 @@
+{
+  "checkedAtUtc": "2026-12-02T01:23:08.925353+00:00",
+  "success": true,
+  "project": "hospedja-professional-hml",
+  "localUrl": "http://127.0.0.1:3106/",
+  "httpChecks": [
+    {
+      "route": "/health",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "route": "/",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/hoteis",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/quartos",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/guias",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "route": "/api/v1/usuarios/me",
+      "method": "GET",
+      "status": 401
+    },
+    {
+      "route": "/api/v1/auth/forgot-password",
+      "method": "POST",
+      "status": 404
+    },
+    {
+      "route": "/api/v1/minhas-hospedagens",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "route": "/api/v1/solicitacoes-hospedagem",
+      "method": "GET",
+      "status": 404
+    },
+    {
+      "route": "/api/v1/guias/me",
+      "method": "GET",
+      "status": 422
+    },
+    {
+      "route": "/openapi.json",
+      "method": "GET",
+      "status": 200
+    }
+  ],
+  "database": {
+    "host": "db",
+    "user": "hospedja_hml",
+    "schema": "hospedja",
+    "tables": 48,
+    "control": {
+      "write_mode": "DOMAIN_ONLY",
+      "legacy_readonly": 1
+    },
+    "counts": {
+      "tb_usuario": 0,
+      "tb_hotel": 0,
+      "tb_tipo_quarto": 0,
+      "tb_guia": 0,
+      "tb_log": 0
+    }
+  },
+  "internalApiDatabaseNetwork": true,
+  "publicDatabasePort": false,
+  "productionContacted": false,
+  "businessDataCreated": false
+}

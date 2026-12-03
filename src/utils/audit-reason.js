@@ -37,6 +37,9 @@ const reasons = {
   NAO_ENCONTRADO: 'Registro nao encontrado',
   ROTA_NAO_ENCONTRADA: 'Endpoint nao encontrado',
   GESTOR_INVALIDO: 'Usuario informado nao e gestor ativo',
+  VERSAO_DESATUALIZADA: 'Registro alterado em outra operacao',
+  VERSAO_OBRIGATORIA: 'Versao esperada obrigatoria',
+  FLUXO_ATUALIZADO: 'Operacao exige o fluxo profissional atualizado',
   VINCULO_NAO_ENCONTRADO: 'Vinculo ativo nao encontrado'
 };
 
@@ -56,3 +59,8 @@ function auditReason(action, status, { code, invalidDocument } = {}) {
 }
 
 module.exports = auditReason;
+module.exports.codes = Object.freeze({ ...reasons,
+  OPERACAO_CONCLUIDA:'Operacao concluida',REQUISICAO_RECUSADA:'Requisicao recusada',
+  ERRO_INTERNO:'Erro interno do servidor',AUDITORIA_INDISPONIVEL:'Auditoria indisponivel',
+  MUITAS_TENTATIVAS:'Limite de requisicoes excedido'
+});

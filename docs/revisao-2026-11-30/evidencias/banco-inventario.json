@@ -1,0 +1,396 @@
+{
+  "checkedAt": "2026-12-01T02:14:07.655Z",
+  "version": [
+    {
+      "version": "8.0.46"
+    }
+  ],
+  "tables": [
+    {
+      "name": "tb_admin_hotel",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_atendimento",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_atendimento_historico",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_avaliacao_guia",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_avaliacao_hospedagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_endereco",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_endereco_usuario",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_favorito",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_filtro_pesquisa",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_foto_tipo_quarto",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_guia",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_hotel",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_imagem_hospedagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_item_reserva",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_admin_hotel",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_hotel",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_mensagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_pagamento",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_penalidade",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_rede_hotel",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_reserva",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_log_tipo_quarto",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_mensagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_midia_hospedagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_ocorrencia",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_pagamento",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_pagamento_status",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_penalidade",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_pesquisa",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_rede_hoteis",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_reserva",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_reserva_guia",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_reserva_hospede",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_reserva_status",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_status_mensagem",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_status_pagamento",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_status_reserva",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_tipo_quarto",
+      "engine": "InnoDB"
+    },
+    {
+      "name": "tb_usuario",
+      "engine": "InnoDB"
+    }
+  ],
+  "constraints": [
+    {
+      "type": "PRIMARY KEY",
+      "total": 40
+    },
+    {
+      "type": "UNIQUE",
+      "total": 14
+    },
+    {
+      "type": "FOREIGN KEY",
+      "total": 68
+    },
+    {
+      "type": "CHECK",
+      "total": 35
+    }
+  ],
+  "guiaColumn": [
+    {
+      "Field": "motivo_reprovacao",
+      "Type": "varchar(500)",
+      "Null": "YES",
+      "Key": "",
+      "Default": null,
+      "Extra": ""
+    }
+  ],
+  "counts": [
+    {
+      "entity": "usuarios",
+      "total": 12
+    },
+    {
+      "entity": "hoteis",
+      "total": 2
+    },
+    {
+      "entity": "quartos",
+      "total": 3
+    },
+    {
+      "entity": "guias",
+      "total": 6
+    },
+    {
+      "entity": "reservas",
+      "total": 5
+    },
+    {
+      "entity": "logs",
+      "total": 57
+    }
+  ],
+  "reservations": [
+    {
+      "id_reserva": 5,
+      "id_usuario": 10,
+      "codigo": "CANCELADA",
+      "checkin": "2026-12-11T03:00:00.000Z",
+      "checkout": "2026-12-13T03:00:00.000Z",
+      "quantidade_hospedes": 2
+    },
+    {
+      "id_reserva": 4,
+      "id_usuario": 9,
+      "codigo": "CANCELADA",
+      "checkin": "2026-12-11T03:00:00.000Z",
+      "checkout": "2026-12-13T03:00:00.000Z",
+      "quantidade_hospedes": 2
+    },
+    {
+      "id_reserva": 3,
+      "id_usuario": 6,
+      "codigo": "CANCELADA",
+      "checkin": "2026-12-11T03:00:00.000Z",
+      "checkout": "2026-12-13T03:00:00.000Z",
+      "quantidade_hospedes": 2
+    },
+    {
+      "id_reserva": 2,
+      "id_usuario": 1,
+      "codigo": "PENDENTE",
+      "checkin": "2027-03-10T03:00:00.000Z",
+      "checkout": "2027-03-12T03:00:00.000Z",
+      "quantidade_hospedes": 2
+    },
+    {
+      "id_reserva": 1,
+      "id_usuario": 1,
+      "codigo": "CONFIRMADA",
+      "checkin": "2027-02-15T03:00:00.000Z",
+      "checkout": "2027-02-18T03:00:00.000Z",
+      "quantidade_hospedes": 2
+    }
+  ],
+  "guideDecisions": [
+    {
+      "id_guia": 6,
+      "status_aprovacao": "REPROVADO",
+      "motivo_reprovacao": "Documentação fictícia incompleta para teste local"
+    },
+    {
+      "id_guia": 5,
+      "status_aprovacao": "APROVADO",
+      "motivo_reprovacao": null
+    },
+    {
+      "id_guia": 4,
+      "status_aprovacao": "REPROVADO",
+      "motivo_reprovacao": "Documentação fictícia incompleta para teste local"
+    },
+    {
+      "id_guia": 3,
+      "status_aprovacao": "APROVADO",
+      "motivo_reprovacao": null
+    },
+    {
+      "id_guia": 2,
+      "status_aprovacao": "APROVADO",
+      "motivo_reprovacao": null
+    },
+    {
+      "id_guia": 1,
+      "status_aprovacao": "APROVADO",
+      "motivo_reprovacao": null
+    }
+  ],
+  "audit": [
+    {
+      "id_log": 57,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "FALHA",
+      "motivo": "Falha no login: Limite de requisicoes excedido"
+    },
+    {
+      "id_log": 56,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "NEGADO",
+      "motivo": "Falha no login: Usuario nao encontrado"
+    },
+    {
+      "id_log": 55,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "NEGADO",
+      "motivo": "Falha no login: Usuario nao encontrado"
+    },
+    {
+      "id_log": 54,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "NEGADO",
+      "motivo": "Falha no login: Usuario nao encontrado"
+    },
+    {
+      "id_log": 53,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "NEGADO",
+      "motivo": "Falha no login: Usuario nao encontrado"
+    },
+    {
+      "id_log": 52,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "NEGADO",
+      "motivo": "Falha no login: Usuario nao encontrado"
+    },
+    {
+      "id_log": 51,
+      "acao": "GUIA_REPROVACAO",
+      "entidade": "GUIA",
+      "id_registro": 6,
+      "resultado": "SUCESSO",
+      "motivo": "Documentação fictícia incompleta para teste local"
+    },
+    {
+      "id_log": 50,
+      "acao": "CADASTRO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "SUCESSO",
+      "motivo": "Sucesso no cadastro"
+    },
+    {
+      "id_log": 49,
+      "acao": "GUIA_APROVACAO",
+      "entidade": "GUIA",
+      "id_registro": 5,
+      "resultado": "FALHA",
+      "motivo": "Falha na operacao: Status invalido"
+    },
+    {
+      "id_log": 48,
+      "acao": "GUIA_APROVACAO",
+      "entidade": "GUIA",
+      "id_registro": 5,
+      "resultado": "SUCESSO",
+      "motivo": "Cadastro de guia aprovado por administrador"
+    },
+    {
+      "id_log": 47,
+      "acao": "CADASTRO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "SUCESSO",
+      "motivo": "Sucesso no cadastro"
+    },
+    {
+      "id_log": 46,
+      "acao": "AUTENTICACAO",
+      "entidade": "AUTH",
+      "id_registro": null,
+      "resultado": "SUCESSO",
+      "motivo": "Sucesso no login"
+    }
+  ]
+}

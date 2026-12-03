@@ -1,0 +1,9 @@
+{
+  "stage": "L3",
+  "snapshot": "hospedja-pre-audit-l3-20261201154110",
+  "snapshotStatus": "available",
+  "role": "hospedja-ec2-role",
+  "policy": "HospedjaDomainAuditL3Transition",
+  "expiresAtUtc": "2026-12-01T16:43:53Z",
+  "databaseChanged": false
+}

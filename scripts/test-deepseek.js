@@ -10,6 +10,12 @@ async function testDeepSeek() {
     return;
   }
 
+  const url = new URL(env.DEEPSEEK_BASE_URL);
+  if (url.protocol !== 'https:' || url.hostname !== 'api.deepseek.com' || url.username || url.password || url.port) {
+    console.error('Use exclusivamente https://api.deepseek.com.');
+    process.exitCode = 1;
+    return;
+  }
   const controller = new AbortController();
 
   const timeout = setTimeout(
@@ -21,9 +27,10 @@ async function testDeepSeek() {
     console.log('Conectando à DeepSeek...');
 
     const response = await fetch(
-      `${env.DEEPSEEK_BASE_URL.replace(/\/+$/, '')}/chat/completions`,
+      `${url.origin}/chat/completions`,
       {
         method: 'POST',
+        redirect: 'error',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`

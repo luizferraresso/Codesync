@@ -1,0 +1,86 @@
+{
+  "database": "hospedja",
+  "mysqlVersion": "8.4.11",
+  "checkedAtUtc": "2026-12-01 03:08:03.193468",
+  "triggerInspection": {
+    "authoritative": false,
+    "visibleCount": 0,
+    "triggers": [],
+    "conclusion": "INSUFFICIENT_METADATA_PRIVILEGE"
+  },
+  "volumes": [
+    {
+      "entidade": "AUTH",
+      "acao": "ALTERACAO_SENHA",
+      "operacao": "PATCH",
+      "resultado": "SUCESSO",
+      "total": "1",
+      "without_record_id": "1"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "AUTENTICACAO",
+      "operacao": "POST",
+      "resultado": "SUCESSO",
+      "total": "7",
+      "without_record_id": "7"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "AUTENTICACAO",
+      "operacao": "POST",
+      "resultado": "NEGADO",
+      "total": "3",
+      "without_record_id": "3"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "CADASTRO",
+      "operacao": "POST",
+      "resultado": "SUCESSO",
+      "total": "4",
+      "without_record_id": "4"
+    },
+    {
+      "entidade": "AUTH",
+      "acao": "CADASTRO",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": "7",
+      "without_record_id": "7"
+    },
+    {
+      "entidade": "FORMLOGIN",
+      "acao": "FORMLOGIN_POST",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": "1",
+      "without_record_id": "1"
+    },
+    {
+      "entidade": "UNKNOWN",
+      "acao": "UNKNOWN_POST",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": "262",
+      "without_record_id": "262"
+    },
+    {
+      "entidade": "VALIDATE",
+      "acao": "VALIDATE_POST",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": "2",
+      "without_record_id": "2"
+    },
+    {
+      "entidade": "YD",
+      "acao": "YD_POST",
+      "operacao": "POST",
+      "resultado": "FALHA",
+      "total": "1",
+      "without_record_id": "1"
+    }
+  ],
+  "readOnly": true
+}

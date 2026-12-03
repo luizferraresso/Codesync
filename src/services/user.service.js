@@ -13,4 +13,8 @@ async function adminSetStatus(id, status) {
   }
   fail(422,'STATUS_INVALIDO','Status invalido');
 }
-module.exports = { get, updateOwn, adminSetStatus, list: users.all };
+const {wrap}=require('../audit/mutation');
+module.exports={get,list:users.all,
+  updateOwn:wrap(updateOwn,id=>({event:'USUARIO_PERFIL_ALTERADO',beforeId:id,subjectId:id})),
+  adminSetStatus:wrap(adminSetStatus,id=>({event:'USUARIO_STATUS_ALTERADO',beforeId:id,subjectId:id}))
+};

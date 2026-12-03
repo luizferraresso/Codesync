@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { api, type SacMessage } from '../api';
 import { ApiError, messageOf } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { OPEN_SAC_EVENT } from '../lib/sac';
 
 // Armazenamos somente o identificador da conversa, nunca o token nem as mensagens.
 const storageKey = (userId: string) => `hospedja.sac.${userId}`;
@@ -61,6 +62,12 @@ export default function Chatbot() {
   }, [userId]);
 
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, open, busy]);
+  // Atalhos como o do Perfil abrem este mesmo painel (ver lib/sac.ts).
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_SAC_EVENT, show);
+    return () => window.removeEventListener(OPEN_SAC_EVENT, show);
+  }, []);
   if (!visible) return null;
 
   const startNew = () => {
@@ -87,7 +94,7 @@ export default function Chatbot() {
     } finally { if (current === generation.current) { sending.current = false; setBusy(false); } }
   };
 
-  return <div className="fixed bottom-20 right-4 z-50 sm:bottom-6 sm:right-6" aria-label="Atendimento HospedJá">
+  return <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6" aria-label="Atendimento HospedJá">
     {open && <section aria-label="Conversa com o SAC" className="mb-3 flex h-[min(65vh,490px)] w-[min(calc(100vw-24px),350px)] flex-col overflow-hidden rounded-2xl border border-violet-100 bg-white shadow-2xl">
       <header className="flex items-center justify-between bg-violet-700 px-4 py-3 text-white">
         <div><strong className="text-sm">Assistente HospedJá</strong><p className="text-xs text-violet-100">Atendimento automático</p></div>

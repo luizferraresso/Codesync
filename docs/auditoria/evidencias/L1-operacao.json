@@ -1,0 +1,10 @@
+{
+  "snapshot": "hospedja-pre-audit-l1-20261201035443",
+  "sourceSha256": "2c51ca6403bbcd82f6c683a15640ce03e6e7f105716fc968ea637355fd633f6f",
+  "stage": "L1",
+  "policy": "HospedjaDomainAuditL1Migration",
+  "restoredSameAuthorizationWithoutExtendingExpiry": true,
+  "commandId": "f8a70bdb-6282-416d-9dd7-d1a18b6afda7",
+  "status": "Success",
+  "temporaryPolicyRemoved": true
+}

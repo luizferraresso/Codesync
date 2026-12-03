@@ -1,0 +1,39 @@
+{
+  "backendTests": 401,
+  "backendSuites": 32,
+  "frontendTests": 13,
+  "webPlaywrightTests": 20,
+  "nativeInstrumentedTests": 4,
+  "authenticatedPhysicalChecks": 7,
+  "lintErrors": 0,
+  "lintWarnings": 16,
+  "apk": {
+    "package": "br.com.codesync.hospedja",
+    "variant": "debug",
+    "minSdk": 23,
+    "targetSdk": 35,
+    "build": "SUCCESSFUL",
+    "apkSha256": "487c0fcc21c5836fb0af6f1a03a2cb07755794e09274d09ee76085d12e71ed9b",
+    "bytes": 4232511,
+    "signatureV2Verified": true,
+    "apiBaseUrl": "https://44.201.28.10/api/v1",
+    "nativeOrigin": "https://localhost",
+    "remoteFrontendLoaded": false,
+    "delivery": "C:\\Arquivos de Aula\\Codesync\\entrega-mobile\\HospedJa-android-aws-debug.apk",
+    "physicalDeviceValidated": true
+  },
+  "catalogAwsCounts": {
+    "hotels": 0,
+    "rooms": 0,
+    "guides": 0
+  },
+  "productionBusinessWrites": false,
+  "realCredentialsRead": false,
+  "dataPopulationAssignedToTeam": true,
+  "tutorialJsonExamplesValidated": 8,
+  "remainingPhysicalFlowsRequireCatalogData": [
+    "hotel/room/guide details",
+    "favorites",
+    "reservation draft create/cancel"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "checkedAtUtc": "2026-12-01T16:23:38.225Z",
+  "mode": "DOMAIN_ONLY",
+  "cutoverUtc": "2026-12-01 16:23:37.466170",
+  "highWatermark": "16",
+  "source": 15,
+  "processed": 15,
+  "imported": 9,
+  "unmapped": 6,
+  "unprocessed": 0,
+  "missingSource": 0,
+  "missingTargets": 0,
+  "mismatches": 0,
+  "duplicates": 0,
+  "legacyTailAfterBoundary": false,
+  "volumes": [
+    {
+      "domain": "HOTEL",
+      "result": "SUCESSO",
+      "total": "7"
+    },
+    {
+      "domain": "HOTEL",
+      "result": "FALHA",
+      "total": "1"
+    },
+    {
+      "domain": "LEGADO_NAO_MAPEADO",
+      "result": "SUCESSO",
+      "total": "5"
+    },
+    {
+      "domain": "LEGADO_NAO_MAPEADO",
+      "result": "FALHA",
+      "total": "1"
+    },
+    {
+      "domain": "SEGURANCA",
+      "result": "NEGADO",
+      "total": "1"
+    }
+  ],
+  "requestIdSamples": [
+    {
+      "domain": "HOTEL",
+      "requestId": "e04c9e28-2a22-4b10-825f-ef64067b27cd",
+      "matched": true
+    },
+    {
+      "domain": "HOTEL",
+      "requestId": "8f500886-647a-45e9-a777-1f32d2b0f028",
+      "matched": true
+    },
+    {
+      "domain": "HOTEL",
+      "requestId": "03808673-72ab-4362-9453-11f3d259e9c7",
+      "matched": true
+    },
+    {
+      "domain": "HOTEL",
+      "requestId": "86b9da94-9373-44e6-933f-30be82ccbb30",
+      "matched": true
+    }
+  ],
+  "readyForReadonly": true
+}

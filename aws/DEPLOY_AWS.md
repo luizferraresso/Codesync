@@ -1,5 +1,7 @@
 # Implantação acadêmica na AWS — HospedJá / Checkpoint 3
 
+**Atualização de 30/11/2026:** [frontend/backend corrigidos publicados, migração 003 e evidências](../docs/correcoes-2026-11-30/CORRECOES.md). O preflight exige agora a migração 003. A promoção verifica também HTML, bundle e contratos/rotas de guias; não usar somente `/health` como aceite de uma release completa. Os passos e custos datados abaixo preservam contexto histórico.
+
 **Atualização de 16/11/2026:** [validação de CPF/CNPJ e motivo dos logs implantados](../docs/ATUALIZACOES_2026-11-16.md), com snapshot e 22 verificações operacionais. Para novas atualizações, considerar também a migração 002 e documentos existentes.
 
 **Situação em 29/10/2026:** deploy executado na EC2/RDS existentes. [Health HTTPS](https://44.201.28.10/health), [Swagger](https://44.201.28.10/api-docs/) e 19 verificações públicas aprovados; veja o [registro da operação, backup e renovação](../docs/DEPLOY_AWS_2026-10-29.md). As instruções de provisionamento abaixo continuam como referência; não criar recursos duplicados para repetir a atualização.
@@ -58,9 +60,15 @@ Use DNS privado do endpoint RDS sem IP fixo. Na versão entregue, a API aceita c
 
 ## 4. Deploy e validação local na EC2
 
+Antes de publicar a versão com autenticação por e-mail:
+- Criar `/hospedja/prod/MFA_ENCRYPTION_KEY` como SecureString, com 32 bytes aleatórios em hexadecimal (64 caracteres), sem reutilizar JWT_SECRET. Autorizar a leitura pela role existente.
+- Aplicar `npm run db:migrate` com a conta de migração, após backup; conferir a migration 007 e conceder à conta da aplicação SELECT, INSERT e UPDATE em `hospedja.tb_usuario_mfa_email`. Não conceder DDL à conta da API.
+- Informar `SES_FROM_EMAIL` com uma identidade verificada do SES mesmo se a recuperação de senha estiver desligada. Preservar os valores atuais de pagamento, recuperação de senha e CORS. O deploy usa SES e não Mailpit.
+- Validar login completo por e-mail e rejeição de código incorreto em conta de teste autorizada; o health não comprova entrega de e-mail. Verificar tratamento de rejeições e reclamações do SES.
+
 ```bash
 # dentro da raiz do repositorio clonado na EC2, com role IAM e AWS CLI v2:
-sudo env AWS_REGION=us-east-1 CORS_ORIGINS='https://SEU_FRONTEND_DOMINIO' bash aws/deploy-ec2.sh
+sudo env AWS_REGION=us-east-1 CORS_ORIGINS='https://SEU_FRONTEND_DOMINIO' SES_FROM_EMAIL='REMETENTE_VERIFICADO' bash aws/deploy-ec2.sh
 sudo docker logs --tail 80 hospedja-api
 curl -i http://127.0.0.1:3000/health
 ```
@@ -69,7 +77,7 @@ O script carrega segredos do SSM e inicia Docker em `127.0.0.1:3000`: a porta da
 
 O procedimento exige checkout limpo e cria imagem identificada pelo commit. Antes de parar a API existente, verifica banco/migração e inicializa um candidato sem porta pública. Falhas na promoção ou no health da nova API restauram o contêiner anterior. O contêiner anterior saudável fica preservado e parado após sucesso; existe uma breve interrupção durante a troca. Isso não substitui snapshot do RDS nem representa validação pública de HTTPS.
 
-Validação sem AWS: `npm run test:deploy` executa sete cenários com comandos simulados em contêiner isolado; `docker compose -f compose.aws-validation.yaml run --build --rm tests` executa a suíte em MySQL 8.4 sem publicar portas. Ao terminar, use `docker compose -f compose.aws-validation.yaml stop db` para parar somente esse banco de validação.
+Validação sem AWS: `npm run test:deploy` executa oito cenários com comandos simulados em contêiner isolado, incluindo frontend ausente; `docker compose -f compose.aws-validation.yaml run --build --rm tests` executa a suíte em MySQL 8.4 sem publicar portas. Ao terminar, use `docker compose -f compose.aws-validation.yaml stop db` para parar somente esse banco de validação.
 
 ## 5. Nginx / domínio / HTTPS
 

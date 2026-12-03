@@ -10,4 +10,23 @@ const pool = mysql.createPool({
   bigNumberStrings: true, dateStrings: true,
   ssl: env.DB_SSL_CA_PATH ? { ca: fs.readFileSync(env.DB_SSL_CA_PATH), rejectUnauthorized: true } : undefined
 });
-module.exports = pool;
+const { transactions } = require('../audit/context');
+const borrowed = new WeakMap();
+module.exports = new Proxy(pool, {
+  get(target, key) {
+    const tx = transactions.getStore();
+    if (tx && ['execute', 'query'].includes(key)) return tx[key].bind(tx);
+    if (tx && key === 'getConnection') return async () => {
+      if (!borrowed.has(tx)) borrowed.set(tx, new Proxy(tx, {
+        get(connection, method) {
+          if (['beginTransaction', 'commit', 'rollback', 'release'].includes(method)) return async () => {};
+          const value = connection[method];
+          return typeof value === 'function' ? value.bind(connection) : value;
+        }
+      }));
+      return borrowed.get(tx);
+    };
+    const value = target[key];
+    return typeof value === 'function' ? value.bind(target) : value;
+  }
+});

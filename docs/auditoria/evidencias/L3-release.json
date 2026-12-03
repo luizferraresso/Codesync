@@ -1,0 +1,12 @@
+{
+  "stage": "L3",
+  "sourceSha256": "a4cc0b156983aaf416c78de8712f09ff7ffed27e8c45f29bebd6b000e08b1c9d",
+  "bytes": 238333,
+  "target": "/var/tmp/hospedja-audit-l3-a4cc0b156983aaf4",
+  "release": "/opt/hospedja-releases/audit-l3-a4cc0b156983aaf4",
+  "parts": 20,
+  "buildCommandId": "ab18da32-83ab-4c6e-a81b-6985c7d337fb",
+  "baseLocalCommit": "a2957fe",
+  "modifiedSources": true,
+  "snapshot": "hospedja-pre-audit-l3-20261201154110"
+}

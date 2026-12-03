@@ -1,0 +1,43 @@
+{
+  "checkedAtUtc": "2026-12-03T03:41:54.501Z",
+  "physicalDevice": true,
+  "model": "moto g(60)s",
+  "apkSha256": "38b839336adcbc365b681e8d0faefe26a981250ee0ce2ace9034055932fc27d1",
+  "credentialsRead": false,
+  "productionBusinessWrites": false,
+  "checks": [
+    {
+      "name": "Conta ADMIN autenticada na WebView com API AWS",
+      "status": "PASS"
+    },
+    {
+      "name": "Logs por domínio: filtro, fuso e painel de detalhes reais",
+      "status": "PASS"
+    },
+    {
+      "name": "Arquivo legado: 303 registros, classificação, detalhe e paginação",
+      "status": "PASS"
+    },
+    {
+      "name": "Falha de rede e recuperação no próprio aplicativo",
+      "status": "PASS"
+    },
+    {
+      "name": "Favoritos exibem o estado salvo na conta, sem alteração no RDS",
+      "status": "PASS"
+    },
+    {
+      "name": "Catálogo e navegação sem deslocamento horizontal",
+      "status": "PASS"
+    },
+    {
+      "name": "Botão Voltar fecha detalhes e retorna à tela anterior",
+      "status": "PASS"
+    },
+    {
+      "name": "Sessão nativa preservada e revalidada após reiniciar o aplicativo",
+      "status": "PASS"
+    }
+  ],
+  "success": true
+}

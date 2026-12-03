@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
+import { ONBOARDING_KEY } from '../lib/onboarding';
 
 const slides = [
   {
@@ -16,8 +19,8 @@ const slides = [
   },
   {
     image: 'https://images.unsplash.com/photo-1637876308735-74230b34461a?w=800&h=900&fit=crop&auto=format',
-    title: 'Reserve com Facilidade',
-    subtitle: 'Comece pelo planejamento: salve suas datas e hóspedes em um rascunho. Reservas completas e pagamentos chegam em uma próxima etapa.',
+    title: 'Planeje sua viagem',
+    subtitle: 'Salve seus favoritos, conheça os quartos e organize suas datas. Consulte as opções disponíveis na hora de reservar.',
     color: '#4C1D95',
   },
 ];
@@ -25,10 +28,17 @@ const slides = [
 export default function OnboardingScreen() {
   const [current, setCurrent] = useState(0);
   const navigate = useNavigate();
+  const [finishing, setFinishing] = useState(false);
+  const finish = async () => {
+    if (finishing) return;
+    setFinishing(true);
+    if (Capacitor.isNativePlatform()) await Preferences.set({ key: ONBOARDING_KEY, value: 'done' }).catch(() => {});
+    navigate('/app/home', { replace: true });
+  };
 
   const next = () => {
     if (current < slides.length - 1) setCurrent(current + 1);
-    else navigate('/login');
+    else void finish();
   };
 
   const slide = slides[current];
@@ -48,8 +58,9 @@ export default function OnboardingScreen() {
       {/* Skip button */}
       <div className="relative z-10 flex justify-end p-6">
         <button
-          onClick={() => navigate('/login')}
-          className="text-white/80 text-sm font-medium bg-white/10 px-4 py-1.5 rounded-full backdrop-blur-sm"
+          onClick={() => void finish()}
+          disabled={finishing}
+          className="text-white text-sm font-medium bg-black/25 px-5 py-3 rounded-full backdrop-blur-sm"
         >
           Pular
         </button>
@@ -81,8 +92,9 @@ export default function OnboardingScreen() {
         <div className="flex gap-3">
           <button
             onClick={next}
+            disabled={finishing}
             className="flex-1 py-4 rounded-2xl font-semibold text-white text-base transition-transform active:scale-98"
-            style={{ background: '#F97316' }}
+            style={{ background: '#b94a10' }}
           >
             {current === slides.length - 1 ? 'Começar' : 'Próximo'}
           </button>

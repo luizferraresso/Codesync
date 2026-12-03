@@ -1,0 +1,26 @@
+{
+  "checkedAtUtc": "2026-12-01T19:32:11.842Z",
+  "base": "https://44.201.28.10",
+  "tlsValidated": true,
+  "realUserLoginPerformed": false,
+  "views": [
+    {
+      "width": 1440,
+      "anonymousRedirectToLogin": true,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 390,
+      "anonymousRedirectToLogin": true,
+      "horizontalOverflow": false
+    }
+  ],
+  "health": {
+    "status": "ok",
+    "service": "hospedja-api"
+  },
+  "anonymousListStatus": 401,
+  "anonymousDetailStatus": 401,
+  "openapiArchive": true,
+  "javascriptErrors": []
+}

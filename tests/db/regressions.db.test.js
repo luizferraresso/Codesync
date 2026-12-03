@@ -1,9 +1,11 @@
+jest.mock('../../src/services/mfa-mail.service',()=>({sendCode:jest.fn().mockResolvedValue(undefined)}));
+const mfaMail=require('../../src/services/mfa-mail.service');
 const request=require('supertest');
 const pool=require('../../src/config/database');
 const app=require('../../src/app');
 const {hashPassword,signToken}=require('../../src/utils/security');
 const run=process.env.RUN_DB_TESTS==='1';
-const headers=user=>({Authorization:`Bearer ${signToken(user)}`});
+const headers=user=>({Authorization:`Bearer ${signToken(user,true)}`});
 const nonce=`regression-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
 let owner,other,admin,hotelId,roomId,guideId,guideBookingId;
 const userIds=[],hotelIds=[],reservationIds=[];
@@ -22,16 +24,14 @@ async function createDraft(user=owner) {
       userIds.push(user.id_usuario);
       if(suffix==='owner') owner=user; else if(suffix==='other') other=user; else admin=user;
     }
-    const [hotel]=await pool.execute('INSERT INTO tb_hotel (nome) VALUES (?)',[nonce]);
+    const [hotel]=await pool.execute("INSERT INTO tb_hotel (nome,estado_publicacao) VALUES (?,'APROVADA')",[nonce]);
     hotelId=String(hotel.insertId);hotelIds.push(hotelId);
-    const [room]=await pool.execute('INSERT INTO tb_tipo_quarto (id_hotel,nome,tipo,capacidade,valor_diaria) VALUES (?,?,?,?,?)',[hotelId,'Regressao','STANDARD',2,100]);
+    const [room]=await pool.execute("INSERT INTO tb_tipo_quarto (id_hotel,nome,tipo,capacidade,valor_diaria,estado_publicacao) VALUES (?,?,?,?,?,'APROVADA')",[hotelId,'Regressao','STANDARD',2,100]);
     roomId=String(room.insertId);
-    const [guide]=await pool.execute("INSERT INTO tb_guia (nome,tipo_guia,status_aprovacao) VALUES (?,'EXTERNO','APROVADO')",[nonce]);
+    const [guide]=await pool.execute("INSERT INTO tb_guia (nome,tipo_guia,status_aprovacao,estado_publicacao) VALUES (?,'EXTERNO','APROVADO','APROVADA')",[nonce]);
     guideId=String(guide.insertId);
   });
   afterAll(async()=>{
-    // Aguarda apenas gravacoes assincronas destes dados ficticios antes da limpeza.
-    await new Promise(resolve=>setTimeout(resolve,200));
     try {
       if(userIds.length) await pool.query('DELETE FROM tb_ocorrencia WHERE id_usuario IN (?)',[userIds]);
       if(reservationIds.length) {
@@ -92,20 +92,20 @@ async function createDraft(user=owner) {
     expect((await request(app).post('/api/v1/ocorrencias').set(headers(other)).send({...input,tipo_alvo:'HOTEL',id_alvo:hotelId,id_reserva:draft.id_reserva,id_reserva_guia:null})).status).toBe(403);
   });
   test('troca de senha revoga JWT, persiste auditoria correta e permite novo login',async()=>{
-    const oldToken=signToken(owner);
+    const oldToken=signToken(owner,true);
     const r=await request(app).patch('/api/v1/auth/password').set('Authorization',`Bearer ${oldToken}`)
       .send({atual:'TesteRegressao#2026',nova:'NovaSenhaRegressao#2026'});
     expect(r.status).toBe(204);
     expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${oldToken}`)).status).toBe(401);
     const login=await request(app).post('/api/v1/auth/login').send({email:`${nonce}-owner@example.test`,senha:'NovaSenhaRegressao#2026'});
     expect(login.status).toBe(200);
-    expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${login.body.data.token}`)).status).toBe(200);
-    for(let i=0;i<10;i++) {
-      const [logs]=await pool.execute("SELECT acao FROM tb_log WHERE id_usuario=? AND acao='ALTERACAO_SENHA'",[owner.id_usuario]);
-      if(logs.length) {expect(logs[0].acao).toBe('ALTERACAO_SENHA');return;}
-      await new Promise(resolve=>setTimeout(resolve,50));
-    }
-    throw new Error('Auditoria da troca de senha nao persistiu');
+    expect(login.body.data.token).toBeUndefined();
+    const code=mfaMail.sendCode.mock.calls.at(-1)[1];
+    const verified=await request(app).post('/api/v1/auth/verify-2fa').send({challenge:login.body.data.challenge,code});
+    expect(verified.status).toBe(200);
+    expect((await request(app).get('/api/v1/usuarios/me').set('Authorization',`Bearer ${verified.body.data.token}`)).status).toBe(200);
+    const [logs]=await pool.execute("SELECT evento FROM tb_log_seguranca WHERE actor_id_original=? AND evento='ALTERACAO_SENHA' AND resultado='SUCESSO'",[owner.id_usuario]);
+    expect(logs).toHaveLength(1);
   });
   test('hotel ativo nao desaparece atras de 100 inativos e paginacao respeita limite',async()=>{
     for(let i=0;i<100;i++) {

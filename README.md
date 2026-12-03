@@ -1,13 +1,17 @@
 # HospedJá - Checkpoint 3 | CodeSync (Grupo 3)
 
 **Disciplina:** Projeto de Software 2 - UNIUBE  
-**Status:** backend acadêmico + frontend inicial integrado + documentação e validação. **Não é versão de produção.**
+**Status:** backend e frontend integrados, banco MySQL e hospedagem acadêmica na AWS. **Não habilitado para reservas comerciais ou cobranças reais.**
 **Consolidação:** Partes 1, 2, 3 e 4 em um único repositório, 24/10/2026.  
 **Equipe:** 5 integrantes (inserir nomes reais).
 
-**Frontend iniciado em 18/11/2026:** interface baseada na exportação do Figma Make, com cadastro/login reais, perfil, troca de senha, catálogo e rascunhos de reservas. Implementação local na branch `feat/frontend-figma`, ainda sem nova publicação na AWS. [Escopo, tecnologias, execução e testes](frontend/README.md). Execute `npm run web:install` e `npm run web:dev`; no PowerShell com scripts bloqueados, use `npm.cmd`.
+**Situação atual — 01/12/2026:** [relatório final de auditoria L0–L6](docs/auditoria/L6_RESULTADO.md), [guia de validação local/AWS](docs/auditoria/GUIA_VALIDACAO.md) e [correções F01–F07](docs/correcoes-2026-11-30/CORRECOES.md). Frontend React com cadastro de cliente/guia, login, perfil, catálogo responsivo, rascunhos e tela de logs. No PowerShell com scripts bloqueados, use `npm.cmd`.
 
-**Estado completo do projeto:** [entregas e pendências de banco, backend, frontend e hospedagem — 18/11/2026](docs/STATUS_E_PLANO_COMPLETO_2026-11-18.md). Inclui inventário das 40 tabelas, regras de negócio, versões, evidências e ordem de conclusão.
+**Próximas etapas:** [Mercado Pago permanece somente planejamento](docs/planos/PLANO_MERCADO_PAGO.md), sem SDK/checkout/webhook. A refatoração de logs por domínio foi implementada e publicada conforme [etapas e evidências](docs/auditoria/ETAPAS.md).
+
+**Android — 01/12/2026:** [APK, integração AWS e testes no Moto G60s](docs/mobile/VALIDACAO_ANDROID.md). Build reproduzível com JDK 21/SDK 35, API HTTPS incorporada, CORS nativo configurado e testes físicos/autenticados aprovados. Catálogo real ainda sem hotéis/quartos/guias cadastrados.
+
+**Registro histórico:** [entregas e pendências em 18/11/2026](docs/STATUS_E_PLANO_COMPLETO_2026-11-18.md), incluindo inventário das 40 tabelas. As afirmações datadas sobre frontend/deploy/testes não substituem o estado atual acima.
 
 **Atualização implantada em 16/11/2026:** CPF obrigatório e único, validação dos dígitos de CPF/CNPJ e nova coluna `tb_log.motivo` publicados na EC2/RDS existentes. API e banco conferidos por HTTPS, com 195 testes unitários/HTTP, 16 de integração local e 22 verificações operacionais aprovadas. [Alterações, backup, testes e migração](docs/ATUALIZACOES_2026-11-16.md). O frontend será desenvolvido em etapa posterior.
 
@@ -36,11 +40,13 @@
 
 ## 1. O que já foi desenvolvido
 
-- SQL MySQL 8 com **40 tabelas**, PK/FK, restrições, índices, seed local e script de verificação.
+- SQL MySQL 8 com **48 tabelas**, PK/FK, restrições, índices, seed local e migração aditiva 004 de auditoria.
 - API Node.js 22 + Express em camadas `routes → controllers → services → repositories`.
 - Cadastro/login/troca de senha; `bcrypt` com limite UTF-8, JWT revogado após troca de senha, Zod 4 e autorização.
 - Rotas de usuários, hotéis, quartos, guias, reservas em rascunho, pagamentos administrativos preliminares, ocorrências e revisão humana.
-- Auditoria de requisições mutantes com `Winston` e `tb_log`; persistência testada em MySQL, com garantia best-effort.
+- Auditoria em 13 domínios com sucesso na mesma transação do negócio, rollback obrigatório em falha crítica e falhas/negações em transação independente. `tb_log` preservada somente leitura à aplicação; Winston operacional sanitizado.
+- API/tela administrativa de logs com filtros, cursor assinado, detalhe, correlação, São Paulo/UTC e isolamento de hotéis de gestores.
+- [Arquivo legado](docs/auditoria/ARQUIVO_LEGADO.md) exclusivo ADMIN, com os 303 registros originais preservados da `tb_log`, incluindo os não mapeados; filtros, contagens e detalhes sanitizados.
 - Documentação `/api-docs/` (Swagger) e `/openapi.json`.
 - Testes unitários/HTTP (Jest/Supertest), integração opcional MySQL e laboratório TDD didático.
 - Dockerfile, Compose, CI GitHub Actions e roteiro AWS (EC2, RDS, SSM/HTTPS).
@@ -48,7 +54,7 @@
 
 ## 2. O que NÃO está pronto
 
-Pesquisa inteligente, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana, app mobile e deploy público. A camada de persistência não significa que as operações estão implementadas. Ver [matriz de requisitos](docs/MATRIZ_REQUISITOS_CP2.md).
+Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis operacionais completos de hotel/guia/admin continuam futuros; a tela de logs e o arquivo legado estão disponíveis e a aprovação de guias permanece na API/Swagger. Favoritos ficam em memória. O responsável criou sua conta ADMIN real no RDS e confirmou acesso aos logs; o [guia de validação](docs/auditoria/GUIA_VALIDACAO.md) preserva as instruções operacionais.
 
 ## 3. Estrutura resumida
 
@@ -112,7 +118,8 @@ Base URL: `http://localhost:3000/api/v1`. Autenticação: `Authorization: Bearer
 
 | Prefixo | Função atual |
 |---|---|
-| `/auth` | register, login, password |
+| `/auth` | register, register/guide, login, password |
+| `/admin/guias` | listagem de pendentes, detalhes, aprovação e reprovação, somente ADMIN |
 | `/usuarios` | meu perfil, administração |
 | `/hoteis`, `/quartos`, `/guias` | CRUD com autorizações por papel |
 | `/reservas` | rascunhos pendentes e cancelamento restrito |
@@ -121,27 +128,21 @@ Base URL: `http://localhost:3000/api/v1`. Autenticação: `Authorization: Bearer
 
 O projeto mantém serviços e validações separados da camada HTTP. `src/docs/openapi.yaml` é a especificação detalhada.
 
-## 8. AWS: implantação verificada em 29/10/2026
+## 8. AWS: operação atual e registros históricos
 
-O backend `eb05c89` foi implantado na EC2 existente com RDS MySQL privado, Parameter Store e Nginx/HTTPS. [Swagger público](https://44.201.28.10/api-docs/) e 19 verificações operacionais passaram. Veja [evidências, backup, renovação e limites](docs/DEPLOY_AWS_2026-10-29.md) e o [roteiro operacional](aws/DEPLOY_AWS.md). Custos efetivos e orçamento não foram auditados nesta operação.
+Frontend/backend atualizados em 30/11/2026 na EC2/RDS existentes, com migração 003 e verificação pública. [Aplicação](https://44.201.28.10/), [Swagger](https://44.201.28.10/api-docs/) e [registro da publicação atual](docs/correcoes-2026-11-30/CORRECOES.md). O [deploy de outubro](docs/DEPLOY_AWS_2026-10-29.md) é histórico. Custos efetivos e restauração completa de backups não foram auditados nesta atualização.
 
-## 9. GitHub: como compartilhar com os cinco integrantes
+## 9. GitHub: colaboração no repositório existente
 
-1. Crie um repositório privado/compartilhado `hospedja-checkpoint3` e adicione os cinco colaboradores e o professor, conforme orientação dele.
-2. Extraia o ZIP, abra terminal na **raiz** e rode:
+O repositório é `https://github.com/luizferraresso/Codesync`. Trabalhe em branch própria e abra PR com evidências; não reinicialize Git nem troque o remoto para seguir os documentos históricos de entrega.
 
 ```bash
-git init
-git add .
-git commit -m "chore(cp3): consolidar backend, diagramas e documentacao"
-git branch -M main
-git remote add origin URL_DO_REPOSITORIO
-git push -u origin main
+git switch main
+git pull --ff-only
+git switch -c feat/nome-da-etapa
 ```
 
-3. Abra as issues listadas em `docs/DIVISAO_EQUIPE_E_BACKLOG.md`, distribua responsáveis e peça PRs revisadas.
-4. Garanta commits semanais futuros; não invente commits históricos.
-5. Habilitar o workflow GitHub Actions com `npm ci`, cobertura global, validação de YAML, auditoria de produção e integração MySQL 8.
+Mantenha alterações locais preservadas antes de trocar de branch. Os workflows de backend e frontend já existem em `.github/workflows`; resultados de um commit não comprovam publicação de outro. As próximas etapas estão detalhadas nos planos técnicos em `docs/planos/`.
 
 ## 10. Entrega para a disciplina
 
@@ -152,8 +153,8 @@ git push -u origin main
 ## 11. Segurança e limitações
 
 - SQL parametrizado, bcrypt e JWT estão presentes, mas dependem de testes executados.
-- A gravação em `tb_log` é **best-effort** (erros no banco são logados e não bloqueiam a requisição). Avaliar política de auditoria em operações críticas.
+- Sucessos críticos e negócio confirmam juntos; indisponibilidade da auditoria impede sucesso da operação. Falhas são gravadas após rollback em transação independente. Nenhum CPF, senha/hash, token ou mensagem integral entra nos diffs/motivos novos. O legado desconhecido é preservado, sem reconstrução por suposição.
 - Não rodar o seed do Compose em RDS ou produção. O bootstrap de administrador para AWS existe em `src/cli/bootstrap-admin.js`.
-- Testes e Docker foram executados localmente em 28/10/2026; deploy AWS e 19 verificações públicas passaram em 29/10. Carga, restauração de backups e funcionalidades futuras continuam pendentes.
+- Testes locais, Docker, migração e publicação AWS foram revalidados em 30/11/2026. [Resultados e limites da correção](docs/correcoes-2026-11-30/CORRECOES.md); carga, restauração completa e funcionalidades futuras continuam pendentes.
 
 Leia também [CONTRIBUTING.md](CONTRIBUTING.md) e [docs/REVISAO_GERAL.md](docs/REVISAO_GERAL.md) antes de abrir a primeira PR.

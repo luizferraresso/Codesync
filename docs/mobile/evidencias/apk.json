@@ -1,0 +1,15 @@
+{
+  "package": "br.com.codesync.hospedja",
+  "variant": "debug",
+  "minSdk": 23,
+  "targetSdk": 35,
+  "build": "SUCCESSFUL",
+  "apkSha256": "38b839336adcbc365b681e8d0faefe26a981250ee0ce2ace9034055932fc27d1",
+  "bytes": 4248064,
+  "signatureV2Verified": true,
+  "apiBaseUrl": "https://44.201.28.10/api/v1",
+  "nativeOrigin": "https://localhost",
+  "remoteFrontendLoaded": false,
+  "delivery": "C:\\Arquivos de Aula\\Codesync\\entrega-mobile\\HospedJa-android-aws-debug.apk",
+  "physicalDeviceValidated": true
+}

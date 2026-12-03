@@ -1,3 +1,5 @@
+jest.mock('../../src/services/mfa-mail.service',()=>({sendCode:jest.fn().mockResolvedValue(undefined)}));
+const mfaMail=require('../../src/services/mfa-mail.service');
 /** Integração REAL: exija MySQL 8 com schema isolado, sem seed de produção. */
 const request = require('supertest');
 const pool = require('../../src/config/database');
@@ -24,17 +26,19 @@ const run = process.env.RUN_DB_TESTS === '1';
       expect(stored[0].senha_hash).not.toBe(senha);
       const login=await request(app).post('/api/v1/auth/login').send({email,senha});
       expect(login.status).toBe(200);
-      expect(login.body.data.token).toBeTruthy();
-      // Auditoria e assíncrona; consultas repetidas apenas neste teste.
-      let logs=[];
-      for (let i=0;i<10;i++) {
-        [logs]=await pool.execute("SELECT acao FROM tb_log WHERE id_usuario=? AND acao IN ('CADASTRO','AUTENTICACAO')",[id]);
-        if (logs.length>=2) break;
-        await new Promise(resolve=>setTimeout(resolve,100));
-      }
-      expect(logs.map(x=>x.acao)).toEqual(expect.arrayContaining(['CADASTRO','AUTENTICACAO']));
+      expect(login.body.data.mfaRequired).toBe(true);
+      expect(login.body.data.token).toBeUndefined();
+      const code=mfaMail.sendCode.mock.calls.at(-1)[1];
+      const verified=await request(app).post('/api/v1/auth/verify-2fa').send({challenge:login.body.data.challenge,code});
+      expect(verified.status).toBe(200);
+      expect(verified.body.data.token).toBeTruthy();
+      expect((await request(app).post('/api/v1/auth/verify-2fa').send({challenge:login.body.data.challenge,code})).status).toBe(401);
+      // A resposta só chega depois do commit da auditoria setorial.
+      const [logs]=await pool.execute(`SELECT evento FROM tb_log_usuario WHERE entidade_id_original=? AND evento='USUARIO_CADASTRADO'
+        UNION ALL SELECT evento FROM tb_log_seguranca WHERE actor_id_original=? AND evento='AUTENTICACAO'`,[id,id]);
+      expect(logs.map(x=>x.evento)).toEqual(expect.arrayContaining(['USUARIO_CADASTRADO','AUTENTICACAO']));
     } finally {
-      if(id) { await pool.execute('DELETE FROM tb_log WHERE id_usuario=?',[id]); await pool.execute('DELETE FROM tb_usuario WHERE id_usuario=?',[id]); }
+      if(id) await pool.execute('DELETE FROM tb_usuario WHERE id_usuario=?',[id]);
     }
   });
 });

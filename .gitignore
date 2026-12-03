@@ -7,9 +7,13 @@ node_modules/
 *.log
 logs/
 coverage/
+__pycache__/
+*.py[cod]
 .DS_Store
 npm-debug.log*
 frontend/dist/
 frontend/test-results/
 frontend/playwright-report/
 figma/*.zip
+.media-local/
+meus-testes.http

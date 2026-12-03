@@ -8,13 +8,14 @@ const requireAuth = asyncHandler(async (req, _res, next) => {
   let claims;
   try { claims = verifyToken(header.replace(/^Bearer\s+/i,'')); }
   catch { fail(401,'TOKEN_INVALIDO','Token ausente, invalido ou expirado'); }
-  if (!/^\d+$/.test(String(claims.sub))) fail(401,'TOKEN_INVALIDO','Token invalido');
+  if (!/^\d+$/.test(String(claims.sub)) || claims.mfa !== 'email') fail(401,'TOKEN_INVALIDO','Entre novamente e confirme o segundo fator');
   const user = await users.byId(claims.sub,true);
   if (!user || user.status !== 'ATIVO') fail(401,'USUARIO_INATIVO','Conta indisponivel');
   if (!Number.isInteger(claims.sv) || claims.sv !== Number(user.token_version || 0))
     fail(401,'SESSAO_REVOGADA','Senha alterada; autentique novamente');
   const {token_version, ...profile} = user;
   req.user = profile; // papel vem sempre do banco, nao do token
+  require('../audit/context').setActor(profile);
   next();
 });
 const allowRoles = (...roles) => (req, _res, next) => {

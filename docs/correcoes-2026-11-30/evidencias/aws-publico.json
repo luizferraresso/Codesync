@@ -1,0 +1,95 @@
+{
+  "checkedAt": "2026-12-01T02:48:46.324Z",
+  "base": "https://44.201.28.10",
+  "tlsVerification": true,
+  "mode": "GET only; no production data changes",
+  "results": [
+    {
+      "endpoint": "/",
+      "status": 200,
+      "ms": 513,
+      "contentType": "text/html; charset=UTF-8",
+      "location": null,
+      "hasFrontend": true
+    },
+    {
+      "endpoint": "/health",
+      "status": 200,
+      "ms": 153,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "health": {
+        "status": "ok",
+        "service": "hospedja-api"
+      }
+    },
+    {
+      "endpoint": "/api-docs/",
+      "status": 200,
+      "ms": 450,
+      "contentType": "text/html; charset=utf-8",
+      "location": null
+    },
+    {
+      "endpoint": "/openapi.json",
+      "status": 200,
+      "ms": 448,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "guideRegistrationDocumented": true
+    },
+    {
+      "endpoint": "/api/v1/hoteis",
+      "status": 200,
+      "ms": 162,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "count": 0
+    },
+    {
+      "endpoint": "/api/v1/quartos",
+      "status": 200,
+      "ms": 154,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "count": 0
+    },
+    {
+      "endpoint": "/api/v1/guias",
+      "status": 200,
+      "ms": 155,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "count": 0
+    },
+    {
+      "endpoint": "/api/v1/usuarios/me",
+      "status": 401,
+      "ms": 150,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "errorCode": "NAO_AUTENTICADO"
+    },
+    {
+      "endpoint": "/api/v1/admin/guias/pendentes",
+      "status": 401,
+      "ms": 150,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "errorCode": "NAO_AUTENTICADO"
+    },
+    {
+      "endpoint": "/api/v1/hoteis?limit=101",
+      "status": 422,
+      "ms": 153,
+      "contentType": "application/json; charset=utf-8",
+      "location": null,
+      "errorCode": "DADOS_INVALIDOS"
+    },
+    {
+      "endpoint": "HTTP /health",
+      "status": 308,
+      "location": "https://44.201.28.10/health"
+    }
+  ]
+}

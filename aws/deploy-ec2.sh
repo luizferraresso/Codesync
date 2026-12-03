@@ -5,6 +5,53 @@ umask 077
 # sudo env AWS_REGION=us-east-1 CORS_ORIGINS=https://SEU_FRONTEND bash aws/deploy-ec2.sh
 AWS_REGION="${AWS_REGION:-us-east-1}"
 CORS_ORIGINS="${CORS_ORIGINS:-https://app.example.com}"
+# Origem HTTPS do WebView Capacitor Android (frontend/config/mobile.ts).
+if [[ ",$CORS_ORIGINS," != *",https://localhost,"* ]]; then
+  CORS_ORIGINS="$CORS_ORIGINS,https://localhost"
+fi
+# Recuperação de senha (P2): desligada por padrão. Para ligar, informe também o remetente verificado no SES.
+PASSWORD_RESET_ENABLED="${PASSWORD_RESET_ENABLED:-false}"
+SES_FROM_EMAIL="${SES_FROM_EMAIL:-}"
+APP_PUBLIC_URL="${APP_PUBLIC_URL:-https://44.201.28.10}"
+if [[ "$PASSWORD_RESET_ENABLED" != true && "$PASSWORD_RESET_ENABLED" != false ]]; then
+  echo 'PASSWORD_RESET_ENABLED deve ser true ou false.' >&2; exit 2
+fi
+if [[ -z "$SES_FROM_EMAIL" ]]; then
+  echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para o login por e-mail.' >&2; exit 2
+fi
+# Valores do operador vao para o api.env (uma variavel por linha): so caracteres seguros.
+if [[ ! "$AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]]; then
+  echo 'AWS_REGION invalida.' >&2; exit 2
+fi
+if [[ ! "$CORS_ORIGINS" =~ ^https?://[A-Za-z0-9.:-]+(,https?://[A-Za-z0-9.:-]+)*$ ]]; then
+  echo 'CORS_ORIGINS deve ser uma lista de origens http(s) separadas por virgula.' >&2; exit 2
+fi
+if [[ ! "$APP_PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$ ]]; then
+  echo 'APP_PUBLIC_URL deve ser uma origem HTTPS, sem caminho ou parametros.' >&2; exit 2
+fi
+if [[ -n "$SES_FROM_EMAIL" && ! "$SES_FROM_EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+  echo 'SES_FROM_EMAIL invalido.' >&2; exit 2
+fi
+# Pagamento (Mercado Pago, modo de teste). Desligado por padrao; ligado, o token vem do SSM.
+PAYMENTS_ENABLED="${PAYMENTS_ENABLED:-false}"
+MP_EXPECTED_COLLECTOR_ID="${MP_EXPECTED_COLLECTOR_ID:-}"
+# true = credenciais APP_USR da conta vendedora de teste (pagamentos com live_mode=true); exige o recebedor.
+MP_EXPECTED_LIVE_MODE="${MP_EXPECTED_LIVE_MODE:-false}"
+if [[ "$PAYMENTS_ENABLED" != true && "$PAYMENTS_ENABLED" != false ]]; then
+  echo 'PAYMENTS_ENABLED deve ser true ou false.' >&2; exit 2
+fi
+if [[ -n "$MP_EXPECTED_COLLECTOR_ID" && ! "$MP_EXPECTED_COLLECTOR_ID" =~ ^[0-9]{1,20}$ ]]; then
+  echo 'MP_EXPECTED_COLLECTOR_ID deve ser numerico.' >&2; exit 2
+fi
+if [[ "$MP_EXPECTED_LIVE_MODE" != true && "$MP_EXPECTED_LIVE_MODE" != false ]]; then
+  echo 'MP_EXPECTED_LIVE_MODE deve ser true ou false.' >&2; exit 2
+fi
+if [[ "$MP_EXPECTED_LIVE_MODE" == true && -z "$MP_EXPECTED_COLLECTOR_ID" ]]; then
+  echo 'MP_EXPECTED_LIVE_MODE=true exige MP_EXPECTED_COLLECTOR_ID (conta vendedora de teste).' >&2; exit 2
+fi
+# Fotos (P3): volume nomeado preservado entre deploys e rollbacks.
+MEDIA_VOLUME="hospedja-media"
+MEDIA_MOUNT="$MEDIA_VOLUME:/var/lib/hospedja/media"
 SCOPE="/hospedja/prod"
 ENV_FILE="/etc/hospedja/api.env"
 APP="hospedja-api"
@@ -50,7 +97,8 @@ wait_ready() {
   local name=$1
   for ((attempt=1;attempt<=20;attempt++)); do
     if docker exec "$name" node -e "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
-      return 0
+      docker exec "$name" node scripts/check-release-http.js http://127.0.0.1:3000
+      return $?
     fi
     sleep 2
   done
@@ -66,12 +114,22 @@ printf '%s\n' \
   'NODE_ENV=production' 'PORT=3000' 'DB_PORT=3306' 'DB_NAME=hospedja' \
   'DB_SSL_CA_PATH=/etc/hospedja/certs/global-bundle.pem' \
   'JWT_EXPIRES_IN=1h' 'BCRYPT_ROUNDS=12' 'TRUST_PROXY_HOPS=1' \
-  "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' > "$ENV_TMP"
-for KEY in DB_HOST DB_USER DB_PASSWORD JWT_SECRET; do
+  "CORS_ORIGINS=$CORS_ORIGINS" 'LOG_LEVEL=info' \
+  'MEDIA_ROOT=/var/lib/hospedja/media' "AWS_REGION=$AWS_REGION" "APP_PUBLIC_URL=$APP_PUBLIC_URL" \
+  "PASSWORD_RESET_ENABLED=$PASSWORD_RESET_ENABLED" 'MFA_MAIL_PROVIDER=ses' \
+  "PAYMENTS_ENABLED=$PAYMENTS_ENABLED" "MP_EXPECTED_LIVE_MODE=$MP_EXPECTED_LIVE_MODE" > "$ENV_TMP"
+if [[ -n "$SES_FROM_EMAIL" ]]; then printf '%s\n' "SES_FROM_EMAIL=$SES_FROM_EMAIL" >> "$ENV_TMP"; fi
+if [[ -n "$MP_EXPECTED_COLLECTOR_ID" ]]; then printf '%s\n' "MP_EXPECTED_COLLECTOR_ID=$MP_EXPECTED_COLLECTOR_ID" >> "$ENV_TMP"; fi
+SECRET_KEYS=(DB_HOST DB_USER DB_PASSWORD JWT_SECRET MFA_ENCRYPTION_KEY)
+if [[ "$PAYMENTS_ENABLED" == true ]]; then SECRET_KEYS+=(MP_ACCESS_TOKEN); fi
+for KEY in "${SECRET_KEYS[@]}"; do
   VALUE="$(aws ssm get-parameter --name "$SCOPE/$KEY" --with-decryption \
     --region "$AWS_REGION" --query 'Parameter.Value' --output text)"
   if [[ -z "$VALUE" || "$VALUE" == *$'\n'* || "$VALUE" == *$'\r'* ]]; then
     echo "Parametro SSM vazio ou com quebra de linha: $KEY" >&2; exit 1
+  fi
+  if [[ "$KEY" == MFA_ENCRYPTION_KEY && ! "$VALUE" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    echo 'MFA_ENCRYPTION_KEY invalida no SSM.' >&2; exit 1
   fi
   printf '%s=%s\n' "$KEY" "$VALUE" >> "$ENV_TMP"
   unset VALUE
@@ -98,8 +156,9 @@ if (( OLD_EXISTS )); then
   docker rename "$APP" "$PREVIOUS"
 fi
 REPLACEMENT_ATTEMPTED=1
+docker volume create "$MEDIA_VOLUME" >/dev/null
 docker run --name "$APP" -d --restart unless-stopped \
-  --env-file "$ENV_FILE" -v /etc/hospedja/certs:/etc/hospedja/certs:ro \
+  --env-file "$ENV_FILE" -v /etc/hospedja/certs:/etc/hospedja/certs:ro -v "$MEDIA_MOUNT" \
   -p 127.0.0.1:3000:3000 "$IMAGE" >/dev/null
 if ! wait_ready "$APP"; then
   docker logs --tail 60 "$APP" >&2; echo 'Nova API falhou; acionando rollback.' >&2; exit 1

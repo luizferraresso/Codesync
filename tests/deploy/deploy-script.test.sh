@@ -6,6 +6,7 @@ STUBS="$(mktemp -d)"
 export PATH="$STUBS:$PATH"
 cat > "$STUBS/aws" <<'STUB'
 #!/usr/bin/env bash
+if [[ -n "${STATE:-}" ]]; then printf '%s\n' "$*" >> "$STATE/aws"; fi
 printf '%s\n' 'ficticio_apenas_teste_sem_credenciais_reais_32_chars'
 STUB
 cat > "$STUBS/git" <<'STUB'
@@ -52,6 +53,7 @@ case $1 in
   inspect) echo true ;;
   exec)
     if [[ $CASE == candidate && $2 == hospedja-check-* ]]; then exit 1; fi
+    if [[ $CASE == frontend && $* == *check-release-http.js* ]]; then exit 1; fi
     if [[ $CASE == unhealthy && $2 == hospedja-api ]]; then exit 1; fi
     exit 0 ;;
   stop) touch "$STATE/stopped" ;;
@@ -59,11 +61,12 @@ case $1 in
   start) touch "$STATE/restored" ;;
   rm) target="${!#}"; rm -f "$STATE/$target" ;;
   logs) echo 'Log ficticio do cenario de teste' ;;
+  volume) [[ $2 == create && $3 == hospedja-media ]] ;;
   *) exit 1 ;;
 esac
 STUB
 chmod 0755 "$STUBS"/*
-for CASE in dirty build preflight candidate promotion unhealthy success; do
+for CASE in dirty build preflight candidate frontend promotion unhealthy success; do
   export CASE
   STATE="$(mktemp -d)"; export STATE
   echo old > "$STATE/hospedja-api"
@@ -72,6 +75,14 @@ for CASE in dirty build preflight candidate promotion unhealthy success; do
   if [[ $CASE == success ]]; then
     [[ $status == 0 && $(cat "$STATE/hospedja-api") == new ]]
     compgen -G "$STATE/hospedja-api-previous-*" >/dev/null
+    # Fotos persistem entre deploys: a API promovida monta o volume nomeado.
+    grep -q -- '--name hospedja-api .*-v hospedja-media:/var/lib/hospedja/media' "$STATE/commands"
+    grep -q '^PASSWORD_RESET_ENABLED=false$' /etc/hospedja/api.env
+    grep -q '^MEDIA_ROOT=/var/lib/hospedja/media$' /etc/hospedja/api.env
+    # Pagamento desligado por padrao: o token do Mercado Pago nem e lido do SSM.
+    grep -q '^PAYMENTS_ENABLED=false$' /etc/hospedja/api.env
+    if grep -q '^MP_ACCESS_TOKEN=' /etc/hospedja/api.env; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+    if grep -q 'MP_ACCESS_TOKEN' "$STATE/aws"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
   else
     [[ $status != 0 && $(cat "$STATE/hospedja-api") == old ]]
     if [[ $CASE == promotion || $CASE == unhealthy ]]; then
@@ -83,4 +94,43 @@ for CASE in dirty build preflight candidate promotion unhealthy success; do
   printf 'OK deploy: %s\n' "$CASE"
 done
 [[ $(stat -c '%a' /etc/hospedja/api.env) == 600 ]]
-echo 'OK: 7 cenarios, rollback e permissoes; nenhuma chamada AWS real.'
+# Pagamento ligado: token lido do SSM (SecureString) e repassado so ao api.env.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID=123 bash /source/deploy-ec2.sh > "$STATE/output" 2>&1
+grep -q '^PAYMENTS_ENABLED=true$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_LIVE_MODE=false$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_COLLECTOR_ID=123$' /etc/hospedja/api.env
+grep -q '^MP_ACCESS_TOKEN=ficticio_apenas_teste_sem_credenciais_reais_32_chars$' /etc/hospedja/api.env
+grep -q -- '--name /hospedja/prod/MP_ACCESS_TOKEN --with-decryption' "$STATE/aws"
+if grep -q 'ficticio_apenas_teste' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+echo 'OK deploy: pagamento ligado'
+# Credenciais APP_USR da conta vendedora de teste: live_mode=true com recebedor obrigatório.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+PAYMENTS_ENABLED=true MP_EXPECTED_LIVE_MODE=true MP_EXPECTED_COLLECTOR_ID=456 bash /source/deploy-ec2.sh > "$STATE/output" 2>&1
+grep -q '^MP_EXPECTED_LIVE_MODE=true$' /etc/hospedja/api.env
+grep -q '^MP_EXPECTED_COLLECTOR_ID=456$' /etc/hospedja/api.env
+echo 'OK deploy: conta vendedora de teste'
+for args in 'MP_EXPECTED_LIVE_MODE=true' 'MP_EXPECTED_LIVE_MODE=sim MP_EXPECTED_COLLECTOR_ID=456'; do
+  status=0; env PAYMENTS_ENABLED=true $args bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]]
+done
+for value in sim 1; do
+  status=0; PAYMENTS_ENABLED=$value bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]]
+done
+status=0; PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID='1;x' bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+[[ $status == 2 ]]
+# Valores do operador nao podem injetar linhas no api.env nem comandos: saida 2 antes de qualquer escrita.
+before="$(sha256sum /etc/hospedja/api.env)"
+nl=$'\n'
+for args in "CORS_ORIGINS=https://a.example${nl}PAYMENTS_ENABLED=false" "CORS_ORIGINS=javascript:alert(1)" \
+  "APP_PUBLIC_URL=http://44.201.28.10" "APP_PUBLIC_URL=https://a.example/x?y=1" "APP_PUBLIC_URL=https://a.example${nl}JWT_SECRET=x" \
+  "SES_FROM_EMAIL=a@b.com${nl}PAYMENTS_ENABLED=false" "SES_FROM_EMAIL=a@b.com';id;'" "AWS_REGION=us-east-1;id"; do
+  status=0; env "$args" bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]] || { echo "FALHA: valor aceito: $args" >&2; exit 1; }
+done
+[[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
+echo 'OK deploy: valores do operador validados'
+echo 'OK: 11 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'

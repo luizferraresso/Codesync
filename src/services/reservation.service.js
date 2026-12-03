@@ -3,34 +3,73 @@ const crypto = require('crypto');
 const pool = require('../config/database');
 const reservations = require('../repositories/reservation.repository');
 const { fail } = require('../utils/errors');
-async function list(user) { return reservations.listFor(user); }
+// Passeios com guia aparecem com o bloco `passeio` (require tardio: tour.service usa cents daqui).
+const tourService = () => require('./tour.service');
+async function list(user) { return tourService().attach(await reservations.listFor(user)); }
 async function get(user,id) {
   const r = await reservations.find(id);
   if (!r) fail(404,'NAO_ENCONTRADO','Reserva nao encontrada');
   if (user.tipo_usuario !== 'ADMIN' && String(r.id_usuario) !== String(user.id_usuario)) fail(403,'ACESSO_NEGADO','Reserva de outro usuario');
   return r;
 }
+async function detail(user,id) {
+  const r = await get(user,id);
+  const [withTour] = await tourService().attach([r]);
+  return {...withTour, itens: await reservations.items(id)};
+}
+const MAX_NOITES = 30;
+const nights = (checkin,checkout) => Math.round((Date.parse(checkout+'T00:00:00Z')-Date.parse(checkin+'T00:00:00Z'))/86400000);
+// DECIMAL(12,2) chega como texto; tudo é calculado em centavos inteiros.
+function cents(value) {
+  const text = String(value);
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(text)) throw new Error('Valor monetario invalido');
+  const [whole,fraction=''] = text.split('.');
+  return Number(whole)*100 + Number(fraction.padEnd(2,'0'));
+}
+const money = value => (value/100).toFixed(2);
+const isPublished = (estado,legado) => estado === 'APROVADA' || (estado === null && Boolean(Number(legado)));
+// Cotação no servidor: quarto e hotel publicados, capacidade e quantidade cadastrada.
+async function quote(data,tx) {
+  const room = await reservations.roomForBooking(data.id_tipo_quarto,tx);
+  if (!room || room.status !== 'DISPONIVEL' || room.hotel_status !== 'ATIVO'
+    || !isPublished(room.estado_publicacao,room.publicado_legado)
+    || !isPublished(room.hotel_estado_publicacao,room.hotel_publicado_legado))
+    fail(404,'QUARTO_INDISPONIVEL','Quarto nao encontrado ou nao publicado');
+  const quantidade = data.quantidade_quartos ?? 1;
+  if (Number(room.quantidade_disponivel) < quantidade) fail(409,'QUARTO_SEM_VAGA','Nao ha quartos suficientes deste tipo');
+  if (Number(room.capacidade)*quantidade < data.quantidade_hospedes) fail(422,'CAPACIDADE_EXCEDIDA','Hospedes acima da capacidade do quarto');
+  const noites = nights(data.checkin,data.checkout);
+  if (noites > MAX_NOITES) fail(422,'PERIODO_INVALIDO',`A reserva pode ter no maximo ${MAX_NOITES} noites`);
+  const diaria = cents(room.valor_diaria);
+  const total = diaria*noites*quantidade;
+  if (total <= 0) fail(422,'VALOR_INVALIDO','Quarto sem valor de diaria');
+  if (total > 999999999999) fail(422,'VALOR_INVALIDO','Valor total acima do limite');
+  return {room,quantidade,diaria:money(diaria),total:money(total)};
+}
 async function create(user,data) {
-  // PENDENTE = registro preliminar. Sem cotacao, pagamento ou bloqueio de estoque.
+  // PENDENTE = reserva aguardando pagamento. Sem quarto, continua um rascunho de total zero.
   if (data.checkin <= new Date().toISOString().slice(0,10)) fail(422,'DATA_INVALIDA','Check-in precisa ser futuro');
   const tx = await pool.getConnection();
   let id;
   try {
     await tx.beginTransaction();
     const status = await reservations.statusId('PENDENTE',tx);
+    const priced = data.id_tipo_quarto ? await quote(data,tx) : null;
     const code = `HJ-${crypto.randomUUID().replace(/-/g,'').slice(0,24).toUpperCase()}`;
     const [result] = await tx.execute(
       `INSERT INTO tb_reserva (id_usuario,id_status_reserva,codigo_confirmacao,checkin,checkout,quantidade_hospedes,valor_total,taxas,observacoes)
-       VALUES (?,?,?,?,?,?,0,0,?)`,
-      [user.id_usuario,status,code,data.checkin,data.checkout,data.quantidade_hospedes,data.observacoes ?? null]
+       VALUES (?,?,?,?,?,?,?,0,?)`,
+      [user.id_usuario,status,code,data.checkin,data.checkout,data.quantidade_hospedes,priced ? priced.total : 0,data.observacoes ?? null]
     );
     id = String(result.insertId);
+    if (priced) await tx.execute(`INSERT INTO tb_item_reserva (id_reserva,id_tipo_quarto,quantidade,valor_diaria,valor_total)
+      VALUES (?,?,?,?,?)`,[id,priced.room.id_tipo_quarto,priced.quantidade,priced.diaria,priced.total]);
     await tx.execute(`INSERT INTO tb_reserva_status (id_reserva,id_status_reserva,id_usuario,observacao)
-      VALUES (?,?,?,'Rascunho pendente criado pela API')`,[id,status,user.id_usuario]);
+      VALUES (?,?,?,?)`,[id,status,user.id_usuario,priced ? 'Reserva com quarto criada; aguardando pagamento' : 'Rascunho pendente criado pela API']);
     await tx.commit();
   } catch(err) { await tx.rollback(); throw err; }
   finally { tx.release(); }
-  return get(user,id);
+  return detail(user,id);
 }
 async function patch(user,id,data) {
   const current = await get(user,id);
@@ -47,15 +86,24 @@ async function cancelPendingDraft(user,id) {
     const r = await reservations.find(id,tx,true);
     if (!r) fail(404,'NAO_ENCONTRADO','Reserva nao encontrada');
     if (user.tipo_usuario !== 'ADMIN' && String(r.id_usuario) !== String(user.id_usuario)) fail(403,'ACESSO_NEGADO','Reserva de outro usuario');
-    if (r.status_codigo !== 'PENDENTE' || await reservations.anyPayment(id,tx))
-      fail(409,'CANCELAMENTO_INDISPONIVEL','Cancelamento com pagamento ou reserva confirmada sera implementado na etapa de regras de negocio');
+    // Pagamento pendente ou aprovado impede o cancelamento (sem estorno nesta versao).
+    // Tentativas recusadas ou expiradas nao bloqueiam.
+    if (r.status_codigo !== 'PENDENTE' || await reservations.blockingPayment(id,tx))
+      fail(409,'CANCELAMENTO_INDISPONIVEL','Reserva com pagamento em andamento ou confirmada nao pode ser cancelada aqui');
     const status = await reservations.statusId('CANCELADA',tx);
     await tx.execute('UPDATE tb_reserva SET id_status_reserva = ? WHERE id_reserva = ?', [status,id]);
     await tx.execute(`INSERT INTO tb_reserva_status (id_reserva,id_status_reserva,id_usuario,observacao)
       VALUES (?,?,?,'Rascunho sem pagamento cancelado')`, [id,status,user.id_usuario]);
+    // Passeio com guia: a contratação é encerrada junto e libera o dia do guia.
+    await require('../repositories/tour.repository').cancelForReservation(id,tx);
     await tx.commit();
     return {id,status:'CANCELADA'};
   } catch(err) { await tx.rollback(); throw err; }
   finally { tx.release(); }
 }
-module.exports = { list, get, create, patch, cancelPendingDraft };
+const {wrap}=require('../audit/mutation');
+module.exports={list,get,detail,quote,cents,
+  create:wrap(create,user=>({event:'RESERVA_RASCUNHO_CRIADO',actor:user,identify:value=>value.id_reserva,subjectId:user.id_usuario})),
+  patch:wrap(patch,(user,id)=>({event:'RESERVA_ALTERADA',actor:user,beforeId:id})),
+  cancelPendingDraft:wrap(cancelPendingDraft,(user,id)=>({event:'RESERVA_CANCELADA',actor:user,beforeId:id}))
+};

@@ -1,28 +1,37 @@
 'use strict';
 const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const conhecimento = {
-  CANCELAMENTO: 'Em Meu perfil > Minhas reservas, você pode cancelar um rascunho pendente sem pagamento. Cancelamento de reservas confirmadas ou com pagamento ainda não está disponível nesta versão.',
+  CANCELAMENTO: 'Em Minhas reservas, você pode cancelar uma reserva pendente sem pagamento em andamento ou aprovado. Reservas confirmadas ou com pagamento em andamento não podem ser canceladas por esse fluxo. O SAC não realiza cancelamentos.',
   REEMBOLSO: 'O aplicativo ainda não processa estornos ou reembolsos. Não há prazo de reembolso confirmado nesta versão. Não envie dados bancários pelo chat.',
-  PAGAMENTO: 'O sistema prevê Pix, boleto, cartão de crédito e débito, mas o pagamento de reservas ainda não está disponível no aplicativo. Nenhuma cobrança é realizada nesta etapa.',
+  PAGAMENTO: 'O pagamento de reservas ainda não está disponível nesta configuração do aplicativo. Nenhuma cobrança é realizada nesta etapa. Quando habilitado, o checkout é realizado pelo Mercado Pago.',
   ATENDIMENTO: 'Você está no SAC automático do HospedJá. Ainda não há encaminhamento humano nem canal oficial de suporte confirmado nesta versão. Não compartilhe senhas ou dados de cartão.',
-  RESERVA: 'Use a área de reservas do aplicativo para salvar suas datas e hóspedes como rascunho. Nesta versão, a confirmação de hospedagem e o pagamento ainda não estão disponíveis. O SAC não realiza reservas.',
+  RESERVA: 'Escolha uma hospedagem e um quarto, informe as datas e hóspedes e salve a reserva em Minhas reservas. Nesta configuração, o pagamento está desativado. O SAC não realiza reservas.',
+  GUIA: 'Para contratar um guia, abra a aba Guias, escolha um guia e use Solicitar passeio: informe a data, quantas pessoas vão e, se quiser, o horário e uma mensagem. O guia é independente da hospedagem: você pode contratá-lo com ou sem uma reserva de hotel (em Minhas reservas, a reserva do hotel tem o atalho Contratar guia para esta estadia). O passeio aparece em Minhas reservas aguardando o aceite do guia; depois do aceite, você paga o passeio separadamente pelo Mercado Pago. Cada guia atende um passeio por dia. O SAC não contrata guias.',
 };
+function conhecimentoParaAmbiente(pagamentosHabilitados = process.env.PAYMENTS_ENABLED === 'true') {
+  if (!pagamentosHabilitados) return conhecimento;
+  return { ...conhecimento,
+    PAGAMENTO: 'Em Minhas reservas, selecione uma reserva com quarto e use Pagar com Mercado Pago. O checkout desta versão é em ambiente de teste; os meios disponíveis são apresentados pelo provedor. O HospedJá não recebe dados de cartão. Volte ao aplicativo para verificar o pagamento. O SAC não realiza cobranças.',
+    RESERVA: 'Escolha uma hospedagem e um quarto, informe as datas e hóspedes e salve a reserva. Em Minhas reservas, use o checkout de teste do Mercado Pago quando disponível. A confirmação depende da aprovação verificada pelo servidor. O SAC não realiza reservas nem pagamentos.'
+  };
+}
 function assuntoDe(mensagem) {
   const t = normalizar(mensagem);
   if (/reembolso|estorno|devolu/.test(t)) return 'REEMBOLSO';
   if (/cancel|desist/.test(t)) return 'CANCELAMENTO';
+  if (/guias?|passeio|contratar|contratacao/.test(t)) return 'GUIA';
   if (/pagament|pagar|pix|cartao|boleto|cobranca/.test(t)) return 'PAGAMENTO';
   if (/suporte|atendente|humano|contato|sac|ajuda/.test(t)) return 'ATENDIMENTO';
   if (/hotel|hoteis|pousada|hospedag|resort|hostel|barat|econom|preco|diaria|classifica|estrela|comodidade|melhor|valor/.test(t)) return 'HOSPEDAGENS';
   if (/reserv/.test(t)) return 'RESERVA';
   return 'OUTROS';
 }
-function responderFAQ(mensagem, historico = [], hoteis = []) {
+function responderFAQ(mensagem, historico = [], hoteis = [], politicas = conhecimentoParaAmbiente()) {
   const t = normalizar(mensagem);
   let assunto = assuntoDe(mensagem);
   const anterior = [...historico].reverse().find(m => m.remetente === 'CLIENTE');
   if (assunto === 'OUTROS' && anterior && /^(e\b|qual|quais|quanto|como|essa|esse|ela|ele)/.test(t)) assunto = assuntoDe(anterior.conteudo);
-  if (conhecimento[assunto]) return { resposta: conhecimento[assunto], assunto, modo:'faq' };
+  if (politicas[assunto]) return { resposta: politicas[assunto], assunto, modo:'faq' };
   if (assunto === 'HOSPEDAGENS') {
     let lista = [...hoteis];
     const nomes = lista.filter(h => t.includes(normalizar(h.nome)));
@@ -40,4 +49,4 @@ function responderFAQ(mensagem, historico = [], hoteis = []) {
   }
   return { assunto, modo:'faq', resposta:'Sou o SAC do HospedJá. Posso esclarecer dúvidas sobre hospedagens, preços, pagamentos, cancelamentos e suporte. Qual é sua dúvida?' };
 }
-module.exports = { responderFAQ, assuntoDe, conhecimento };
+module.exports = { responderFAQ, assuntoDe, conhecimento, conhecimentoParaAmbiente };

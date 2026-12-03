@@ -1,0 +1,24 @@
+{
+  "model": "moto g(60)s",
+  "apkSha256": "84691f79ddef31ae960707d0b2fe305e10621c8f301c21247338d548ea4cbc37",
+  "productionBusinessWrites": false,
+  "checks": [
+    "Entrada retorna ao catálogo sem repetir a introdução",
+    "Catálogo público e fotos carregam da AWS",
+    "Detalhes e seleção da galeria funcionam no toque",
+    "Catálogo de guias mantém a largura do aparelho",
+    "Perfil e formulário profissional abrem com teclado sem salvar",
+    "Login aceita foco e teclado sem enviar credenciais",
+    "Recuperação de senha mantém o layout sem enviar e-mail"
+  ],
+  "skipped": [],
+  "catalogPhotoCount": 1,
+  "catalogPricesInsideCards": true,
+  "keyboardViewport": {
+    "height": 602,
+    "visualHeight": 602,
+    "focusedField": "INPUT"
+  },
+  "blockedWrites": 0,
+  "success": true
+}

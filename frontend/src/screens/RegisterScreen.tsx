@@ -1,39 +1,50 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
-import Logo from "../components/Logo"
+import AuthLayout from "../components/AuthLayout"
 import { api } from "../api"
 import { messageOf } from "../api/client"
 import { ErrorNotice } from "../components/Page"
+import { FieldError, PasswordPair, errorProps, focusFirstError, type FieldErrors } from "../components/FormFields"
 import { isValidCpf, passwordError } from "../lib/validation"
 import { maskCpf, maskPhone } from "../lib/masks"
+
+const ORDER = ["name", "cpf", "birth", "phone", "email", "password", "confirm"]
+
+/** Validação local, na ordem dos campos; o servidor repete todas as regras. */
+export function registerErrors(form: Record<string, string>, today = new Date().toISOString().slice(0, 10)): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!form.name.trim()) errors.name = "Informe seu nome completo."
+  if (!isValidCpf(form.cpf)) errors.cpf = "Informe um CPF válido."
+  if (!form.birth) errors.birth = "Informe sua data de nascimento."
+  else if (form.birth > today) errors.birth = "A data de nascimento não pode estar no futuro."
+  if (form.phone.replace(/\D/g, "").length < 10) errors.phone = "Informe o telefone com DDD."
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = "Informe um e-mail válido."
+  const invalidPassword = passwordError(form.password)
+  if (invalidPassword) errors.password = invalidPassword
+  if (form.password !== form.confirm) errors.confirm = "As senhas precisam ser iguais."
+  return errors
+}
 
 export default function RegisterScreen() {
   const type = "client"
   const [error, setError] = useState("")
+  const [errors, setErrors] = useState<FieldErrors>({})
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const formRef = useRef<HTMLFormElement>(null)
 
-  const [form, setForm] = useState({
-    name: "",
-    cpf: "",
-    birth: "",
-    phone: "",
-    email: "",
-    password: "",
-    confirm: "",
-  })
+  const [form, setForm] = useState({ name: "", cpf: "", birth: "", phone: "", email: "", password: "", confirm: "" })
 
-  const update = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }))
+  const update = (k: string, v: string) => { setForm((p) => ({ ...p, [k]: v })); if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest) }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (loading) return
     setError("")
-    if (!isValidCpf(form.cpf)) { setError("Informe um CPF válido."); return }
-    const invalidPassword = passwordError(form.password)
-    if (invalidPassword) { setError(invalidPassword); return }
-    if (form.password !== form.confirm) { setError("As senhas precisam ser iguais."); return }
-    if (form.birth && form.birth > new Date().toISOString().slice(0, 10)) { setError("A data de nascimento não pode estar no futuro."); return }
+    const found = registerErrors(form)
+    setErrors(found)
+    const first = focusFirstError(formRef.current, ORDER, found)
+    if (first) { setError(`Confira os campos destacados. ${found[first]}`); return }
     setLoading(true)
     try {
       await api.register({ nome: form.name.trim(), email: form.email.trim().toLowerCase(), cpf: form.cpf,
@@ -47,149 +58,20 @@ export default function RegisterScreen() {
     if (type === "guide") navigate("/register/guia")
   }
 
-  const inputClass =
-    "w-full px-4 py-3.5 rounded-xl border border-gray-200 text-sm focus:border-violet-500 focus:ring-2 focus:ring-violet-100 transition-all bg-gray-50"
-
-  return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <div
-        className="px-6 pt-14 pb-8 rounded-b-3xl"
-        style={{ background: "linear-gradient(135deg, #4C1D95, #7C3AED)" }}
-      >
-        <button aria-label="Voltar ao login" onClick={() => navigate("/login")} className="mb-4">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M19 12H5M12 19l-7-7 7-7"
-              stroke="white"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-        <Logo size={36} variant="full" light />
-        <h1 className="font-display text-2xl font-bold text-white mt-6">
-          Criar Conta
-        </h1>
-        <p className="text-violet-200 text-sm mt-1">
-          Como você quer usar o HospedJá?
-        </p>
+  return <AuthLayout title="Novas viagens. Boas histórias." subtitle="Encontre hospedagens e conheça guias para o seu próximo destino." back="/login" heading="Criar Conta">
+    <div className="auth-type-selector">{(["client","guide"] as const).map(value => <button key={value} type="button" onClick={() => chooseType(value)} aria-pressed={type === value} className={type === value ? "bg-white text-violet-800 shadow-sm" : "text-gray-600"}>{value === "client" ? "Sou Cliente" : "Sou Guia"}</button>)}</div>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate>
+      {error && <ErrorNotice message={error} />}
+      <div><label htmlFor="cadastro-nome">Nome completo</label><input id="cadastro-nome" className="form-input mt-2" maxLength={120} autoComplete="name" value={form.name} onChange={event => update("name",event.target.value)} required {...errorProps("name", errors)} /><FieldError name="name" errors={errors} /></div>
+      <div><label htmlFor="cadastro-cpf">CPF</label><input id="cadastro-cpf" className="form-input mt-2" inputMode="numeric" autoComplete="off" value={form.cpf} onChange={event => update("cpf",maskCpf(event.target.value))} required {...errorProps("cpf", errors)} /><FieldError name="cpf" errors={errors} /></div>
+      <div className="booking-grid">
+        <div><label htmlFor="cadastro-nascimento">Data de nascimento</label><input id="cadastro-nascimento" className="form-input mt-2" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={form.birth} onChange={event => update("birth",event.target.value)} required {...errorProps("birth", errors)} /><FieldError name="birth" errors={errors} /></div>
+        <div><label htmlFor="cadastro-telefone">Telefone com DDD</label><input id="cadastro-telefone" className="form-input mt-2" type="tel" autoComplete="tel" value={form.phone} onChange={event => update("phone",maskPhone(event.target.value))} required {...errorProps("phone", errors)} /><FieldError name="phone" errors={errors} /></div>
       </div>
-
-      {/* Type selector */}
-      <div className="px-6 pt-6">
-        <div className="flex gap-2 p-1 bg-gray-100 rounded-xl">
-          {(["client", "guide"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => chooseType(t)}
-              className="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all"
-              style={{
-                background: type === t ? "#7C3AED" : "transparent",
-                color: type === t ? "white" : "#6B7280",
-              }}
-            >
-              {t === "client" ? "Sou Cliente" : "Sou Guia"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="flex-1 px-6 py-6 flex flex-col gap-4"
-      >
-        {error && <ErrorNotice message={error} />}
-        <input
-          className={inputClass}
-          maxLength={120}
-          autoComplete="name"
-          aria-label="Nome completo"
-          placeholder="Nome completo"
-          value={form.name}
-          onChange={(e) => update("name", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          inputMode="numeric"
-          aria-label="CPF"
-          placeholder="CPF (000.000.000-00)"
-          value={form.cpf}
-          onChange={(e) => update("cpf", maskCpf(e.target.value))}
-          required
-        />
-        <input
-          className={inputClass}
-          type="date"
-          aria-label="Data de nascimento"
-          max={new Date().toISOString().slice(0, 10)}
-          placeholder="Data de nascimento"
-          value={form.birth}
-          onChange={(e) => update("birth", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          aria-label="Telefone com DDD"
-          autoComplete="tel"
-          placeholder="Telefone com DDD"
-          value={form.phone}
-          onChange={(e) => update("phone", maskPhone(e.target.value))}
-          required
-        />
-        <input
-          className={inputClass}
-          type="email"
-          aria-label="E-mail"
-          autoComplete="email"
-          maxLength={190}
-          placeholder="E-mail"
-          value={form.email}
-          onChange={(e) => update("email", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          maxLength={72}
-          aria-label="Senha"
-          placeholder="Senha (mínimo 10 caracteres)"
-          value={form.password}
-          onChange={(e) => update("password", e.target.value)}
-          required
-        />
-        <input
-          className={inputClass}
-          type="password"
-          autoComplete="new-password"
-          minLength={10}
-          maxLength={72}
-          aria-label="Confirmar senha"
-          placeholder="Confirmar senha"
-          value={form.confirm}
-          onChange={(e) => update("confirm", e.target.value)}
-          required
-        />
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-4 rounded-2xl font-semibold text-white text-base transition-all active:scale-98"
-          style={{ background: "linear-gradient(135deg, #7C3AED, #6D28D9)" }}
-        >
-          {loading ? "Criando conta..." : "Criar Conta"}
-        </button>
-
-        <p className="text-center text-sm text-gray-500">
-          Já tem conta?{" "}
-          <Link to="/login" className="text-violet-600 font-semibold">
-            Entrar
-          </Link>
-        </p>
-      </form>
-    </div>
-  )
+      <div><label htmlFor="cadastro-email">E-mail</label><input id="cadastro-email" className="form-input mt-2" type="email" maxLength={190} autoComplete="email" value={form.email} onChange={event => update("email",event.target.value)} required {...errorProps("email", errors)} /><FieldError name="email" errors={errors} /></div>
+      <PasswordPair password={form.password} confirm={form.confirm} onPassword={value => update("password", value)} onConfirm={value => update("confirm", value)} errors={errors} disabled={loading} />
+      <button type="submit" disabled={loading} className="primary-button w-full">{loading ? "Criando conta..." : "Criar Conta"}</button>
+    </form>
+    <p className="auth-footer">Já tem conta? <Link to="/login" className="text-violet-700 font-semibold">Entrar</Link></p>
+  </AuthLayout>;
 }
