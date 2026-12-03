@@ -228,7 +228,7 @@ const statuses=async b=>{const [[x]]=await pool.execute(`SELECT sr.codigo AS res
   });
   test('fluxo HTTP autenticado grava decisao, devolucao e DTO publico no banco real',async()=>{
     const request=require('supertest'),app=require('../../src/app'),{signToken}=require('../../src/utils/security');
-    const headers=user=>({Authorization:`Bearer ${signToken(user)}`});
+    const headers=user=>({Authorization:`Bearer ${signToken(user,true)}`});
     const b=await booking();const asked=await request(app).post(`/api/v1/reservas/${b.id}/estorno`).set(headers(client)).send({motivo:reason});expect(asked.status).toBe(200);
     const id=asked.body.data.id_estorno;
     expect((await request(app).post(`/api/v1/admin/estornos/${id}/decisao`).set(headers(client)).send({versao_esperada:1,decisao:'APROVADA',motivo:reason})).status).toBe(403);

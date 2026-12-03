@@ -55,7 +55,23 @@ function DetailPanel({ selected, utc, onClose, onSelect, onRequest }: { selected
         <div><dt className="text-gray-500">Motivo</dt><dd className="mt-1">{data.reason || 'Não informado no registro'}</dd></div>
         <div><dt className="text-gray-500">Origem</dt><dd className="mt-1">{data.origin === 'MIGRACAO' ? 'Importação histórica' : data.origin || 'Não informada'}</dd></div>
       </dl>
-      {href ? <Link className="font-semibold text-violet-700 underline" to={href}>Abrir entidade</Link> : <p className="notice">{data.entity.state === 'EXCLUIDO' ? 'A entidade foi excluída. O histórico foi preservado.' : data.entity.state === 'INATIVO' ? 'A entidade está desativada ou indisponível no catálogo.' : data.entity.state === 'DESCONHECIDO' ? 'O registro histórico não identifica uma entidade.' : 'Este domínio ainda não possui uma tela de detalhe disponível.'}</p>}
+      {data.conversation ? null : href ? <Link className="font-semibold text-violet-700 underline" to={href}>Abrir entidade</Link> : <p className="notice">{data.entity.state === 'EXCLUIDO' ? 'A entidade foi excluída. O histórico foi preservado.' : data.entity.state === 'INATIVO' ? 'A entidade está desativada ou indisponível no catálogo.' : data.entity.state === 'DESCONHECIDO' ? 'O registro histórico não identifica uma entidade.' : 'Este domínio ainda não possui uma tela de detalhe disponível.'}</p>}
+      {data.conversation && <section aria-labelledby="audit-conversation-title" className="space-y-3">
+        <h3 id="audit-conversation-title" className="font-display font-bold">Histórico do atendimento #{data.conversation.atendimento}</h3>
+        <p className="text-xs text-gray-500">Conteúdo atual das mensagens armazenadas no SAC, não uma cópia histórica do evento. Horários conforme registrados no banco.</p>
+        <div className="max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-4">
+          {data.conversation.messages.map(message => <div key={message.id} className={`flex ${message.remetente === 'CLIENTE' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`min-w-0 max-w-[85%] rounded-xl p-3 ${message.remetente === 'CLIENTE' ? 'bg-violet-100 text-violet-900' : 'bg-white border border-gray-200'} ${message.id === data.entityId ? 'ring-2 ring-violet-500' : ''}`}>
+              <p className="text-xs font-bold mb-2">{message.remetente === 'CLIENTE' ? 'Cliente' : message.remetente === 'BOT' ? 'Assistente virtual' : 'Operador SAC'}{message.usuario ? ` #${message.usuario}` : ''}</p>
+              <p className="text-sm whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{message.conteudo}</p>
+              <p className="text-xs text-gray-500 mt-2">{message.data_hora} · {message.origem} · {message.status || 'Status não informado'}</p>
+              {message.id === data.entityId && <p className="text-xs font-semibold mt-2">Mensagem deste evento · #{message.id}</p>}
+            </div>
+          </div>)}
+        </div>
+        {data.conversation.truncated && <p className="notice">Exibindo a mensagem deste evento e até 99 das mensagens mais recentes do atendimento.</p>}
+      </section>}
+      {data.domain === 'MENSAGEM' && !data.conversation && <p className="text-sm text-gray-500">Conteúdo da conversa indisponível para este evento.</p>}
       <section aria-labelledby="audit-changes-title"><h3 id="audit-changes-title" className="font-display font-bold mb-3">Alterações registradas</h3>
         {data.safeChanges && Object.keys(data.safeChanges).length ? <div className="overflow-x-auto rounded-xl border border-gray-200"><table className="w-full text-left text-sm"><thead className="bg-gray-50"><tr><th scope="col" className="p-3">Campo</th><th scope="col" className="p-3">Antes</th><th scope="col" className="p-3">Depois</th></tr></thead><tbody>
           {Object.entries(data.safeChanges).map(([field, change]) => <tr key={field} className="border-t border-gray-100"><th scope="row" className="p-3 font-medium">{field.replace(/_/g, ' ')}</th>{change.changed ? <td colSpan={2} className="p-3 text-gray-500">Alterado · conteúdo omitido</td> : <><td className="p-3">{auditValue(change.before)}</td><td className="p-3">{auditValue(change.after)}</td></>}</tr>)}

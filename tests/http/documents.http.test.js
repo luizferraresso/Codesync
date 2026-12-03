@@ -8,7 +8,7 @@ const audit = require('../../src/services/domain-audit.service');
 const { signToken } = require('../../src/utils/security');
 const app = require('../../src/app');
 const admin = {id_usuario:'1',tipo_usuario:'ADMIN',status:'ATIVO',token_version:0};
-const authorization = `Bearer ${signToken(admin)}`;
+const authorization = `Bearer ${signToken(admin, true)}`;
 
 beforeEach(() => {
   jest.resetAllMocks();

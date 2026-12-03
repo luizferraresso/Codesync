@@ -7,6 +7,8 @@ export PATH="$STUBS:$PATH"
 cat > "$STUBS/aws" <<'STUB'
 #!/usr/bin/env bash
 if [[ -n "${STATE:-}" ]]; then printf '%s\n' "$*" >> "$STATE/aws"; fi
+# Chave MFA ficticia no formato exigido (64 hex); MFA_KEY_STUB permite testar uma chave invalida.
+if [[ $* == *MFA_ENCRYPTION_KEY* ]]; then printf '%s\n' "${MFA_KEY_STUB:-$(printf 'ab%.0s' {1..32})}"; exit 0; fi
 printf '%s\n' 'ficticio_apenas_teste_sem_credenciais_reais_32_chars'
 STUB
 cat > "$STUBS/git" <<'STUB'
@@ -66,6 +68,8 @@ case $1 in
 esac
 STUB
 chmod 0755 "$STUBS"/*
+# Remetente ficticio: o login por e-mail exige SES_FROM_EMAIL em todo deploy.
+export SES_FROM_EMAIL=remetente@example.com
 for CASE in dirty build preflight candidate frontend promotion unhealthy success; do
   export CASE
   STATE="$(mktemp -d)"; export STATE
@@ -81,6 +85,12 @@ for CASE in dirty build preflight candidate frontend promotion unhealthy success
     grep -q '^MEDIA_ROOT=/var/lib/hospedja/media$' /etc/hospedja/api.env
     # Pagamento desligado por padrao: o token do Mercado Pago nem e lido do SSM.
     grep -q '^PAYMENTS_ENABLED=false$' /etc/hospedja/api.env
+    # Login por e-mail: provedor SES, remetente e chave lida do SSM com decryption, sem aparecer na saida.
+    grep -q '^MFA_MAIL_PROVIDER=ses$' /etc/hospedja/api.env
+    grep -q '^SES_FROM_EMAIL=remetente@example.com$' /etc/hospedja/api.env
+    grep -Eq '^MFA_ENCRYPTION_KEY=(ab){32}$' /etc/hospedja/api.env
+    grep -q -- '--name /hospedja/prod/MFA_ENCRYPTION_KEY --with-decryption' "$STATE/aws"
+    if grep -q 'abababab' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
     if grep -q '^MP_ACCESS_TOKEN=' /etc/hospedja/api.env; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
     if grep -q 'MP_ACCESS_TOKEN' "$STATE/aws"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
   else
@@ -133,4 +143,15 @@ for args in "CORS_ORIGINS=https://a.example${nl}PAYMENTS_ENABLED=false" "CORS_OR
 done
 [[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
 echo 'OK deploy: valores do operador validados'
-echo 'OK: 11 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'
+# Sem remetente o login por e-mail nao funcionaria: saida 2 antes de qualquer escrita.
+status=0; env -u SES_FROM_EMAIL bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+[[ $status == 2 ]]
+# Chave MFA fora do formato: aborta sem promover nem gravar o api.env.
+CASE=success; STATE="$(mktemp -d)"; export CASE STATE
+echo old > "$STATE/hospedja-api"
+status=0; MFA_KEY_STUB=curta bash /source/deploy-ec2.sh > "$STATE/output" 2>&1 || status=$?
+[[ $status != 0 && $(cat "$STATE/hospedja-api") == old ]]
+[[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
+if grep -q 'curta' "$STATE/output"; then echo "FALHA: verificacao negativa na linha $LINENO" >&2; exit 1; fi
+echo 'OK deploy: login por e-mail exige remetente e chave valida'
+echo 'OK: 12 cenarios, pagamento, login por e-mail, frontend, rollback e permissoes; nenhuma chamada AWS real.'

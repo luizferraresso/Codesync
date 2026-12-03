@@ -1174,10 +1174,11 @@ paths:
     post:
       tags:
       - Autenticação
-      summary: Login e emissão de JWT
+      summary: Confere e-mail e senha e envia o código de acesso ao e-mail da conta
+      description: Não emite JWT. Retorna mfaRequired, challenge e expiresIn (300 s); o JWT só sai em /api/v1/auth/verify-2fa.
       responses:
         '200':
-          description: Sucesso
+          description: Desafio criado e código enviado
           content:
             application/json:
               schema:
@@ -1201,6 +1202,43 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Login'
+  /api/v1/auth/verify-2fa:
+    post:
+      tags:
+      - Autenticação
+      summary: Confere o código de seis dígitos e emite o JWT
+      description: Código de uso único, válido por 5 minutos; cinco erros bloqueiam por 5 minutos.
+      responses:
+        '200':
+          description: JWT emitido após o segundo fator
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    description: token, token_type, expires_in e user
+        '401':
+          $ref: '#/components/responses/Erro'
+        '422':
+          $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challenge, code]
+              properties:
+                challenge:
+                  type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
   /api/v1/auth/password:
     patch:
       tags:

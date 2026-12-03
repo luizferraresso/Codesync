@@ -13,7 +13,7 @@ const { signToken } = require('../../src/utils/security');
 const app = require('../../src/app');
 
 const people = { 1: 'ADMIN', 2: 'CLIENTE', 3: 'GUIA', 4: 'GESTOR_HOSPEDAGEM', 5: 'GESTOR_HOSPEDAGEM' };
-const auth = id => `Bearer ${signToken({ id_usuario: String(id), tipo_usuario: people[id] })}`;
+const auth = id => `Bearer ${signToken({ id_usuario: String(id), tipo_usuario: people[id] },true)}`;
 const url = (hotel = '3', query = '') => `/api/v1/minhas-hospedagens/${hotel}/reservas${query}`;
 const booking = (status, extra = {}) => ({ id_reserva: '40', codigo_confirmacao: 'HJ-X', checkin: '2099-03-10', checkout: '2099-03-12',
   quantidade_hospedes: 2, valor_total: '700.00', data_reserva: '2099-01-01 10:00:00', observacoes: null, status_codigo: status, quantidade: 1,

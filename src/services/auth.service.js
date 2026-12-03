@@ -7,8 +7,7 @@ const sql = require('../repositories/sql.repository');
 
 const {
   hashPassword,
-  verifyPassword,
-  signToken
+  verifyPassword
 } = require('../utils/security');
 
 const { fail } = require('../utils/errors');
@@ -151,12 +150,7 @@ async function authenticate(data) {
   if (!ok) invalid('SENHA_INCORRETA');
   if (user.status !== 'ATIVO') invalid('USUARIO_INATIVO');
 
-  return {
-    token: signToken(user),
-    token_type: 'Bearer',
-    expires_in: require('../config/env').JWT_EXPIRES_IN,
-    user: await users.byId(user.id_usuario)
-  };
+  return require('./mfa.service').begin(user);
 }
 
 async function changePassword(userId, data) {
@@ -200,6 +194,9 @@ module.exports = {
         safeChanges:changes('GUIA',null,after)},tx);
     }}),
   registerStaff:data=>registerAudited(data,data.tipo_usuario,true),
-  authenticate:wrap(authenticate,{event:'AUTENTICACAO',identify:value=>value.user.id_usuario,actorFrom:value=>value.user}),
+  authenticate: async data => {
+    try { return await authenticate(data); }
+    catch (error) { await require('./mfa.service').auditFailure(error); throw error; }
+  },
   changePassword:wrap(changePassword,userId=>({event:'ALTERACAO_SENHA',beforeId:userId,subjectId:userId}))
 };

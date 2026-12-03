@@ -1,5 +1,5 @@
 'use strict';
-jest.mock('../../src/repositories/audit-query.repository',()=>({list:jest.fn(),detail:jest.fn(),correlation:jest.fn(),entity:jest.fn()}));
+jest.mock('../../src/repositories/audit-query.repository',()=>({list:jest.fn(),detail:jest.fn(),correlation:jest.fn(),entity:jest.fn(),conversation:jest.fn()}));
 const {randomUUID}=require('node:crypto');
 const repo=require('../../src/repositories/audit-query.repository'),service=require('../../src/services/audit-query.service'),cursor=require('../../src/audit/cursor');
 const admin={id_usuario:'2',tipo_usuario:'ADMIN'},manager={id_usuario:'3',tipo_usuario:'GESTOR_HOSPEDAGEM'};
@@ -55,4 +55,22 @@ test('detalhe ausente retorna 404 e correlação tem limite explícito',async()=
   repo.detail.mockResolvedValue(null);await expect(service.detail(admin,{domain:'HOTEL',eventId:row.event_id})).rejects.toMatchObject({status:404});
   repo.detail.mockResolvedValue(row);repo.correlation.mockResolvedValue(Array(31).fill(row));
   const detail=await service.detail(admin,{domain:'HOTEL',eventId:row.event_id});expect(detail.correlation.items).toHaveLength(30);expect(detail.correlation.truncated).toBe(true);
+});
+
+test('administrador consulta a conversa atual do evento de mensagem sem alterar o diff',async()=>{
+  const messageRow={...row,domain:'MENSAGEM',evento:'MENSAGEM_CRIADO',entidade_id_original:'9',diff:null};
+  const conversation={atendimento:'5',messages:[{id:'9',conteudo:'Mensagem de teste'}],truncated:false};
+  repo.detail.mockResolvedValue(messageRow);repo.entity.mockResolvedValue({id:'9'});repo.conversation.mockResolvedValue(conversation);
+  const detail=await service.detail(admin,{domain:'MENSAGEM',eventId:row.event_id});
+  expect(repo.conversation).toHaveBeenCalledWith(admin,'9');expect(detail.conversation).toEqual(conversation);expect(detail.safeChanges).toBeNull();
+  expect(service.dto(messageRow)).not.toHaveProperty('conversation');
+});
+test.each([manager,{id_usuario:'4',tipo_usuario:'CLIENTE'}])('nao permite conversa a papel sem permissao %j',async user=>{
+  await expect(service.detail(user,{domain:'MENSAGEM',eventId:row.event_id})).rejects.toMatchObject({status:403});
+  expect(repo.conversation).not.toHaveBeenCalled();
+});
+test.each([{resultado:'FALHA'},{legacy_source:'tb_log',legacy_id_log:'1'},{evento:'evento desconhecido'}])('nao consulta conversa em evento inelegivel %j',async extra=>{
+  repo.detail.mockResolvedValue({...row,domain:'MENSAGEM',evento:'MENSAGEM_CRIADO',diff:null,...extra});
+  const detail=await service.detail(admin,{domain:'MENSAGEM',eventId:row.event_id});
+  expect(detail).not.toHaveProperty('conversation');expect(repo.conversation).not.toHaveBeenCalled();
 });

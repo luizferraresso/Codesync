@@ -10,7 +10,7 @@ const checkout = require('../../src/services/checkout.service');
 const reservations = require('../../src/services/reservation.service');
 const app = require('../../src/app');
 const client = { id_usuario: '10', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
-const header = `Bearer ${signToken(client)}`;
+const header = `Bearer ${signToken(client, true)}`;
 const KEY = '7f1d0f5e-1c2b-4a3d-8e9f-0a1b2c3d4e5f';
 beforeEach(() => { jest.resetAllMocks(); users.byId.mockResolvedValue(client); });
 
@@ -97,7 +97,7 @@ test('cancelamento confere o pagamento antes; sem resposta do provedor não canc
 test('limite por conta: 10 checkouts e 30 consultas por minuto; outra conta não é afetada', async () => {
   const busy = { id_usuario: '31', tipo_usuario: 'CLIENTE', status: 'ATIVO' }, calm = { id_usuario: '32', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
   users.byId.mockImplementation(async id => (String(id) === '31' ? busy : calm));
-  const as = user => `Bearer ${signToken(user)}`;
+  const as = user => `Bearer ${signToken(user, true)}`;
   checkout.startCheckout.mockResolvedValue({ id_reserva: '5', id_pagamento: '77', checkout_url: 'https://www.mercadopago.com.br/x' });
   checkout.paymentStatus.mockResolvedValue({ id_reserva: '5' });
   for (let i = 0; i < 10; i++)

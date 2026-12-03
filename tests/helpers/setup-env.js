@@ -8,3 +8,13 @@ process.env.BCRYPT_ROUNDS = '10';
 process.env.LOG_LEVEL ||= 'error';
 process.env.LOG_FILE = '';
 process.env.CORS_ORIGINS ||= 'http://localhost:5173';
+// MFA: os testes simulam a entrega; Mailpit permanece exclusivo de development local.
+process.env.MFA_MAIL_PROVIDER = 'ses';
+process.env.MFA_ENCRYPTION_KEY = 'ab'.repeat(32);
+process.env.SES_FROM_EMAIL = 'hospedja@example.test';
+process.env.AWS_ACCESS_KEY_ID = 'test-only';
+process.env.AWS_SECRET_ACCESS_KEY = 'test-only';
+delete process.env.AWS_SESSION_TOKEN;
+delete process.env.AWS_PROFILE;
+delete process.env.AWS_DEFAULT_PROFILE;
+process.env.AWS_EC2_METADATA_DISABLED = 'true';

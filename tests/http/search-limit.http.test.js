@@ -14,7 +14,7 @@ test('sugestões de destino têm limite de 60 por minuto por IP (429)', async ()
 });
 
 test('criação de reserva limita 10 por minuto por conta e mantém outra conta livre', async () => {
-  const header = id => `Bearer ${signToken({ id_usuario: id, tipo_usuario: 'CLIENTE', token_version: 0 })}`;
+  const header = id => `Bearer ${signToken({ id_usuario: id, tipo_usuario: 'CLIENTE', token_version: 0 },true)}`;
   const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   const body = { checkin: day(10), checkout: day(13), quantidade_hospedes: 2 };
   for (let i = 0; i < 10; i += 1) expect((await request(app).post('/api/v1/reservas').set('Authorization', header('31')).send(body)).status).toBe(201);

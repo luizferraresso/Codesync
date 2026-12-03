@@ -28,3 +28,17 @@ test('detalhe e correlação também impõem escopo; correlação vazia não con
   await repo.correlation(manager,{request_id:'id',operation_id:'operation'});const options=pool.query.mock.calls.at(-1)[0];
   expect(options.sql).toContain('l.request_id=? OR l.operation_id=?');expect(options.sql).not.toContain('tb_log_seguranca');
 });
+
+test('consulta de conversa recusa outros perfis sem acessar o banco',async()=>{
+  expect(await repo.conversation(manager,'9')).toBeNull();
+  expect(await repo.conversation({tipo_usuario:'CLIENTE'},'9')).toBeNull();
+  expect(pool.query).not.toHaveBeenCalled();
+});
+test('consulta de conversa parametriza a mensagem e ordena o resultado cronologicamente',async()=>{
+  const msg=(id,data_hora)=>({id,atendimento:'5',data_hora,conteudo:'Teste'});
+  pool.query.mockResolvedValue([[msg('10','2026-12-03 10:00:01'),msg('11','2026-12-03 10:00:02'),msg('9','2026-12-03 10:00:00')]]);
+  const result=await repo.conversation(admin,'10');
+  expect(result.messages.map(m=>m.id)).toEqual(['9','10','11']);expect(result.atendimento).toBe('5');expect(result.truncated).toBe(false);
+  const {sql,values}=pool.query.mock.calls[0][0];expect(sql).toContain('WHERE alvo.id_mensagem=?');expect(sql).toContain('LIMIT 101');expect(values).toEqual(['10']);
+});
+test('conversa inexistente nao retorna dados',async()=>{expect(await repo.conversation(admin,'9')).toBeNull();});

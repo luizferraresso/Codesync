@@ -6,7 +6,7 @@ const pool = require('../../src/config/database');
 const app = require('../../src/app');
 const { hashPassword, signToken } = require('../../src/utils/security');
 const run = process.env.RUN_DB_TESTS === '1';
-const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
+const headers = user => ({ Authorization: `Bearer ${signToken(user,true)}` });
 const nonce = `stay-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 function cpf(seed) {

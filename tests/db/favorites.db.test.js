@@ -5,7 +5,7 @@ const app = require('../../src/app');
 const { hashPassword, signToken } = require('../../src/utils/security');
 const run = process.env.RUN_DB_TESTS === '1';
 const nonce = `favorito-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
+const headers = user => ({ Authorization: `Bearer ${signToken(user,true)}` });
 let owner, other, publishedId, draftId;
 const hotelIds = [], userIds = [];
 

@@ -10,7 +10,7 @@ const penalties=require('../../src/services/penalty.service');
 const {signToken}=require('../../src/utils/security');
 const app=require('../../src/app');
 const actor={id_usuario:'994',tipo_usuario:'ADMIN',status:'ATIVO',token_version:0};
-const auth=()=>({Authorization:`Bearer ${signToken(actor)}`});
+const auth=()=>({Authorization:`Bearer ${signToken(actor,true)}`});
 const reason='Justificativa humana do caso ficticio';
 beforeEach(()=>{jest.clearAllMocks();users.byId.mockResolvedValue({...actor});});
 test('fila e mutacoes exigem login e GET nao executa estorno',async()=>{

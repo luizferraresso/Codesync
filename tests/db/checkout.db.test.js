@@ -9,7 +9,7 @@ const app = require('../../src/app');
 const mp = require('../../src/integrations/mercadopago.client');
 const { hashPassword, signToken } = require('../../src/utils/security');
 const run = process.env.RUN_DB_TESTS === '1';
-const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
+const headers = user => ({ Authorization: `Bearer ${signToken(user,true)}` });
 const nonce = `checkout-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 let owner, other, hotelId, roomId, hiddenRoomId;
 const userIds = [], reservationIds = [];

@@ -43,7 +43,7 @@ const roles = {
 const tokenFor = id => signToken({
   id_usuario: String(id),
   token_version: 0
-});
+}, true);
 
 const auth = id => ({
   Authorization: `Bearer ${tokenFor(id)}`

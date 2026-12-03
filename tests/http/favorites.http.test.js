@@ -8,7 +8,7 @@ const users = require('../../src/repositories/user.repository');
 const favorites = require('../../src/services/favorite.service');
 const app = require('../../src/app');
 const client = { id_usuario: '10', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
-const header = `Bearer ${signToken(client)}`;
+const header = `Bearer ${signToken(client, true)}`;
 beforeEach(() => {
   jest.resetAllMocks();
   users.byId.mockResolvedValue(client);
