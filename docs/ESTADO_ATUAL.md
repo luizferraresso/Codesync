@@ -27,7 +27,7 @@ Android (Capacitor)        ─┘                              │
 
 | Etapa | Resultado |
 | --- | --- |
-| Commit publicado | `8f8570f` (`main`, PRs #18 e #19 e chatbot SAC); histórico das atualizações abaixo |
+| Commit publicado | `7a54094` (`main`, PR #22: passeio com guia); histórico das atualizações abaixo |
 | Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
 | Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
 | Nginx | Limite de upload de 6 MB |
@@ -43,6 +43,7 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 13h42 | Commit `83ed227` (PR #14): **endereço preenchido pelo CEP** (ViaCEP, chamado do navegador e do APK; CSP `connect-src` com `https://viacep.com.br`), **localização pública** (bairro, cidade e UF) no catálogo e melhorias de navegação (aba Favoritos no lugar de Explorar, com redirecionamento), hospedagem, quartos, fotos ampliadas, formulários e reservas. CI verde na `main` (API, MySQL, Frontend e Android). Sem migração; pagamento continua desligado. Fluxo status → upload → deploy → verify: preflight e verificação pública OK; versão anterior preservada para rollback. Conferência pública só de leitura: CSP, localização sem campos privados, catálogo e detalhe em 390 e 1440 px. Detalhes em `docs/planos/design/cep-ux/README.md` |
 | Atualização 02/12, 17h54 | Commit `584434c` (PRs #15 e #16): **pagamento ligado** (`PAYMENTS_ENABLED=true`) com o Access Token no SSM. As credenciais de teste novas do Mercado Pago (`APP_USR-` da conta vendedora de teste) geram pagamentos com `live_mode=true`; o deploy usa `HOSPEDJA_MP_LIVE_MODE=true` e o recebedor obrigatório `HOSPEDJA_MP_COLLECTOR_ID` (User ID da conta vendedora de teste). Sem migração. Fluxo status → upload → deploy → verify: preflight e verificação pública OK (`habilitado=true`, checkout protegido 401); versão anterior preservada para rollback. Primeiro pagamento de teste feito pelo responsável com a conta compradora de teste: aprovado no Mercado Pago, retorno pelo IP aceito e reserva confirmada após "Verificar pagamento" |
 | Atualização 03/12, 00h25 | Commit `8f8570f`: **chatbot SAC** em modo FAQ (sem chave do DeepSeek no servidor; nenhuma chamada externa), **envio de foto sem corte em 15 s** e mensagens específicas (PR #19), e **correções da revisão** (PR #18): validade de 30 min no link do Mercado Pago, aprovação tardia conferida, link abandonado expira e libera o cancelamento, limites por conta e cadastro com 409 genérico. Snapshot `hospedja-pre-p1-20261203-0313`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_atendimento` e `tb_mensagem` (o preflight passou a exigi-lo); política IAM temporária removida. Deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401, chatbot exige login) |
+| Atualização 03/12, 13h37 (UTC) | Commit `7a54094` (PR #22): **passeio com guia**: o cliente solicita, o guia aceita ou recusa e o cliente paga pelo Checkout Pro, em reserva própria. Snapshot `hospedja-pre-p1-20261203-1325`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_reserva_guia`; política IAM temporária removida. Imagem `hospedja:3506aa0c8c8a`; deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada e parada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401). Conferido sem login: `POST /passeios` e `GET /guias/me/contratacoes` respondem 401 e o catálogo traz `contratavel`. O único guia público em produção ainda não é contratável (não tem conta de guia com diária); APK não regerado nesta publicação |
 | APK | SHA-256 `38b839336adcbc36…`, do commit `8f8570f`, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas, 6 de design sem login, 8 das áreas profissionais, 8 autenticadas e 10 de CEP/UX com a sessão ADMIN), mais o chatbot aberto e fechado sem enviar mensagem; só leitura em produção. Anterior guardado em `entrega-mobile` (`…-anterior-pre-8f8570f.apk`) |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
@@ -59,7 +60,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Favoritos | Coração no catálogo salva a hospedagem na conta; aba Favoritos do perfil lista as salvas (site e app) |
 | Reservas | Reserva de quarto com total calculado no servidor; rascunho sem quarto; cancelamento sem pagamento em andamento. Pagamento pelo Checkout Pro do Mercado Pago (modo de teste) atrás da chave `PAYMENTS_ENABLED` — veja a seção abaixo |
 | Atendimento (SAC) | Chatbot flutuante nas telas logadas, também aberto pelo atalho "Atendimento online (SAC)" do Perfil. Em produção responde pelo FAQ local (sem chave do DeepSeek no servidor); conversa e mensagens ficam na conta, com auditoria |
-| Passeios com guia | **Na branch `feat/contratacao-guias`, ainda não publicado.** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
+| Passeios com guia | **Publicado em 03/12 (`7a54094`).** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 
 **Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
@@ -89,7 +90,7 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 - O cadastro público ainda permite inferir, com tentativas limitadas, que um e-mail ou CPF existe; eliminar isso exige confirmação de e-mail, fora do recorte.
 - No app Android o checkout abre no navegador do aparelho; depois de pagar, o cliente volta ao app e usa "Verificar pagamento".
 
-## Passeio com guia (ainda não publicado)
+## Passeio com guia (publicado em 03/12)
 
 Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/ROTAS_E_PERMISSOES.md`.
 
@@ -108,7 +109,8 @@ Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/R
 - Uma solicitação aceita e não paga mantém o dia do guia ocupado até o cliente cancelar ou o guia liberar (antes de o cliente iniciar o pagamento).
 - Status `CONCLUIDA` não é aplicado automaticamente; não há avaliação do guia nem passeio de vários dias numa só solicitação.
 - Guias externos (sem conta) continuam só no catálogo.
-- **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema.
+- **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema. Aplicado em produção em 03/12.
+- Em produção, só guias internos com conta e diária aparecem como contratáveis; o cadastro desses guias é feito pelos responsáveis, não por IA.
 
 ## Modelado × implementado
 

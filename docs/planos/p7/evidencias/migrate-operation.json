@@ -1,7 +1,7 @@
 {
-  "snapshot": "hospedja-pre-p1-20261203-0313",
-  "policyName": "HospedjaMigration005-1a79c5ff2b58",
-  "policyExpiresAt": "2026-12-03T04:24:48Z",
+  "snapshot": "hospedja-pre-p1-20261203-1325",
+  "policyName": "HospedjaMigration005-3506aa0c8c8a",
+  "policyExpiresAt": "2026-12-03T14:36:42Z",
   "grantedTables": [
     "tb_solicitacao_hospedagem",
     "tb_idempotencia_profissional",
@@ -14,7 +14,8 @@
     "tb_pagamento",
     "tb_pagamento_status",
     "tb_atendimento",
-    "tb_mensagem"
+    "tb_mensagem",
+    "tb_reserva_guia"
   ],
   "migration": "OK",
   "temporaryPolicyRemoved": true
