@@ -47,7 +47,12 @@ jobs:
           profile: pixel_2
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 2048
-          script: cd frontend/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2 --console=plain
+          # Emulador recém-iniciado pode ficar com a tela de bloqueio na frente do app: acorda e destrava antes dos testes.
+          script: |
+            adb shell input keyevent KEYCODE_WAKEUP || true
+            adb shell wm dismiss-keyguard || true
+            adb shell input keyevent KEYCODE_HOME || true
+            cd frontend/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2 --console=plain
       - name: Publicar APK e relatorios
         uses: actions/upload-artifact@v4
         if: always()
