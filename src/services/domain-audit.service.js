@@ -86,6 +86,7 @@ function normalize(input) {
 }
 async function record(input, tx) {
   const event=normalize(input);
+  await require('./reservation-context.service').enrich(event,tx);
   if(event.result==='SUCESSO' && event.domain!=='SEGURANCA' && !event.entityId) invalid();
   try { return await repository.insert(event,tx); }
   catch(error) {

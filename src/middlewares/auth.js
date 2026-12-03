@@ -2,13 +2,15 @@
 const { asyncHandler, fail } = require('../utils/errors');
 const { verifyToken } = require('../utils/security');
 const users = require('../repositories/user.repository');
+const env = require('../config/env');
 const requireAuth = asyncHandler(async (req, _res, next) => {
   const header = req.headers.authorization || '';
   if (!/^Bearer\s+\S+$/i.test(header)) fail(401,'NAO_AUTENTICADO','Token Bearer necessario');
   let claims;
   try { claims = verifyToken(header.replace(/^Bearer\s+/i,'')); }
   catch { fail(401,'TOKEN_INVALIDO','Token ausente, invalido ou expirado'); }
-  if (!/^\d+$/.test(String(claims.sub)) || claims.mfa !== 'email') fail(401,'TOKEN_INVALIDO','Entre novamente e confirme o segundo fator');
+  const localPasswordSession = env.MFA_ENABLED === false && claims.mfa === false;
+  if (!/^\d+$/.test(String(claims.sub)) || (claims.mfa !== 'email' && !localPasswordSession)) fail(401,'TOKEN_INVALIDO','Entre novamente e confirme o segundo fator');
   const user = await users.byId(claims.sub,true);
   if (!user || user.status !== 'ATIVO') fail(401,'USUARIO_INATIVO','Conta indisponivel');
   if (!Number.isInteger(claims.sv) || claims.sv !== Number(user.token_version || 0))

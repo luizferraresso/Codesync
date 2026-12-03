@@ -51,6 +51,9 @@ function dto(row,detail=false){
       if(catalog.routes.some(route=>route.url===metadata.route_template))entry.metadata.routeTemplate=metadata.route_template;
       if(Number.isInteger(metadata.http_status)&&metadata.http_status>=100&&metadata.http_status<=599)entry.metadata.httpStatus=metadata.http_status;
       if(Object.hasOwn(reasons,metadata.reason_code)||['LEGACY_IMPORTED','DUAL_COPY'].includes(metadata.reason_code))entry.metadata.reasonCode=metadata.reason_code;
+      const ref=metadata.reservation_context;
+      if(ref&&typeof ref.id==='string'&&typeof ref.reservationId==='string'&&/^[1-9]\d{0,19}$/.test(ref.id)&&/^[1-9]\d{0,19}$/.test(ref.reservationId)&&Number.isSafeInteger(ref.version)&&ref.version>0)
+        entry.metadata.reservationContext={id:ref.id,version:ref.version,reservationId:ref.reservationId};
     }
   }
   return entry;
@@ -81,6 +84,18 @@ async function detail(user,params){
   if(user.tipo_usuario==='ADMIN'&&domain==='MENSAGEM'&&entry.result==='SUCESSO'&&
     entry.event!=='LEGADO_PENDENTE'&&!entry.legacy&&entry.entityId&&entity){
     entry.conversation=await repository.conversation(user,entry.entityId);
+  }
+  if(user.tipo_usuario==='ADMIN'&&['RESERVA','PAGAMENTO'].includes(domain)&&entry.entityId){
+    const contextRepository=require('../repositories/reservation-context.repository');
+    const reservationId=await contextRepository.reservationId(domain,entry.entityId);
+    const reservation=reservationId&&await require('../repositories/reservation.repository').find(reservationId);
+    if(reservation){
+      const ref=entry.metadata.reservationContext;
+      if(ref&&ref.reservationId!==reservationId)throw new ApiError(422,'CONTEXTO_INVALIDO','Contexto nao corresponde a reserva do evento');
+      entry.reservationContext=await require('./reservation-context.service').read(reservationId,reservation.status_codigo,ref||null);
+      href='/app/reservations/'+reservationId;
+      entry.statusLabels=await repository.statusLabels(domain);
+    }
   }
   return {...entry,entity:{id:entry.entityId,state,href},correlation:{items:related.slice(0,30).map(row=>dto(row)),truncated:related.length>30}};
 }

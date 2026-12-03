@@ -42,7 +42,16 @@ export function defaultAuditPeriod() {
   const to = new Date(), from = new Date(to.getTime() - 7 * 86400000);
   return { from: from.toISOString().slice(0, 16), to: to.toISOString().slice(0, 16) };
 }
-export const safeEntityPath = (path: string | null) => path && /^\/app\/(hotel\/[1-9]\d*(\/room\/[1-9]\d*)?|guide\/[1-9]\d*)$/.test(path) ? path : null;
+export const safeEntityPath = (path: string | null) => path && /^\/app\/(hotel\/[1-9]\d*(\/room\/[1-9]\d*)?|guide\/[1-9]\d*|reservations\/[1-9]\d*)$/.test(path) ? path : null;
+export const auditFieldLabel = (field: string) => ({ id_status_reserva: 'Situação da reserva', id_status_pagamento: 'Situação do pagamento', checkin: 'Check-in previsto', checkout: 'Check-out previsto' } as Record<string,string>)[field] || field.replace(/_/g, ' ');
+export function auditChangeValue(field: string, value: unknown, labels?: Record<string,string>) {
+  if (['id_status_reserva','id_status_pagamento'].includes(field) && labels?.[String(value)]) {
+    const code = labels[String(value)];
+    const label = ({ PENDENTE:'Pendente',CONFIRMADA:'Confirmada',CANCELADA:'Cancelada',CONCLUIDA:'Concluída',APROVADO:'Aprovado',RECUSADO:'Recusado',EXPIRADO:'Expirado',ESTORNADO:'Estornado',NAO_COMPARECEU:'Não compareceu' } as Record<string,string>)[code] || code;
+    return `${label} (#${String(value)})`;
+  }
+  return auditValue(value);
+}
 export function auditValue(value: unknown) {
   if (value === null || value === undefined) return 'Não informado';
   if (typeof value === 'boolean') return value ? 'Sim' : 'Não';

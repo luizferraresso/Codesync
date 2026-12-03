@@ -200,6 +200,7 @@ def phase_migrate():
         raise SystemExit('Snapshot não disponível; migração bloqueada.')
     secret = required('HOSPEDJA_RDS_SECRET_ARN')
     grants = '\n'.join(f'GRANT INSERT, UPDATE, DELETE ON `hospedja`.`{t}` TO {APP_ACCOUNT};' for t in WRITABLE)
+    grants += f'\nGRANT SELECT, INSERT ON `hospedja`.`tb_reserva_contexto` TO {APP_ACCOUNT};'
     js = r"""
 let input='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>input+=c);
 process.stdin.on('end',async()=>{
@@ -214,6 +215,8 @@ process.stdin.on('end',async()=>{
     const [rows]=await pool.query("SHOW GRANTS FOR 'hospedja_app'@'%'");
     const missing=require('./src/audit/grants').missingWrites(rows,'hospedja',process.env.P7_TABLES.split(','));
     if(missing.length)throw new Error('GRANT_NAO_EFETIVO:'+missing.join(','));
+    const contextMissing=require('./src/audit/grants').missingWrites(rows,'hospedja',['tb_reserva_contexto'],['SELECT','INSERT']);
+    if(contextMissing.length)throw new Error('GRANT_NAO_EFETIVO:tb_reserva_contexto');
     console.log('GRANTS_OK '+process.env.P7_TABLES);
   }catch(e){console.error(e.code||e.message);process.exitCode=1;}finally{await pool.end();}
 });
@@ -245,7 +248,7 @@ docker run --rm --env-file /etc/hospedja/api.env -v /etc/hospedja/certs:/etc/hos
               'Condition': {'DateLessThan': {'aws:CurrentTime': expiry}}}]}
     if policy_name in aws('iam', 'list-role-policies', '--role-name', ROLE, '--output', 'json')['PolicyNames']:
         raise SystemExit('Política temporária de mesmo nome já existe; não sobrescrever.')
-    out = {'snapshot': snap['snapshot'], 'policyName': policy_name, 'policyExpiresAt': expiry, 'grantedTables': WRITABLE}
+    out = {'snapshot': snap['snapshot'], 'policyName': policy_name, 'policyExpiresAt': expiry, 'grantedTables': WRITABLE + ['tb_reserva_contexto']}
     granted = False
     try:
         aws('iam', 'put-role-policy', '--role-name', ROLE, '--policy-name', policy_name, '--policy-document', json.dumps(policy))

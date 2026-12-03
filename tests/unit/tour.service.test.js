@@ -7,6 +7,7 @@ jest.mock('../../src/services/domain-audit.service', () => ({ record: jest.fn(),
 jest.mock('../../src/repositories/tour.repository');
 jest.mock('../../src/repositories/reservation.repository');
 jest.mock('../../src/repositories/professional.repository');
+jest.mock('../../src/services/reservation-context.service',()=>({capture:jest.fn()}));
 jest.mock('../../src/services/reservation.service', () => ({ ...jest.requireActual('../../src/services/reservation.service'), detail: jest.fn() }));
 const crypto = require('crypto');
 const transaction = require('../../src/audit/transaction');

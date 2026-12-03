@@ -93,6 +93,7 @@ async function create(user,data) {
       VALUES (?,?,?,?,?)`,[id,priced.room.id_tipo_quarto,priced.quantidade,priced.diaria,priced.total]);
     await tx.execute(`INSERT INTO tb_reserva_status (id_reserva,id_status_reserva,id_usuario,observacao)
       VALUES (?,?,?,?)`,[id,status,user.id_usuario,priced ? 'Reserva com quarto criada; aguardando pagamento' : 'Rascunho pendente criado pela API']);
+    await require('./reservation-context.service').capture(id,tx);
     await tx.commit();
   } catch(err) { await tx.rollback(); throw err; }
   finally { tx.release(); }

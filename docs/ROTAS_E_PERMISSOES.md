@@ -1,5 +1,17 @@
 # Contratos REST e permissões — HospedJá
 
+Correção local de 03/12/2026: `GET /api/v1/reservas/:id/historico` é exclusivo do titular ou ADMIN,
+com cursor assinado, eventos reais de reserva/pagamento/estorno e contexto da contratação.
+O detalhe de auditoria RESERVA/PAGAMENTO acrescenta contexto e link autorizado para a reserva;
+gestores continuam sem acesso a esses domínios. Datas previstas não comprovam chegada ou conclusão.
+
+Reservas novas capturam o contexto tipado v1 na transação de criação (`tb_reserva_contexto`, migração 009).
+Eventos novos referenciam essa versão nos metadados. O contexto conserva nomes, itens, local comercial,
+datas e horários civis; nenhum fuso é presumido. Legado sem referência é identificado como cadastro atual,
+sem backfill nem reescrita de logs. Endereço completo continua restrito a CONFIRMADA/CONCLUIDA.
+Para futura implantação: executar a migração e conceder somente SELECT/INSERT na nova tabela; preflight e
+P7 conferem esses requisitos. Esta correção não foi publicada nem migrada na AWS.
+
 Atualização de 01/12/2026: `GET /api/v1/admin/logs` e `GET /api/v1/admin/logs/:domain/:eventId` estão implementadas. ADMIN consulta todos os domínios; GESTOR_HOSPEDAGEM consulta HOTEL/QUARTO/GESTOR somente com vínculo ativo ao hotel, inclusive em detalhe/correlação. Filtros, cursor e limites no [relatório L4](auditoria/L4_RESULTADO.md) e no Swagger publicado.
 
 Complemento: `GET /api/v1/admin/logs/legacy` e `GET /api/v1/admin/logs/legacy/:id` são exclusivos de ADMIN e consultam o arquivo completo preservado, sem alteração de dados. Filtros por ID/autor/resultado/classificação e período opcional, cursor assinado e detalhes sanitizados. [Guia do arquivo legado](auditoria/ARQUIVO_LEGADO.md).

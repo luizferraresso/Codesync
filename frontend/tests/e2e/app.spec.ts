@@ -111,6 +111,21 @@ async function login(page: Page, destination = '/app/home') {
   await expect(page).toHaveURL(new RegExp(`#${destination}$`));
 }
 
+test('login local sem segundo fator retorna ao perfil e preserva a sessao', async ({ page }) => {
+  await page.route('**/api/v1/auth/login', route => route.fulfill({ json: { data: {
+    mfaRequired: false, token: 'token-ficticio-local', user: profile,
+  } } }));
+  await page.goto('/#/app/profile');
+  await page.getByLabel('E-mail', { exact: true }).fill(user.email);
+  await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL(/#\/app\/profile$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('hospedja.session'))).toBe('token-ficticio-local');
+  await page.reload();
+  await expect(page).toHaveURL(/#\/app\/profile$/);
+  await expect(page.getByRole('button', { name: /sair/i })).toBeVisible();
+});
+
 test('cadastro valida CPF e confirmação e envia somente campos permitidos', async ({ page }) => {
   await page.goto('/#/register');
   await page.getByLabel('Nome completo').fill('Pessoa de Teste');

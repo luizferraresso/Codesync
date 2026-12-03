@@ -82,6 +82,7 @@ const list = (who, hotelId, query = '') => request(app).get(`/api/v1/minhas-hosp
       if (ids.reservations.length) {
         await pool.query('DELETE FROM tb_pagamento WHERE id_reserva IN (?)', [ids.reservations]);
         await pool.query('DELETE FROM tb_item_reserva WHERE id_reserva IN (?)', [ids.reservations]);
+        await pool.query('DELETE FROM tb_reserva_contexto WHERE id_reserva IN (?)', [ids.reservations]);
         await pool.query('DELETE FROM tb_reserva WHERE id_reserva IN (?)', [ids.reservations]);
       }
       if (ids.links.length) await pool.query('DELETE FROM tb_admin_hotel WHERE id_admin_hotel IN (?)', [ids.links]);

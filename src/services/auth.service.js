@@ -4,6 +4,7 @@
 const users = require('../repositories/user.repository');
 const pool = require('../config/database');
 const sql = require('../repositories/sql.repository');
+const env = require('../config/env');
 
 const {
   hashPassword,
@@ -149,6 +150,20 @@ async function authenticate(data) {
   if (!user) invalid('USUARIO_NAO_ENCONTRADO');
   if (!ok) invalid('SENHA_INCORRETA');
   if (user.status !== 'ATIVO') invalid('USUARIO_INATIVO');
+
+  if (env.MFA_ENABLED === false) {
+    const profile = await users.byId(user.id_usuario);
+    if (!profile || profile.status !== 'ATIVO') invalid('USUARIO_INATIVO');
+    require('../audit/context').setActor(profile);
+    await require('./domain-audit.service').independent({
+      event: 'AUTENTICACAO', entityId: user.id_usuario, subjectId: user.id_usuario,
+      result: 'SUCESSO', reason: 'OPERACAO_CONCLUIDA'
+    });
+    return {
+      mfaRequired: false, token: require('../utils/security').signToken(user),
+      token_type: 'Bearer', expires_in: env.JWT_EXPIRES_IN, user: profile
+    };
+  }
 
   return require('./mfa.service').begin(user);
 }

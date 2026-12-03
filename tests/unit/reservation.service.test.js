@@ -4,6 +4,7 @@ jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 jest.mock('../../src/config/database',()=>({execute:jest.fn(),getConnection:jest.fn()}));
 jest.mock('../../src/repositories/reservation.repository');
 jest.mock('../../src/repositories/tour.repository');
+jest.mock('../../src/services/reservation-context.service',()=>({capture:jest.fn()}));
 jest.mock('../../src/services/availability.service',()=>({...jest.requireActual('../../src/services/availability.service'),occupied:jest.fn()}));
 const availability=require('../../src/services/availability.service');
 const pool=require('../../src/config/database');

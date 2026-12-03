@@ -163,6 +163,8 @@ const documents = require('./lib/document-constraints');
     // A autenticacao por e-mail substituiu o prototipo TOTP, nao publicado; 006 segue reservada aos repasses.
     await require('../database/migrations/008_email_mfa')(tx);
     console.log('Validada migracao 008_email_mfa: desafios de login por e-mail.');
+    await require('../database/migrations/009_reservation_context')(tx);
+    console.log('Validada migracao 009_reservation_context: contexto contratado imutavel, sem backfill.');
     console.log(
       'Banco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, ' +
       'motivo do log e motivo de reprovacao de guia.'

@@ -59,6 +59,7 @@ async function payments(id) {
         await pool.query('DELETE FROM tb_pagamento WHERE id_reserva IN (?)', [reservationIds]);
         await pool.query('DELETE FROM tb_reserva_status WHERE id_reserva IN (?)', [reservationIds]);
         await pool.query('DELETE FROM tb_item_reserva WHERE id_reserva IN (?)', [reservationIds]);
+        await pool.query('DELETE FROM tb_reserva_contexto WHERE id_reserva IN (?)', [reservationIds]);
         await pool.query('DELETE FROM tb_reserva WHERE id_reserva IN (?)', [reservationIds]);
       }
       if (userIds.length) await pool.query('DELETE FROM tb_idempotencia_profissional WHERE actor_id IN (?)', [userIds]);

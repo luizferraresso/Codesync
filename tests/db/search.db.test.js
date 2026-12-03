@@ -84,6 +84,7 @@ const book = (who, room, from, to) => request(app).post('/api/v1/reservas').set(
         await pool.query('DELETE FROM tb_pagamento WHERE id_reserva IN (?)', [ids.reservations]);
         await pool.query('DELETE FROM tb_reserva_status WHERE id_reserva IN (?)', [ids.reservations]);
         await pool.query('DELETE FROM tb_item_reserva WHERE id_reserva IN (?)', [ids.reservations]);
+        await pool.query('DELETE FROM tb_reserva_contexto WHERE id_reserva IN (?)', [ids.reservations]);
         await pool.query('DELETE FROM tb_reserva WHERE id_reserva IN (?)', [ids.reservations]);
       }
       if (ids.users.length) await pool.query('DELETE FROM tb_idempotencia_profissional WHERE actor_id IN (?)', [ids.users]);

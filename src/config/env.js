@@ -15,6 +15,7 @@ const schema = z.object({
   DB_PASSWORD: z.string().min(1),
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('1h'),
+  MFA_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   MFA_MAIL_PROVIDER: z.enum(['ses', 'mailpit']).default('ses'),
   // Mailpit só existe em ambiente local: na máquina ou no serviço `mailpit` do Compose do plano B.
   MFA_MAILPIT_URL: z.enum(['http://127.0.0.1:8025', 'http://mailpit:8025']).default('http://127.0.0.1:8025'),
@@ -46,6 +47,9 @@ const schema = z.object({
   DEEPSEEK_MODEL: z.string().min(1).default('deepseek-flash'),
   DEEPSEEK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(30000)
 }).superRefine((value, ctx) => {
+  // Sem MFA a API só escuta em 127.0.0.1: o banco também precisa ser o da própria máquina (o serviço `db` do Compose não vale aqui).
+  if (!value.MFA_ENABLED && (value.NODE_ENV !== 'development' || !['127.0.0.1', 'localhost'].includes(value.DB_HOST)))
+    ctx.addIssue({ code: 'custom', path: ['MFA_ENABLED'], message: 'Desativar MFA apenas em desenvolvimento com banco local' });
   if (value.MFA_MAIL_PROVIDER === 'mailpit' && (value.NODE_ENV !== 'development' || !LOCAL_DB_HOSTS.includes(value.DB_HOST)))
     ctx.addIssue({ code: 'custom', path: ['MFA_MAIL_PROVIDER'], message: 'Mailpit apenas em desenvolvimento local' });
   if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)

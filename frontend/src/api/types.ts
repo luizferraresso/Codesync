@@ -1,4 +1,6 @@
 
+import type { ReservationContext } from './reservation-history-types';
+export type { ReservationContext, ReservationHistory } from './reservation-history-types';
 export interface User {
   id_usuario: string;
   nome: string;
@@ -42,8 +44,10 @@ export interface AuditEvent {
 export interface AuditPage { items: AuditEvent[]; nextCursor: string | null; filters: AuditFilters; limit: number }
 export interface AuditChange { before?: string | number | boolean | null; after?: string | number | boolean | null; changed?: boolean }
 export interface AuditDetail extends AuditEvent {
+  reservationContext?: ReservationContext | null;
+  statusLabels?: Record<string, string>;
   safeChanges: Record<string, AuditChange> | null;
-  metadata: { method?: string; routeTemplate?: string; httpStatus?: number; reasonCode?: string; changesOmitted?: boolean };
+  metadata: { method?: string; routeTemplate?: string; httpStatus?: number; reasonCode?: string; changesOmitted?: boolean; reservationContext?: { id: string; version: number; reservationId: string } };
   entity: { id: string | null; state: 'ATIVO' | 'INATIVO' | 'EXCLUIDO' | 'DESCONHECIDO'; href: string | null };
   correlation: { items: AuditEvent[]; truncated: boolean };
   conversation?: {

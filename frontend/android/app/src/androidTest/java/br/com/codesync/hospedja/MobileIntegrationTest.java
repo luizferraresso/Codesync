@@ -77,17 +77,19 @@ public class MobileIntegrationTest {
             new Intent(context(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             WebView view = activity.getBridge().getWebView();
-            // Emulador do CI recém-iniciado pode demorar a dar foco e a carregar a WebView: espera até 90 s.
-            boolean ready = false, focused = false, rendered = false;
+            // Exige o app visível e o React montado. O foco da janela não é exigido: no emulador do CI um aviso
+            // do sistema pode ficar com o foco sem esconder o app (visto em 03/12: renderizado=true, foco=false).
+            boolean ready = false, focused = false, rendered = false, shown = false;
             for (int i = 0; i < 180; i++) {
-                AtomicReference<Boolean> focus = new AtomicReference<>(false);
-                InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focus.set(activity.hasWindowFocus()));
-                focused = focus.get();
+                AtomicReference<boolean[]> state = new AtomicReference<>();
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> state.set(new boolean[] {
+                    activity.hasWindowFocus(), view.isShown() && activity.getWindow().getDecorView().isShown() }));
+                focused = state.get()[0]; shown = state.get()[1];
                 rendered = "true".equals(evaluate(view, "Boolean(document.getElementById('root') && document.getElementById('root').children.length)"));
-                if (focused && rendered) { ready = true;break; }
+                if (shown && rendered && (focused || i >= 20)) { ready = true;break; }
                 Thread.sleep(500);
             }
-            assertTrue("Frontend nao inicializou no WebView (foco=" + focused + ", renderizado=" + rendered + ")", ready);
+            assertTrue("Frontend nao inicializou no WebView (visivel=" + shown + ", foco=" + focused + ", renderizado=" + rendered + ")", ready);
             AtomicReference<int[]> topPlacement = new AtomicReference<>();
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
                 int[] location = new int[2];

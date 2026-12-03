@@ -1,5 +1,8 @@
 'use strict';
-jest.mock('../../src/repositories/audit-query.repository',()=>({list:jest.fn(),detail:jest.fn(),correlation:jest.fn(),entity:jest.fn(),conversation:jest.fn()}));
+jest.mock('../../src/repositories/audit-query.repository',()=>({list:jest.fn(),detail:jest.fn(),correlation:jest.fn(),entity:jest.fn(),conversation:jest.fn(),statusLabels:jest.fn()}));
+jest.mock('../../src/repositories/reservation-context.repository',()=>({reservationId:jest.fn()}));
+jest.mock('../../src/repositories/reservation.repository',()=>({find:jest.fn()}));
+jest.mock('../../src/services/reservation-context.service',()=>({read:jest.fn()}));
 const {randomUUID}=require('node:crypto');
 const repo=require('../../src/repositories/audit-query.repository'),service=require('../../src/services/audit-query.service'),cursor=require('../../src/audit/cursor');
 const admin={id_usuario:'2',tipo_usuario:'ADMIN'},manager={id_usuario:'3',tipo_usuario:'GESTOR_HOSPEDAGEM'};
@@ -73,4 +76,20 @@ test.each([{resultado:'FALHA'},{legacy_source:'tb_log',legacy_id_log:'1'},{event
   repo.detail.mockResolvedValue({...row,domain:'MENSAGEM',evento:'MENSAGEM_CRIADO',diff:null,...extra});
   const detail=await service.detail(admin,{domain:'MENSAGEM',eventId:row.event_id});
   expect(detail).not.toHaveProperty('conversation');expect(repo.conversation).not.toHaveBeenCalled();
+});
+
+test('ADMIN abre reserva com contexto proprio e status legiveis; gestor segue bloqueado',async()=>{
+  const contexts=require('../../src/services/reservation-context.service');
+  require('../../src/repositories/reservation-context.repository').reservationId.mockResolvedValue('3');
+  require('../../src/repositories/reservation.repository').find.mockResolvedValue({status_codigo:'CONFIRMADA'});
+  contexts.read.mockResolvedValue({reservationId:'3',source:'HISTORICO'});
+  repo.statusLabels.mockResolvedValue({'1':'PENDENTE','2':'CONFIRMADA'});
+  repo.detail.mockResolvedValue({...row,domain:'RESERVA',evento:'RESERVA_CONFIRMADA',entidade_id_original:'3',diff:{id_status_reserva:{before:'1',after:'2'}},metadados:{reservation_context:{id:'8',version:1,reservationId:'3'},token:'nao-expor'}});
+  const result=await service.detail(admin,{domain:'RESERVA',eventId:row.event_id});
+  expect(result.entity.href).toBe('/app/reservations/3');expect(result.statusLabels['2']).toBe('CONFIRMADA');
+  expect(contexts.read).toHaveBeenCalledWith('3','CONFIRMADA',{id:'8',version:1,reservationId:'3'});
+  expect(JSON.stringify(result)).not.toContain('nao-expor');
+  await expect(service.detail(manager,{domain:'RESERVA',eventId:row.event_id})).rejects.toMatchObject({status:403});
+  repo.detail.mockResolvedValue({...row,domain:'PAGAMENTO',evento:'PAGAMENTO_STATUS_ATUALIZADO',metadados:{reservation_context:{id:'8',version:1,reservationId:'9'}}});
+  await expect(service.detail(admin,{domain:'PAGAMENTO',eventId:row.event_id})).rejects.toMatchObject({status:422});
 });

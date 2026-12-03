@@ -6,7 +6,8 @@ const logger = require('./utils/logger');
 (async () => {
   // Falha de banco deve impedir disponibilidade aparente da API.
   await pool.query('SELECT 1');
-  const server=app.listen(env.PORT,'0.0.0.0',()=>logger.info('server_started',{port:env.PORT}));
+  const host = env.MFA_ENABLED === false ? '127.0.0.1' : '0.0.0.0';
+  const server=app.listen(env.PORT,host,()=>logger.info('server_started',{port:env.PORT}));
   for (const sig of ['SIGINT','SIGTERM']) process.on(sig,()=>{
     server.close(async ()=>{await pool.end();process.exit(0);});
   });

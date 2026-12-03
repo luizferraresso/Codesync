@@ -19,7 +19,7 @@ services:
       retries: 15
       start_period: 30s
     ports:
-      - "127.0.0.1:3307:3306"
+      - "127.0.0.1:${DB_PUBLISHED_PORT:-3307}:3306"
   api:
     build: .
     restart: unless-stopped

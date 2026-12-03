@@ -68,6 +68,11 @@ async function preflight(pool, env) {
     AND COLUMN_NAME IN ('id_usuario','challenge_hash','code_mac','challenge_expires','challenge_version','attempts','attempt_until','last_sent')`);
   if(Number(mfaColumns?.mfa_total)!==8)
     throw new Error('MIGRACAO_PENDENTE: aplique 008_email_mfa antes do deploy');
+  const [[contextColumns]]=await pool.execute(`SELECT COUNT(*) AS context_total FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tb_reserva_contexto'
+    AND COLUMN_NAME IN ('id_contexto','id_reserva','versao','capturado_em','conteudo')`);
+  if(Number(contextColumns?.context_total)!==5)
+    throw new Error('MIGRACAO_PENDENTE: aplique 009_reservation_context antes do deploy');
   // Desde a L3 a conta da aplicação recebe escrita por tabela: tabelas novas exigem GRANT explícito.
   const [[{database}]]=await pool.query('SELECT DATABASE() AS `database`');
   const [grantRows]=await pool.query('SHOW GRANTS FOR CURRENT_USER()');
@@ -75,6 +80,8 @@ async function preflight(pool, env) {
   if(missing.length)throw new Error('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em '+missing.join(', '));
   const mfaMissing=require('../src/audit/grants').missingWrites(grantRows,database,['tb_usuario_mfa_email'],['SELECT','INSERT','UPDATE']);
   if(mfaMissing.length)throw new Error('GRANT_PENDENTE: conceda SELECT, INSERT, UPDATE em tb_usuario_mfa_email');
+  const contextMissing=require('../src/audit/grants').missingWrites(grantRows,database,['tb_reserva_contexto'],['SELECT','INSERT']);
+  if(contextMissing.length)throw new Error('GRANT_PENDENTE: conceda SELECT, INSERT em tb_reserva_contexto');
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
     if(!rows.length) throw new Error('STATUS_PENDENTE_AUSENTE: confira aws/02_status_basicos.sql');

@@ -40,6 +40,7 @@ async function createDraft(user=owner) {
         await pool.query('DELETE FROM tb_reserva_status WHERE id_reserva IN (?)',[reservationIds]);
         await pool.query('DELETE FROM tb_reserva_guia WHERE id_reserva IN (?)',[reservationIds]);
         await pool.query('DELETE FROM tb_item_reserva WHERE id_reserva IN (?)',[reservationIds]);
+        await pool.query('DELETE FROM tb_reserva_contexto WHERE id_reserva IN (?)',[reservationIds]);
         await pool.query('DELETE FROM tb_reserva WHERE id_reserva IN (?)',[reservationIds]);
       }
       if(guideId) await pool.execute('DELETE FROM tb_guia WHERE id_guia=?',[guideId]);
