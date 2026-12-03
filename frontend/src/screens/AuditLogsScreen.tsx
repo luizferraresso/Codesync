@@ -5,7 +5,8 @@ import type { AuditDetail, AuditDomain, AuditEvent, AuditFilters, AuditPage, Aud
 import { messageOf } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Page, Empty, ErrorNotice } from '../components/Page';
-import { actorLabel, auditDate, auditDomains, auditEvents, auditValue, availableDomains, canReadAudit, defaultAuditPeriod, eventLabel, resultLabel, safeEntityPath } from '../lib/audit';
+import { actorLabel, auditDate, auditDomains, auditEvents, auditFieldLabel, auditChangeValue, availableDomains, canReadAudit, defaultAuditPeriod, eventLabel, resultLabel, safeEntityPath } from '../lib/audit';
+import { ReservationContextView } from '../components/ReservationHistory';
 
 type Form = { from: string; to: string; domain: string; entityId: string; userId: string; result: string; requestId: string; event: string };
 const initialForm = (): Form => ({ ...defaultAuditPeriod(), domain: '', entityId: '', userId: '', result: '', requestId: '', event: '' });
@@ -54,8 +55,10 @@ function DetailPanel({ selected, utc, onClose, onSelect, onRequest }: { selected
         <div><dt className="text-gray-500">Alvo</dt><dd className="font-medium mt-1">{auditDomains[data.domain]} {data.entityId ? `#${data.entityId}` : '· Não identificado'}</dd></div>
         <div><dt className="text-gray-500">Motivo</dt><dd className="mt-1">{data.reason || 'Não informado no registro'}</dd></div>
         <div><dt className="text-gray-500">Origem</dt><dd className="mt-1">{data.origin === 'MIGRACAO' ? 'Importação histórica' : data.origin || 'Não informada'}</dd></div>
+        <div><dt className="text-gray-500">Data da gravação</dt><dd className="mt-1">{auditDate(data.recordedAt, utc)} · {utc ? 'UTC' : 'São Paulo'}</dd></div>
       </dl>
-      {data.conversation ? null : href ? <Link className="font-semibold text-violet-700 underline" to={href}>Abrir entidade</Link> : <p className="notice">{data.entity.state === 'EXCLUIDO' ? 'A entidade foi excluída. O histórico foi preservado.' : data.entity.state === 'INATIVO' ? 'A entidade está desativada ou indisponível no catálogo.' : data.entity.state === 'DESCONHECIDO' ? 'O registro histórico não identifica uma entidade.' : 'Este domínio ainda não possui uma tela de detalhe disponível.'}</p>}
+      {data.reservationContext && <ReservationContextView context={data.reservationContext} utc={utc} />}
+      {data.conversation ? null : href ? <Link className="font-semibold text-violet-700 underline" to={href}>{data.reservationContext ? 'Abrir reserva' : 'Abrir entidade'}</Link> : <p className="notice">{data.entity.state === 'EXCLUIDO' ? 'A entidade foi excluída. O histórico foi preservado.' : data.entity.state === 'INATIVO' ? 'A entidade está desativada ou indisponível no catálogo.' : data.entity.state === 'DESCONHECIDO' ? 'O registro histórico não identifica uma entidade.' : 'Este domínio ainda não possui uma tela de detalhe disponível.'}</p>}
       {data.conversation && <section aria-labelledby="audit-conversation-title" className="space-y-3">
         <h3 id="audit-conversation-title" className="font-display font-bold">Histórico do atendimento #{data.conversation.atendimento}</h3>
         <p className="text-xs text-gray-500">Conteúdo atual das mensagens armazenadas no SAC, não uma cópia histórica do evento. Horários conforme registrados no banco.</p>
@@ -74,7 +77,7 @@ function DetailPanel({ selected, utc, onClose, onSelect, onRequest }: { selected
       {data.domain === 'MENSAGEM' && !data.conversation && <p className="text-sm text-gray-500">Conteúdo da conversa indisponível para este evento.</p>}
       <section aria-labelledby="audit-changes-title"><h3 id="audit-changes-title" className="font-display font-bold mb-3">Alterações registradas</h3>
         {data.safeChanges && Object.keys(data.safeChanges).length ? <div className="overflow-x-auto rounded-xl border border-gray-200"><table className="w-full text-left text-sm"><thead className="bg-gray-50"><tr><th scope="col" className="p-3">Campo</th><th scope="col" className="p-3">Antes</th><th scope="col" className="p-3">Depois</th></tr></thead><tbody>
-          {Object.entries(data.safeChanges).map(([field, change]) => <tr key={field} className="border-t border-gray-100"><th scope="row" className="p-3 font-medium">{field.replace(/_/g, ' ')}</th>{change.changed ? <td colSpan={2} className="p-3 text-gray-500">Alterado · conteúdo omitido</td> : <><td className="p-3">{auditValue(change.before)}</td><td className="p-3">{auditValue(change.after)}</td></>}</tr>)}
+          {Object.entries(data.safeChanges).map(([field, change]) => <tr key={field} className="border-t border-gray-100"><th scope="row" className="p-3 font-medium">{auditFieldLabel(field)}</th>{change.changed ? <td colSpan={2} className="p-3 text-gray-500">Alterado · conteúdo omitido</td> : <><td className="p-3">{auditChangeValue(field,change.before,data.statusLabels)}</td><td className="p-3">{auditChangeValue(field,change.after,data.statusLabels)}</td></>}</tr>)}
         </tbody></table></div> : <p className="text-sm text-gray-500">{data.legacy ? 'Não há antes/depois disponível para este histórico.' : 'Este evento não registra alterações de campos.'}</p>}
         {data.metadata.changesOmitted && <p className="notice mt-3">Alguns dados foram omitidos por segurança.</p>}
       </section>

@@ -5,7 +5,7 @@ import type { User, ProfilePatch } from '../api/types';
 
 type Auth = {
   user: User | null; loading: boolean; unavailable: boolean; notice: string;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<'authenticated' | 'mfa'>;
   pendingMfa: { challenge: string; expiresAt: number } | null;
   verifyMfa: (code: string) => Promise<void>;
   logout: (message?: string) => void; retry: () => Promise<void>;
@@ -48,9 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNotice(''); setPendingMfa(null); setToken(null); setUser(null); setLoading(false); setUnavailable(false);
     const current = ++generation.current;
     const result = await api.login(email.trim().toLowerCase(), password);
-    if (current !== generation.current) return;
-    if (result.mfaRequired !== true || !result.challenge) throw new Error('Desafio de autenticacao ausente');
+    if (current !== generation.current) throw new Error('Autenticacao cancelada');
+    if (result.mfaRequired === false) {
+      if (!result.token || !result.user) throw new Error('Sessao ausente');
+      setToken(result.token); setUser(result.user);
+      return 'authenticated' as const;
+    }
+    if (!result.challenge) throw new Error('Desafio de autenticacao ausente');
     setPendingMfa({ challenge: result.challenge, expiresAt: Date.now() + result.expiresIn * 1000 });
+    return 'mfa' as const;
   };
   const verifyMfa = async (code: string) => {
     if (!pendingMfa || Date.now() >= pendingMfa.expiresAt) throw new ApiError(401, 'MFA_EXPIRADO', 'Tempo expirado. Volte ao login.');

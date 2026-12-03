@@ -589,6 +589,18 @@ CREATE TABLE IF NOT EXISTS tb_estorno_historico (
   CONSTRAINT fk_estorno_hist_ator FOREIGN KEY (id_ator) REFERENCES tb_usuario(id_usuario) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
+-- Contexto contratado imutavel. Sem backfill: reservas antigas usam cadastro atual identificado.
+CREATE TABLE IF NOT EXISTS tb_reserva_contexto (
+  id_contexto BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_reserva BIGINT UNSIGNED NOT NULL,
+  versao INT UNSIGNED NOT NULL,
+  capturado_em DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  conteudo JSON NOT NULL,
+  UNIQUE KEY uq_reserva_contexto_versao (id_reserva,versao),
+  CONSTRAINT fk_reserva_contexto FOREIGN KEY (id_reserva) REFERENCES tb_reserva(id_reserva) ON DELETE RESTRICT,
+  CONSTRAINT ck_reserva_contexto_versao CHECK (versao > 0)
+) ENGINE=InnoDB;
+
 -- DOMAIN AUDIT V1: colunas antigas preservadas; eventos e negocio na mesma transacao.
 CREATE TABLE IF NOT EXISTS tb_log (
   id_log BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

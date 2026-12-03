@@ -120,17 +120,16 @@ export function stayTimeline(input: { status: string; checkin: string; checkout:
   const checkin = iso(input.checkin), checkout = iso(input.checkout);
   const cancelled = status === 'CANCELADA';
   const paid = ['CONFIRMADA', 'CONCLUIDA'].includes(status);
-  const finished = status === 'CONCLUIDA' || (paid && today >= checkout);
-  const staying = paid && !finished && today >= checkin;
+  const finished = status === 'CONCLUIDA';
   const when = (value?: string | null) => (value ? `${iso(value).split('-').reverse().join('/')}` : '');
   const steps: TimelineStep[] = [
     { key: 'solicitada', label: 'Reserva feita', state: 'done', detail: when(input.solicitadaEm) },
     { key: 'paga', label: 'Pagamento aprovado', state: paid || status === 'NAO_COMPARECEU' ? 'done' : cancelled ? 'cancelled' : 'current',
       detail: paid || status === 'NAO_COMPARECEU' ? when(input.pagoEm) || 'Confirmada' : cancelled ? 'Reserva cancelada' : 'Aguardando pagamento' },
-    { key: 'checkin', label: 'Check-in', state: cancelled ? 'cancelled' : staying || finished ? 'done' : paid ? 'current' : 'upcoming',
-      detail: staying || finished ? 'Previsto pelas datas' : `Previsto para ${when(checkin)}` },
-    { key: 'concluida', label: 'Estadia concluída', state: cancelled ? 'cancelled' : finished ? 'done' : staying ? 'current' : 'upcoming',
-      detail: finished ? 'Esperamos que tenha sido ótima!' : `Saída em ${when(checkout)}` }
+    { key: 'checkin', label: 'Check-in previsto', state: cancelled ? 'cancelled' : paid && !finished ? 'current' : 'upcoming',
+      detail: `Previsto para ${when(checkin)}${paid && today >= checkin ? ' · chegada não registrada' : ''}` },
+    { key: 'concluida', label: finished ? 'Conclusão registrada' : 'Check-out previsto', state: cancelled ? 'cancelled' : finished ? 'done' : 'upcoming',
+      detail: finished ? 'Conclusão registrada no sistema' : `Saída em ${when(checkout)}${paid && today >= checkout ? ' · saída não registrada' : ''}` }
   ];
   if (status === 'NAO_COMPARECEU') { steps[2] = { ...steps[2], state: 'cancelled', detail: 'Hóspede não compareceu' }; steps[3] = { ...steps[3], state: 'cancelled', detail: '' }; }
   return steps;
@@ -149,7 +148,7 @@ export function tourTimeline(situacao: string, date: string, today: string): Tou
     { key: 'aceito', label: 'Aceito pelo guia', state: accepted ? 'done' : closed ? 'cancelled' : 'current',
       detail: accepted ? '' : situacao === 'VENCIDA' ? 'Data passou sem resposta' : closed ? 'Recusado ou cancelado' : 'Aguardando resposta do guia' },
     { key: 'pago', label: 'Pagamento aprovado', state: paid ? 'done' : closed ? 'cancelled' : accepted ? 'current' : 'upcoming', detail: paid ? 'Confirmado' : '' },
-    { key: 'passeio', label: 'Dia do passeio', state: closed ? 'cancelled' : done ? 'done' : paid ? 'current' : 'upcoming', detail: day }
+    { key: 'passeio', label: 'Data prevista do passeio', state: closed ? 'cancelled' : paid ? 'current' : 'upcoming', detail: day + (done ? ' · realização não registrada' : '') }
   ];
 }
 

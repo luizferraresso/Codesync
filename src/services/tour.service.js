@@ -102,6 +102,7 @@ async function request(user, data, key) {
     await tours.insert({ id_reserva: reservaId, id_guia: guide.id_guia, data_servico: day,
       horario_inicio: data.horario_inicio, horario_fim: data.horario_fim, valor }, tx);
     await history(reservaId, status, user, 'Passeio solicitado; aguardando aceite do guia', tx);
+    await require('./reservation-context.service').capture(reservaId,tx);
     await tx.execute(
       'INSERT INTO tb_idempotencia_profissional (actor_id,operation,idempotency_key,request_fingerprint,result) VALUES (?,?,?,?,?)',
       [user.id_usuario, OPERATION, key, print, JSON.stringify({ id_reserva: reservaId })]);

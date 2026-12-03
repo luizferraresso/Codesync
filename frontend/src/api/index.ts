@@ -15,6 +15,7 @@ import type {
   RoomRecord,
   GuideRecord,
   ReservationRecord,
+  ReservationHistory,
   ReservationDraft,
   TourRequest,
   GuideBooking,
@@ -150,6 +151,8 @@ async function sacRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  reservationHistory: (id: string, cursor?: string, signal?: AbortSignal) => request<ReservationHistory>(
+    `/reservas/${encodeURIComponent(id)}/historico${cursor ? '?cursor=' + encodeURIComponent(cursor) : ''}`, { signal }),
   sacSend: (mensagem: string, idAtendimento?: number) => sacRequest<SacReply>('/chatbot/mensagem', {
     method: 'POST', body: JSON.stringify({ mensagem, ...(idAtendimento === undefined ? {} : { id_atendimento: idAtendimento }) }),
   }),
@@ -169,7 +172,7 @@ export const api = {
   logDetail: (domain: string, eventId: string, signal?: AbortSignal) =>
     request<AuditDetail>('/admin/logs/' + encodeURIComponent(domain) + '/' + encodeURIComponent(eventId), { signal }),
   login: (email: string, senha: string) =>
-    request<{ mfaRequired: true; challenge: string; expiresIn: number }>(
+    request<{ mfaRequired: true; challenge: string; expiresIn: number } | { mfaRequired: false; token: string; user: User }>(
       '/auth/login', json('POST', { email, senha }),
     ),
   verifyMfa: (challenge: string, code: string) =>

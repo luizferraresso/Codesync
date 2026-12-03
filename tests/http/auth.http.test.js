@@ -21,6 +21,7 @@ const users = require('../../src/repositories/user.repository');
 const audit = require('../../src/services/domain-audit.service');
 const {verifyToken,signToken} = require('../../src/utils/security');
 const app = require('../../src/app');
+const env = require('../../src/config/env');
 const db = new Map();
 let nextId = 100;
 const challenges = new Map();
@@ -85,6 +86,57 @@ async function completeLogin(){
   expect(r.status).toBe(200);
   return verifyLogin(r.body.data.challenge,mail.sendCode.mock.calls[0][1]);
 }
+
+describe('Login local com MFA desativado', () => {
+  beforeEach(() => { env.MFA_ENABLED = false; });
+  afterEach(() => { env.MFA_ENABLED = true; });
+
+  test('senha correta abre sessao sem enviar codigo e registra auditoria', async () => {
+    await register();
+    const response = await startLogin();
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ mfaRequired: false, token_type: 'Bearer', user: { email: payload.email } });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.body.data).not.toHaveProperty('challenge');
+    expect(JSON.stringify(response.body)).not.toMatch(/senha_hash|Aluno#Senha2026/);
+    expect(mail.sendCode).not.toHaveBeenCalled();
+    expect(challenges.size).toBe(0);
+    expect(verifyToken(response.body.data.token)).toMatchObject({ sub: '101', mfa: false });
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({ event: 'AUTENTICACAO', result: 'SUCESSO' }));
+    const header = `Bearer ${response.body.data.token}`;
+    expect((await request(app).get('/api/v1/usuarios/me').set('Authorization', header)).status).toBe(200);
+    expect((await request(app).get('/api/v1/usuarios').set('Authorization', header)).status).toBe(403);
+    env.MFA_ENABLED = true;
+    expect((await request(app).get('/api/v1/usuarios/me').set('Authorization', header)).status).toBe(401);
+  });
+
+  test('mantem validacao de senha e bloqueio de conta inativa', async () => {
+    await register();
+    const wrong = await request(app).post('/api/v1/auth/login').send({ email: payload.email, senha: 'errada' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.data?.token).toBeUndefined();
+    db.get(payload.email).status = 'BLOQUEADO';
+    expect((await startLogin()).status).toBe(401);
+    expect(mail.sendCode).not.toHaveBeenCalled();
+  });
+
+  test('senha alterada revoga tambem a sessao local', async () => {
+    await register();
+    const response = await startLogin();
+    db.get(payload.email).token_version++;
+    const me = await request(app).get('/api/v1/usuarios/me').set('Authorization', `Bearer ${response.body.data.token}`);
+    expect(me.status).toBe(401);
+    expect(me.body.error.code).toBe('SESSAO_REVOGADA');
+  });
+
+  test('falha na auditoria impede emissao da sessao local', async () => {
+    await register();
+    audit.independent.mockRejectedValueOnce(new Error('Auditoria indisponivel'));
+    const response = await startLogin();
+    expect(response.status).toBe(500);
+    expect(response.body.data?.token).toBeUndefined();
+  });
+});
 
 describe('API HTTP (Supertest, repositorio simulado)',()=>{
   test('POST register => 201, sem senha ou hash na resposta',async()=>{

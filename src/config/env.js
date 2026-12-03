@@ -13,6 +13,7 @@ const schema = z.object({
   DB_PASSWORD: z.string().min(1),
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN: z.string().default('1h'),
+  MFA_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
   MFA_MAIL_PROVIDER: z.enum(['ses', 'mailpit']).default('ses'),
   MFA_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/).optional(),
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
@@ -42,6 +43,8 @@ const schema = z.object({
   DEEPSEEK_MODEL: z.string().min(1).default('deepseek-flash'),
   DEEPSEEK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(30000)
 }).superRefine((value, ctx) => {
+  if (!value.MFA_ENABLED && (value.NODE_ENV !== 'development' || !['127.0.0.1', 'localhost'].includes(value.DB_HOST)))
+    ctx.addIssue({ code: 'custom', path: ['MFA_ENABLED'], message: 'Desativar MFA apenas em desenvolvimento com banco local' });
   if (value.MFA_MAIL_PROVIDER === 'mailpit' && (value.NODE_ENV !== 'development' || !['127.0.0.1', 'localhost'].includes(value.DB_HOST)))
     ctx.addIssue({ code: 'custom', path: ['MFA_MAIL_PROVIDER'], message: 'Mailpit apenas em desenvolvimento local' });
   if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)

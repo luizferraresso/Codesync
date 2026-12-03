@@ -68,9 +68,9 @@ test('linha do tempo da estadia conforme situação e datas', () => {
   const states = (status, today) => stayTimeline({ ...base, status }, today).map(s => s.state);
   assert.deepEqual(states('PENDENTE', '2099-01-05'), ['done', 'current', 'upcoming', 'upcoming']);
   assert.deepEqual(states('CONFIRMADA', '2099-01-05'), ['done', 'done', 'current', 'upcoming']);
-  assert.deepEqual(states('CONFIRMADA', '2099-01-11'), ['done', 'done', 'done', 'current']);
-  assert.deepEqual(states('CONFIRMADA', '2099-01-12'), ['done', 'done', 'done', 'done']);
-  assert.deepEqual(states('CONCLUIDA', '2099-01-05'), ['done', 'done', 'done', 'done']);
+  assert.deepEqual(states('CONFIRMADA', '2099-01-11'), ['done', 'done', 'current', 'upcoming']);
+  assert.deepEqual(states('CONFIRMADA', '2099-01-12'), ['done', 'done', 'current', 'upcoming']);
+  assert.deepEqual(states('CONCLUIDA', '2099-01-05'), ['done', 'done', 'upcoming', 'done']);
   assert.deepEqual(states('CANCELADA', '2099-01-05'), ['done', 'cancelled', 'cancelled', 'cancelled']);
   assert.deepEqual(states('NAO_COMPARECEU', '2099-01-13'), ['done', 'done', 'cancelled', 'cancelled']);
   const steps = stayTimeline({ ...base, status: 'CONFIRMADA' }, '2099-01-05');
@@ -85,7 +85,7 @@ test('linha do tempo do passeio', () => {
   assert.deepEqual(states('AGUARDANDO_ACEITE'), ['done', 'current', 'upcoming', 'upcoming']);
   assert.deepEqual(states('AGUARDANDO_PAGAMENTO'), ['done', 'done', 'current', 'upcoming']);
   assert.deepEqual(states('PAGA'), ['done', 'done', 'done', 'current']);
-  assert.deepEqual(states('PAGA', '2099-01-11'), ['done', 'done', 'done', 'done']);
+  assert.deepEqual(states('PAGA', '2099-01-11'), ['done', 'done', 'done', 'current']);
   assert.deepEqual(states('CANCELADA'), ['done', 'cancelled', 'cancelled', 'cancelled']);
   assert.equal(tourTimeline('VENCIDA', '2099-01-10', '2099-01-11')[1].detail, 'Data passou sem resposta');
   assert.equal(tourTimeline('PAGA', '2099-01-10', '2099-01-05')[3].detail, '10/01/2099');

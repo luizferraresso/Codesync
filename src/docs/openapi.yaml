@@ -2461,6 +2461,71 @@ paths:
         Com o pagamento ligado, confere antes o Mercado Pago: aprovação (inclusive tardia, numa tentativa anterior)
         confirma a reserva e o cancelamento responde 409; link vencido sem pagamento expira e libera o cancelamento;
         sem resposta do provedor responde 503 PROVEDOR_INDISPONIVEL e nada é cancelado. Limite de 30 por minuto por conta (429).
+  /api/v1/reservas/{id}/historico:
+    get:
+      tags: [Reservas]
+      summary: Histórico registrado da reserva [titular ou ADMIN]
+      description: >-
+        Somente leitura. Compõe tb_reserva_status, tb_pagamento_status e tb_estorno_historico,
+        sem repetir suas cópias da auditoria. Eventos em UTC, ordenados por momento/fonte/ID;
+        cursor assinado vinculado à conta, papel, reserva e marcas máximas dos registros.
+        Contexto HISTORICO inclui versão e captura; CADASTRO_ATUAL identifica legado sem snapshot.
+        Endereço comercial completo apenas em CONFIRMADA/CONCLUIDA. Sem contatos, documentos,
+        relatos privados ou identificadores financeiros externos. Autorização de estorno não significa reembolso executado.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[1-9][0-9]{0,19}$' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 30 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 2048 }
+      responses:
+        '200':
+          description: Histórico registrado, contexto autorizado e paginação estável
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [reservationId, context, items, nextCursor, incomplete]
+                    properties:
+                      reservationId: { type: string }
+                      context:
+                        type: object
+                        nullable: true
+                        properties:
+                          source: { type: string, enum: [HISTORICO, CADASTRO_ATUAL] }
+                          version: { type: integer, nullable: true }
+                          capturedAt: { type: string, format: date-time, nullable: true }
+                          data: { type: object, description: 'Contexto tipado v1: serviço, itens, local comercial, datas civis e horários previstos; nunca dados pessoais do cliente.' }
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string }
+                            source: { type: string, enum: [RESERVA, PAGAMENTO, ESTORNO] }
+                            label: { type: string }
+                            status: { type: string }
+                            execution: { type: string, nullable: true }
+                            occurredAt: { type: string, format: date-time }
+                            actor: { type: string, description: 'Descrição funcional, sem identidade interna de terceiros.' }
+                            value: { type: string, nullable: true }
+                            simulation: { type: boolean }
+                      nextCursor: { type: string, nullable: true }
+                      incomplete: { type: boolean }
+        '401': { description: Token ausente ou inválido }
+        '403': { description: Reserva de outro usuário; gestor não possui acesso por vínculo ao hotel }
+        '404': { description: Reserva não encontrada }
+        '422': { description: ID, paginação ou cursor inválido }
   /api/v1/reservas/{id}/checkout:
     post:
       tags:

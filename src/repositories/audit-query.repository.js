@@ -84,4 +84,11 @@ async function conversation(user,id) {
     (BigInt(a.id)<BigInt(b.id)?-1:BigInt(a.id)>BigInt(b.id)?1:0));
   return {atendimento:rows[0].atendimento,messages,truncated:rows.length>100};
 }
-module.exports={list,detail,correlation,entity,conversation};
+async function statusLabels(domain) {
+  if (!['RESERVA','PAGAMENTO'].includes(domain)) return {};
+  const table = domain === 'RESERVA' ? 'tb_status_reserva' : 'tb_status_pagamento';
+  const pk = domain === 'RESERVA' ? 'id_status_reserva' : 'id_status_pagamento';
+  const rows = await query(`SELECT ${pk} AS id,codigo FROM ${table}`, []);
+  return Object.fromEntries(rows.map(row => [String(row.id),row.codigo]));
+}
+module.exports={list,detail,correlation,entity,conversation,statusLabels};

@@ -19,6 +19,7 @@ const createLimit = rateLimit({windowMs:60*1000,limit:10,standardHeaders:'draft-
   handler:(_req,_res,next) => next(new ApiError(429,'MUITAS_RESERVAS','Muitas reservas em pouco tempo; aguarde um minuto e tente novamente'))});
 r.get('/',c.list);
 r.get('/:id',validate(z.object({id:s.bigintId}),'params'),c.get);
+r.get('/:id/historico',validate(z.object({id:s.bigintId}),'params'),c.history);
 r.post('/',createLimit,validate(s.reservaCreate),c.create);
 r.patch('/:id',validate(z.object({id:s.bigintId}),'params'),validate(s.reservaPatch),c.patch);
 r.delete('/:id',paymentLimit,validate(z.object({id:s.bigintId}),'params'),c.cancel);

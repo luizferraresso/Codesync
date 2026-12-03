@@ -9,6 +9,7 @@ import { reservationState, tourState } from '../lib/format';
 import { localToday, relativeDay, stayTimeline, tourTimeline } from '../lib/stay';
 import UnavailableScreen from './UnavailableScreen';
 import { PayButton, usePaymentConfig } from './PaymentScreens';
+import ReservationHistoryPanel from '../components/ReservationHistory';
 
 /** Detalhe de uma reserva do próprio cliente: situação, estadia/passeio, linha do tempo e próximos passos. */
 export default function ReservationDetailScreen() {
@@ -54,6 +55,7 @@ export default function ReservationDetailScreen() {
         {paid && <NextSteps r={r} />}
       </div>
       {r.observacoes && <section className="card"><h2 className="font-semibold mb-1">{tour ? 'Mensagem ao guia' : 'Observações'}</h2><p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p></section>}
+      <ReservationHistoryPanel key={id} id={id} />
       <div className="stay-cta">
         {priced && <Link to={`/app/refunds/${id}`} className="secondary-button text-center">Solicitar ou acompanhar estorno</Link>}
         {payable && <PayButton reservationId={String(r.id_reserva)} label={tour ? 'Pagar passeio com Mercado Pago' : 'Pagar com Mercado Pago'} />}

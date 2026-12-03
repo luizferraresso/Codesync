@@ -10,6 +10,7 @@ process.env.LOG_FILE = '';
 process.env.CORS_ORIGINS ||= 'http://localhost:5173';
 // MFA: os testes simulam a entrega; Mailpit permanece exclusivo de development local.
 process.env.MFA_MAIL_PROVIDER = 'ses';
+process.env.MFA_ENABLED = 'true';
 process.env.MFA_ENCRYPTION_KEY = 'ab'.repeat(32);
 process.env.SES_FROM_EMAIL = 'hospedja@example.test';
 process.env.AWS_ACCESS_KEY_ID = 'test-only';

@@ -35,6 +35,7 @@ export function StayCard({ r, compact = false }: { r: ReservationRecord; compact
       <div>
         <p className="stay-eyebrow">{stay?.localizacao ? [stay.localizacao.bairro, `${stay.localizacao.cidade} – ${stay.localizacao.uf}`].filter(Boolean).join(' · ') : 'Hospedagem'}</p>
         <h3 className="stay-title">{stay ? <Link to={`/app/hotel/${stay.id_hotel}`}>{hotelName}</Link> : hotelName}</h3>
+        {stay && <p className="text-xs text-gray-500">Dados da hospedagem conforme cadastro atual.</p>}
         {r.itens?.map(i => <p key={i.id_tipo_quarto} className="stay-subtitle">{i.quarto_nome}{i.quantidade > 1 ? ` · ${plural(i.quantidade, 'quarto', 'quartos')}` : ''}</p>)}
       </div>
       <div className="stay-dates">

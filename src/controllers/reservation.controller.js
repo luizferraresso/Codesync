@@ -11,6 +11,10 @@ function idempotencyKey(req) {
 module.exports = {
   list: asyncHandler(async (req,res) => res.json({data:await service.list(req.user)})),
   get: asyncHandler(async (req,res) => res.json({data:await service.detail(req.user,req.params.id)})),
+  history: asyncHandler(async (req,res) => {
+    res.set('Cache-Control','no-store');
+    res.json({data:await require('../services/reservation-history.service').read(req.user,req.params.id,req.query)});
+  }),
   create: asyncHandler(async (req,res) => res.status(201).json({data:await service.create(req.user,req.body)})),
   patch: asyncHandler(async (req,res) => res.json({data:await service.patch(req.user,req.params.id,req.body)})),
   cancel: asyncHandler(async (req,res) => {
