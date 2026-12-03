@@ -1,7 +1,7 @@
 ﻿openapi: 3.0.3
 info:
-  title: HospedJá — API REST (Checkpoint 3)
-  version: 0.3.0
+  title: HospedJá — API REST (Checkpoint 4)
+  version: 1.0.0
   description: API acadêmica HospedJá. Checkout Pro conferido no servidor. Estornos totais exigem ADMIN humano, intenção durável e confirmação do provedor. Penalidades exigem decisão versionada e aplicação explícita. O SAC não decide nem executa essas ações. Implementação local não representa publicação.
 servers:
 - url: /

@@ -1,5 +1,7 @@
 # Registro de imagens recebidas — Checkpoint 3
 
+> Nota de 03/12/2026: a pasta `Teste_Checkpoint-3_Imgs/` citada abaixo saiu da raiz do repositório; as mesmas dez imagens estão em [`prints_checkpoint3/`](prints_checkpoint3/), numeradas de 01 a 09b.
+
 Referência: imagens anexadas pelo usuário nesta conversa durante a execução do roteiro. Este arquivo registra a avaliação e os dados de correlação. As imagens 01 e 02 foram conferidas também nos arquivos locais da pasta `Teste_Checkpoint-3_Imgs` e copiadas, sem edição, para `entrega/evidencias/prints_checkpoint3`. Ainda precisam ser inseridas no PDF final. A terceira imagem recebida, do console AWS, é registrada abaixo como diagnóstico.
 
 ## Imagem 01 — Saúde da API

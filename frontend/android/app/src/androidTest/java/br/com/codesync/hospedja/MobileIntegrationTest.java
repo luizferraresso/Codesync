@@ -77,14 +77,17 @@ public class MobileIntegrationTest {
             new Intent(context(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             WebView view = activity.getBridge().getWebView();
-            boolean ready = false;
-            for (int i = 0; i < 60; i++) {
+            // Emulador do CI recém-iniciado pode demorar a dar foco e a carregar a WebView: espera até 90 s.
+            boolean ready = false, focused = false, rendered = false;
+            for (int i = 0; i < 180; i++) {
                 AtomicReference<Boolean> focus = new AtomicReference<>(false);
                 InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> focus.set(activity.hasWindowFocus()));
-                if (focus.get() && "true".equals(evaluate(view, "Boolean(document.getElementById('root') && document.getElementById('root').children.length)"))) { ready = true;break; }
+                focused = focus.get();
+                rendered = "true".equals(evaluate(view, "Boolean(document.getElementById('root') && document.getElementById('root').children.length)"));
+                if (focused && rendered) { ready = true;break; }
                 Thread.sleep(500);
             }
-            assertTrue("Frontend nao inicializou no WebView", ready);
+            assertTrue("Frontend nao inicializou no WebView (foco=" + focused + ", renderizado=" + rendered + ")", ready);
             AtomicReference<int[]> topPlacement = new AtomicReference<>();
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
                 int[] location = new int[2];
