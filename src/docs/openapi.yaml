@@ -25,6 +25,7 @@ tags:
 - name: Administração
 - name: Áreas profissionais
 - name: Fotos
+- name: Passeios com guia
 components:
   securitySchemes:
     bearerAuth:
@@ -1967,6 +1968,8 @@ paths:
         (aprovação tardia confirma a reserva e o checkout responde 409); sem resposta do provedor para elas, 503
         PROVEDOR_INDISPONIVEL. Link vencido que ainda está em conferência (folga de 5 minutos ou Pix/boleto em
         processamento) responde 409 PAGAMENTO_EM_VERIFICACAO. Limite de 10 por minuto por conta (429).
+        Passeio com guia: só depois que o guia aceitar (antes disso, 409 AGUARDANDO_ACEITE_GUIA); o valor é a diária
+        do guia congelada na solicitação.
       security:
       - bearerAuth: []
       parameters:
@@ -3422,6 +3425,198 @@ paths:
         '409':
           '$ref': "#/components/responses/Erro"
         '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/passeios':
+    post:
+      tags:
+        - "Passeios com guia"
+      summary: "Solicita um passeio com um guia [usuário autenticado]"
+      description: >-
+        O guia é independente da hospedagem: cria uma reserva própria do passeio (PENDENTE, sem quarto), com
+        checkin = data do passeio e checkout = dia seguinte, e a contratação em tb_reserva_guia (PENDENTE). O valor é a
+        diária do guia lida no servidor e congelada; preço enviado pelo cliente é recusado (422). Só guias internos
+        (com conta), aprovados, ativos, publicados e com diária. Data de amanhã até 180 dias. Respostas: 404
+        GUIA_INDISPONIVEL; 422 CONTRATACAO_PROPRIA ou DATA_INVALIDA; 409 GUIA_OCUPADO (o guia já aceitou outro passeio
+        nesse dia), SOLICITACAO_DUPLICADA, LIMITE_SOLICITACOES (5 pendentes por cliente) ou IDEMPOTENCIA_CONFLITO.
+        Repetir a mesma Idempotency-Key com os mesmos dados devolve a mesma reserva. Limite de 10 por minuto por conta
+        (429). A reserva criada é consultada, paga (depois do aceite) e cancelada pelas rotas /reservas.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+      requestBody:
+        required: true
+        content:
+          'application/json':
+            schema:
+              type: "object"
+              additionalProperties: false
+              required:
+                - "id_guia"
+                - "data_servico"
+                - "quantidade_pessoas"
+              properties:
+                id_guia:
+                  type: "string"
+                  pattern: "^[1-9][0-9]{0,19}$"
+                data_servico:
+                  type: "string"
+                  format: "date"
+                quantidade_pessoas:
+                  type: "integer"
+                  minimum: 1
+                  maximum: 50
+                horario_inicio:
+                  type: "string"
+                  nullable: true
+                  example: "09:00"
+                horario_fim:
+                  type: "string"
+                  nullable: true
+                  example: "12:00"
+                observacoes:
+                  type: "string"
+                  nullable: true
+                  maxLength: 1000
+      responses:
+        '201':
+          description: "Reserva do passeio criada; dados em data, com o bloco passeio"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/contratacoes':
+    get:
+      tags:
+        - "Passeios com guia"
+      summary: "Lista as contratações do próprio guia [GUIA]"
+      description: >-
+        Somente as contratações do guia autenticado (até 100). situacao = AGUARDANDO_ACEITE, AGUARDANDO_PAGAMENTO, PAGA,
+        CANCELADA ou VENCIDA. Antes do pagamento, o cliente aparece só pelo primeiro nome; e-mail e telefone só depois
+        do pagamento aprovado. Nunca devolve CPF.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: "Sucesso; lista em data"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/contratacoes/{id}/aceitar':
+    post:
+      tags:
+        - "Passeios com guia"
+      summary: "Aceita uma solicitação de passeio [GUIA dono]"
+      description: >-
+        Bloqueia o guia na transação (um passeio por dia): com o dia livre, a contratação passa a CONFIRMADA e o cliente pode pagar; as outras solicitações PENDENTE do mesmo dia são recusadas automaticamente. 409 ESTADO_INVALIDO, SOLICITACAO_VENCIDA ou GUIA_OCUPADO. Contratação de outro guia responde 404. Auditado; falha na auditoria responde 503. Limite de 30 por
+        minuto por conta (429).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Contratação atualizada, como vista pelo guia"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/contratacoes/{id}/recusar':
+    post:
+      tags:
+        - "Passeios com guia"
+      summary: "Recusa uma solicitação de passeio [GUIA dono]"
+      description: >-
+        Contratação e reserva do passeio passam a CANCELADA. 409 se a solicitação não estiver aguardando resposta. Contratação de outro guia responde 404. Auditado; falha na auditoria responde 503. Limite de 30 por
+        minuto por conta (429).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Contratação atualizada, como vista pelo guia"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/guias/me/contratacoes/{id}/liberar':
+    post:
+      tags:
+        - "Passeios com guia"
+      summary: "Libera a data de um passeio aceito [GUIA dono]"
+      description: >-
+        Só antes de o cliente iniciar o pagamento (409 PAGAMENTO_INICIADO) e nunca depois de pago (409 PASSEIO_PAGO, sem estorno nesta versão). Contratação e reserva passam a CANCELADA. Contratação de outro guia responde 404. Auditado; falha na auditoria responde 503. Limite de 30 por
+        minuto por conta (429).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+      responses:
+        '200':
+          description: "Contratação atualizada, como vista pelo guia"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
+          '$ref': "#/components/responses/Erro"
+        '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+        '429':
+          '$ref': "#/components/responses/Erro"
+        '503':
           '$ref': "#/components/responses/Erro"
   '/api/v1/guias/me/fotos':
     get:

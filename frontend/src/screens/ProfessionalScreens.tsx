@@ -7,6 +7,7 @@ import {useCatalog} from '../context/CatalogContext';
 import {Page,Empty,ErrorNotice} from '../components/Page';
 import {ProfessionalForm} from '../components/ProfessionalForms';
 import PhotoManager from '../components/PhotoManager';
+import GuideBookings from '../components/GuideBookings';
 
 function useRemote<T>(loader:()=>Promise<T>,dependencies:unknown[]) {
   const [data,setData]=useState<T|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
@@ -104,9 +105,10 @@ export function GuideAreaScreen(){
   async function reload(){await remote.refresh();refreshCatalog();}
   const item=remote.data;
   async function send(){if(!item||busy)return;setBusy(true);setError('');try{await professional.submitGuide(item.versao,key.current);key.current=operationKey();await reload();}catch(e){setError(messageOf(e));}finally{setBusy(false);}}
-  return <Page title="Área do guia" back="/app/profile"><RemoteState {...remote} retry={()=>void reload().catch(()=>{})}>{item&&<><Status state={stateOf(item)} reason={item.motivo||item.motivo_reprovacao}/><SectionTabs value={section} onChange={setSection} labels={ [['resumo','Resumo'],['cadastro','Meu cadastro'],['fotos','Fotos'],['situacao','Situação da aprovação']] }/>
+  return <Page title="Área do guia" back="/app/profile"><RemoteState {...remote} retry={()=>void reload().catch(()=>{})}>{item&&<><Status state={stateOf(item)} reason={item.motivo||item.motivo_reprovacao}/><SectionTabs value={section} onChange={setSection} labels={ [['resumo','Resumo'],['contratacoes','Contratações'],['cadastro','Meu cadastro'],['fotos','Fotos'],['situacao','Situação da aprovação']] }/>
     {section==='resumo'&&<section className="card flex flex-col gap-4"><h2 className="font-display font-bold text-lg">{String(item.dados.nome||'Minha ficha profissional')}</h2><p>{String(item.dados.descricao||'Complete sua apresentação profissional.')}</p><p className="text-sm text-gray-500">Mantenha sua especialidade, região de atuação, serviços e fotos atualizados.</p><button className="primary-button self-start" onClick={()=>setSection('cadastro')}>Editar meu cadastro</button><Link to="/app/security" className="text-violet-700 underline">Segurança da conta</Link></section>}
     {section==='cadastro'&&<ProfessionalForm key={item.versao} kind="guide" initial={item.dados} title="Meu cadastro profissional" label="Salvar alterações" onSave={async alteracoes=>{await professional.patchGuide({versao_esperada:item.versao,alteracoes});await reload();}}/>}
+    {section==='contratacoes'&&<GuideBookings/>}
     {section==='fotos'&&<PhotoManager path="/guias/me/fotos" version={item.versao} onChange={reload}/>}
     {section==='situacao'&&<section className="card flex flex-col gap-4"><h2 className="font-bold">Enviar ou reenviar para aprovação</h2><p className="text-sm text-gray-600">Complete nome, apresentação, especialidade, área de atuação, serviços e adicione ao menos uma foto. Em caso de reprovação, corrija os dados e envie novamente.</p>{error&&<ErrorNotice message={error}/>}<button className="primary-button self-start" disabled={busy||['ENVIADA','EM_ANALISE','APROVADA'].includes(stateOf(item))} onClick={()=>void send()}>{busy?'Enviando…':'Enviar para aprovação'}</button></section>}
   </>}</RemoteState></Page>;

@@ -7,6 +7,7 @@ const context = require('../audit/context');
 const transaction = require('../audit/transaction');
 const audit = require('./domain-audit.service');
 const reservations = require('../repositories/reservation.repository');
+const tours = require('../repositories/tour.repository');
 const mercadopago = require('../integrations/mercadopago.client');
 const { ApiError, fail } = require('../utils/errors');
 const logger = require('../utils/logger');
@@ -112,6 +113,9 @@ async function prepare(user, reservaId, key) {
     if (r.status_codigo !== 'PENDENTE') fail(409, 'RESERVA_NAO_PENDENTE', 'A reserva nao esta aguardando pagamento');
     if (!(cents(r.valor_total) > 0)) fail(409, 'RESERVA_SEM_COTACAO', 'Escolha um quarto antes de pagar esta reserva');
     if (r.checkin <= new Date().toISOString().slice(0, 10)) fail(409, 'RESERVA_VENCIDA', 'A data de check-in ja passou');
+    // Passeio com guia: só pode ser pago depois que o guia aceitar.
+    const tour = await tours.forReservation(reservaId, tx);
+    if (tour && tour.status !== 'CONFIRMADA') fail(409, 'AGUARDANDO_ACEITE_GUIA', 'O guia ainda nao aceitou este passeio');
     const history = await attempts(user.id_usuario, reservaId, tx);
     const byKey = history.find(item => item.key === key);
     const latest = await reservations.latestPayment(reservaId, tx, true);
@@ -145,16 +149,17 @@ async function prepare(user, reservaId, key) {
     await audit.record({ event: 'PAGAMENTO_CHECKOUT_INICIADO', entityId: pagamentoId, safeChanges: {
       id_reserva: { after: String(reservaId) }, id_status_pagamento: { after: String(status) },
       valor: { after: r.valor_total }, provedor: { after: 'MERCADO_PAGO' } } }, tx);
-    return { pagamentoId, reserva: r, items: await reservations.items(reservaId, tx) };
+    return { pagamentoId, reserva: r, items: await reservations.items(reservaId, tx), tour };
   });
 }
 
 // A preferência vence em CHECKOUT_TTL_MS: um link antigo (recusado, abandonado ou substituído)
 // não aceita novos pagamentos, o que evita cobrança dupla por tentativas paralelas.
-function preferenceFor(reserva, items, pagamentoId, expiresAt = Date.now() + CHECKOUT_TTL_MS) {
+function preferenceFor(reserva, items, pagamentoId, expiresAt = Date.now() + CHECKOUT_TTL_MS, tour = null) {
   const back = `${env.APP_PUBLIC_URL.replace(/\/$/, '')}/api/v1/pagamentos/retorno?reserva=${reserva.id_reserva}`;
   const item = items[0];
-  const title = item ? `Reserva #${reserva.id_reserva} - ${item.hotel_nome} - ${item.quarto_nome}` : `Reserva #${reserva.id_reserva}`;
+  const title = tour ? `Passeio #${reserva.id_reserva} - Guia ${tour.guia_nome} - ${tour.data_servico}`
+    : item ? `Reserva #${reserva.id_reserva} - ${item.hotel_nome} - ${item.quarto_nome}` : `Reserva #${reserva.id_reserva}`;
   return {
     items: [{ id: `reserva-${reserva.id_reserva}`, title: title.slice(0, 250), quantity: 1,
       currency_id: 'BRL', unit_price: cents(reserva.valor_total) / 100 }],
@@ -317,7 +322,7 @@ async function startCheckout(user, reservaId, key) {
     let preference;
     try {
       // Chamada de rede fora da transação: nenhum bloqueio fica preso esperando o provedor.
-      preference = await mercadopago.createPreference(preferenceFor(prepared.reserva, prepared.items, pagamentoId, expiresAt), `hj-pref-${pagamentoId}`);
+      preference = await mercadopago.createPreference(preferenceFor(prepared.reserva, prepared.items, pagamentoId, expiresAt, prepared.tour), `hj-pref-${pagamentoId}`);
     } catch (error) {
       await transaction.run(async tx => {
         const latest = await reservations.latestPayment(reservaId, tx, true);

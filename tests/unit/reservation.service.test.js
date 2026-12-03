@@ -2,8 +2,10 @@
 jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 jest.mock('../../src/config/database',()=>({execute:jest.fn(),getConnection:jest.fn()}));
 jest.mock('../../src/repositories/reservation.repository');
+jest.mock('../../src/repositories/tour.repository');
 const pool=require('../../src/config/database');
 const repo=require('../../src/repositories/reservation.repository');
+const tours=require('../../src/repositories/tour.repository');
 const service=require('../../src/services/reservation.service');
 const client={id_usuario:'2',tipo_usuario:'CLIENTE'},admin={id_usuario:'1',tipo_usuario:'ADMIN'};
 let tx;
@@ -12,6 +14,7 @@ beforeEach(()=>{
   tx={beginTransaction:jest.fn(),execute:jest.fn().mockResolvedValue([{insertId:5}]),commit:jest.fn(),rollback:jest.fn(),release:jest.fn()};
   pool.getConnection.mockResolvedValue(tx); repo.statusId.mockResolvedValue('1');
   repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'PENDENTE'});repo.blockingPayment.mockResolvedValue(false);
+  tours.forReservations.mockResolvedValue([]);tours.cancelForReservation.mockResolvedValue(0);
 });
 test('listagem delega escopo do usuario',async()=>{repo.listFor.mockResolvedValue([]);expect(await service.list(client)).toEqual([]);expect(repo.listFor).toHaveBeenCalledWith(client);});
 test('leitura recusa reserva de outro cliente',async()=>{repo.find.mockResolvedValue({id_usuario:'9'});await expect(service.get(client,'5')).rejects.toMatchObject({status:403});});
@@ -92,4 +95,15 @@ describe('reserva com quarto: preço calculado no servidor',()=>{
     repo.items.mockResolvedValue([{id_tipo_quarto:'8'}]);
     expect(await service.detail(client,'5')).toMatchObject({id_usuario:'2',itens:[{id_tipo_quarto:'8'}]});
   });
+});
+test('cancelamento encerra a contratação de guia do passeio na mesma transação',async()=>{
+  await service.cancelPendingDraft(client,'5');
+  expect(tours.cancelForReservation).toHaveBeenCalledWith('5',tx);
+});
+test('listagem e detalhe trazem o bloco do passeio com guia',async()=>{
+  repo.listFor.mockResolvedValue([{id_reserva:'5',status_codigo:'PENDENTE'}]);repo.items.mockResolvedValue([]);
+  tours.forReservations.mockResolvedValue([{id_reserva_guia:'8',id_reserva:'5',id_guia:'3',guia_nome:'Ana',data_servico:'2099-01-01',status:'PENDENTE',valor:'10.00'}]);
+  expect((await service.list(client))[0].passeio).toMatchObject({id_contratacao:'8',situacao:'AGUARDANDO_ACEITE',contato_guia:null});
+  repo.find.mockResolvedValue({id_reserva:'5',id_usuario:'2',status_codigo:'PENDENTE'});
+  expect((await service.detail(client,'5')).passeio).toMatchObject({guia_nome:'Ana'});
 });

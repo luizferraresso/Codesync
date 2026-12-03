@@ -5,13 +5,32 @@ import { messageOf } from '../api/client';
 import type { HotelRecord, ReservationRecord, RoomRecord } from '../api/types';
 import { Empty, ErrorNotice, Page } from '../components/Page';
 import { draftError } from '../lib/validation';
-import { money, plural, reservationState, roomFacts, shortDate } from '../lib/format';
+import { money, plural, reservationState, roomFacts, shortDate, timeRange, tourState } from '../lib/format';
 import ConfirmDialog from '../components/ConfirmDialog';
 import Icon from '../components/Icon';
 import { PayButton, usePaymentConfig } from './PaymentScreens';
 import { MAX_NIGHTS, estimate, nightsBetween } from '../lib/payment';
 
 const payable = (r: ReservationRecord) => r.status_codigo === 'PENDENTE' && Number(r.valor_total) > 0;
+
+/** Passeio com guia: reserva própria, paga só depois do aceite do guia. */
+function TourCard({ r, paymentsOn, onCancel }: { r: ReservationRecord; paymentsOn: boolean; onCancel: () => void }) {
+  const tour = r.passeio!;
+  const state = tourState(tour.situacao);
+  return <article className="card flex flex-col gap-3" aria-label={`Passeio #${r.id_reserva}`}>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Passeio #{r.id_reserva}</h2><span className={`status-badge reservation-${state.tone}`}>{state.label}</span></div>
+    <p className="text-xs text-gray-500">{state.help}</p>
+    <p className="text-sm font-semibold text-gray-800">Guia {tour.guia_nome} · <Link className="text-violet-700 underline" to={`/app/guide/${tour.id_guia}`}>ver perfil</Link></p>
+    <p className="text-gray-700 text-sm">{shortDate(tour.data_servico)} · {timeRange(tour.horario_inicio, tour.horario_fim)} · {plural(r.quantidade_hospedes, 'pessoa', 'pessoas')}</p>
+    <p className="font-semibold text-2xl text-gray-900">{money(r.valor_total)}</p>
+    {tour.contato_guia && <p className="text-sm text-gray-700">Contato do guia: {[tour.contato_guia.email, tour.contato_guia.telefone].filter(Boolean).join(' · ') || 'não informado'}</p>}
+    <p className="text-xs text-gray-500 break-all">Protocolo: {r.codigo_confirmacao}</p>
+    {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">Mensagem ao guia: {r.observacoes}</p>}
+    {paymentsOn && tour.situacao === 'AGUARDANDO_PAGAMENTO' && <PayButton reservationId={String(r.id_reserva)} label="Pagar passeio com Mercado Pago" />}
+    {paymentsOn && ['AGUARDANDO_PAGAMENTO', 'PAGA'].includes(tour.situacao) && <Link to={`/app/payment-status?reserva=${r.id_reserva}`} className="secondary-button text-center">Verificar pagamento</Link>}
+    {r.status_codigo === 'PENDENTE' && tour.situacao !== 'VENCIDA' && <button onClick={onCancel} className="text-red-700 border border-red-100 rounded-xl py-3 text-sm font-semibold">Cancelar passeio</button>}
+  </article>;
+}
 
 export function ReservationsListScreen() {
   const [items, setItems] = useState<ReservationRecord[]>([]);
@@ -39,11 +58,11 @@ export function ReservationsListScreen() {
   return <Page title="Minhas reservas"><div className="flex flex-wrap gap-3"><Link to="/app/home" className="primary-button text-center">Escolher hospedagem e quarto</Link>
     <Link to="/app/booking" className="secondary-button text-center">Criar rascunho de reserva</Link>
     </div>
-    <p className="notice">Escolha um quarto na página da hospedagem para reservar com o valor calculado.{config?.habilitado ? ' O pagamento é feito pelo Mercado Pago (ambiente de teste).' : ' O pagamento online ainda não está disponível.'} Não há bloqueio de vagas por data.</p>
+    <p className="notice">Escolha um quarto na página da hospedagem para reservar com o valor calculado.{config?.habilitado ? ' O pagamento é feito pelo Mercado Pago (ambiente de teste).' : ' O pagamento online ainda não está disponível.'} Não há bloqueio de vagas por data. Passeios com guia aparecem aqui como reservas separadas.</p>
     {notice && <p role="status" className="notice">{notice}</p>}
     {loading && <p role="status" className="text-sm text-gray-500">Consultando suas reservas…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
-    {!loading && !error && (items.length ? items.map(r => <article key={r.id_reserva} className="card flex flex-col gap-3">
+    {!loading && !error && (items.length ? items.map(r => r.passeio ? <TourCard key={r.id_reserva} r={r} paymentsOn={Boolean(config?.habilitado)} onCancel={() => { setCancelId(String(r.id_reserva)); setError(''); }} /> : <article key={r.id_reserva} className="card flex flex-col gap-3">
       {(() => { const state = reservationState(r.status_codigo, r.valor_total); return <><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Reserva #{r.id_reserva}</h2><span className={`status-badge reservation-${state.tone}`}>{state.label}</span></div><p className="text-xs text-gray-500">{state.help}</p></>; })()}
       {r.itens?.map(item => <p key={item.id_tipo_quarto} className="text-sm font-semibold text-gray-800">{item.hotel_nome} · {item.quarto_nome}{item.quantidade > 1 ? ` · ${plural(item.quantidade, 'quarto', 'quartos')}` : ''}</p>)}
       <p className="text-gray-700 text-sm">{shortDate(r.checkin)} → {shortDate(r.checkout)} · {plural(nightsBetween(r.checkin.slice(0, 10), r.checkout.slice(0, 10)), 'noite', 'noites')}</p>
@@ -53,6 +72,7 @@ export function ReservationsListScreen() {
       {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p>}
       {payable(r) && config?.habilitado && <PayButton reservationId={String(r.id_reserva)} />}
       {Number(r.valor_total) > 0 && config?.habilitado && <Link to={`/app/payment-status?reserva=${r.id_reserva}`} className="secondary-button text-center">Verificar pagamento</Link>}
+      {Number(r.valor_total) > 0 && r.status_codigo !== 'CANCELADA' && r.checkout.slice(0, 10) > new Date().toISOString().slice(0, 10) && <Link to={`/app/guides?de=${r.checkin.slice(0, 10)}&ate=${r.checkout.slice(0, 10)}`} className="secondary-button text-center">Contratar guia para esta estadia</Link>}
       {r.status_codigo === 'PENDENTE' && <button onClick={() => { setCancelId(String(r.id_reserva)); setError(''); }} className="text-red-700 border border-red-100 rounded-xl py-3 text-sm font-semibold">Cancelar reserva</button>}
     </article>) : <Empty>Você ainda não tem reservas. Escolha uma hospedagem e um quarto para começar.</Empty>)}
     {cancelId && <ConfirmDialog title={`Cancelar reserva #${cancelId}?`} busy={busy} onDismiss={() => setCancelId(null)}>

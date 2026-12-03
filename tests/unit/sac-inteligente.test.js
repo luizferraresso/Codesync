@@ -10,3 +10,4 @@ test('envia contexto e catálogo ao provedor',async()=>{const fetch=jest.fn(asyn
 test('falha do provedor usa FAQ',async()=>{expect((await enviarMensagem('pix',[],[],{env:{DEEPSEEK_MOCK:'false',DEEPSEEK_API_KEY:'fake'},fetch:async()=>{throw Error('offline')}})).modo).toBe('faq');});
 
 test('pagamentos habilitados orientam para checkout de teste',async()=>{const r=await enviarMensagem('pix',[],[],{env:{DEEPSEEK_MOCK:'true',PAYMENTS_ENABLED:'true'}});expect(r.resposta).toContain('Mercado Pago');expect(r.resposta).toContain('ambiente de teste');});
+test('FAQ local explica a contratação de guia, sem provedor externo',()=>{const r=responderFAQ('Como contrato um guia para um passeio?');expect(r).toMatchObject({assunto:'GUIA',modo:'faq'});expect(r.resposta).toContain('Solicitar passeio');expect(r.resposta).toContain('aceite do guia');expect(responderFAQ('quero contratar guia mas pagar com pix').assunto).toBe('GUIA');});

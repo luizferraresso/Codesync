@@ -6,6 +6,7 @@ const conhecimento = {
   PAGAMENTO: 'O pagamento de reservas ainda não está disponível nesta configuração do aplicativo. Nenhuma cobrança é realizada nesta etapa. Quando habilitado, o checkout é realizado pelo Mercado Pago.',
   ATENDIMENTO: 'Você está no SAC automático do HospedJá. Ainda não há encaminhamento humano nem canal oficial de suporte confirmado nesta versão. Não compartilhe senhas ou dados de cartão.',
   RESERVA: 'Escolha uma hospedagem e um quarto, informe as datas e hóspedes e salve a reserva em Minhas reservas. Nesta configuração, o pagamento está desativado. O SAC não realiza reservas.',
+  GUIA: 'Para contratar um guia, abra a aba Guias, escolha um guia e use Solicitar passeio: informe a data, quantas pessoas vão e, se quiser, o horário e uma mensagem. O guia é independente da hospedagem: você pode contratá-lo com ou sem uma reserva de hotel (em Minhas reservas, a reserva do hotel tem o atalho Contratar guia para esta estadia). O passeio aparece em Minhas reservas aguardando o aceite do guia; depois do aceite, você paga o passeio separadamente pelo Mercado Pago. Cada guia atende um passeio por dia. O SAC não contrata guias.',
 };
 function conhecimentoParaAmbiente(pagamentosHabilitados = process.env.PAYMENTS_ENABLED === 'true') {
   if (!pagamentosHabilitados) return conhecimento;
@@ -18,6 +19,7 @@ function assuntoDe(mensagem) {
   const t = normalizar(mensagem);
   if (/reembolso|estorno|devolu/.test(t)) return 'REEMBOLSO';
   if (/cancel|desist/.test(t)) return 'CANCELAMENTO';
+  if (/guias?|passeio|contratar|contratacao/.test(t)) return 'GUIA';
   if (/pagament|pagar|pix|cartao|boleto|cobranca/.test(t)) return 'PAGAMENTO';
   if (/suporte|atendente|humano|contato|sac|ajuda/.test(t)) return 'ATENDIMENTO';
   if (/hotel|hoteis|pousada|hospedag|resort|hostel|barat|econom|preco|diaria|classifica|estrela|comodidade|melhor|valor/.test(t)) return 'HOSPEDAGENS';

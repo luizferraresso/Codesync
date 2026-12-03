@@ -5,12 +5,14 @@ jest.mock('../../src/config/env', () => ({ ...jest.requireActual('../../src/conf
 jest.mock('../../src/audit/transaction', () => ({ run: jest.fn() }));
 jest.mock('../../src/services/domain-audit.service', () => ({ record: jest.fn(), independent: jest.fn() }));
 jest.mock('../../src/repositories/reservation.repository');
+jest.mock('../../src/repositories/tour.repository');
 jest.mock('../../src/integrations/mercadopago.client', () => ({ createPreference: jest.fn(), searchPayments: jest.fn() }));
 jest.mock('../../src/utils/logger', () => ({ warn: jest.fn(), error: jest.fn(), info: jest.fn() }));
 const env = require('../../src/config/env');
 const transaction = require('../../src/audit/transaction');
 const audit = require('../../src/services/domain-audit.service');
 const repo = require('../../src/repositories/reservation.repository');
+const tours = require('../../src/repositories/tour.repository');
 const mp = require('../../src/integrations/mercadopago.client');
 const logger = require('../../src/utils/logger');
 const { ApiError } = require('../../src/utils/errors');
@@ -45,6 +47,7 @@ beforeEach(() => {
   repo.items.mockResolvedValue([{ hotel_nome: 'Hotel Horizonte', quarto_nome: 'Suite' }]);
   mp.createPreference.mockResolvedValue({ id: 'pref-1', url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' });
   mp.searchPayments.mockResolvedValue([]);
+  tours.forReservation.mockResolvedValue(null);
 });
 const future = () => new Date(Date.now() + 20 * 60000).toISOString();
 const ready = (id = '77', extra = {}) => ({ idempotency_key: KEY, result: { estado: 'PRONTO', id_pagamento: id, url: 'https://www.mercadopago.com.br/x', expira_em: future(), ...extra } });
@@ -431,4 +434,20 @@ test('configuração pública e utilitários', () => {
   expect(service.cents('12.3')).toBe(1230); expect(service.cents(10.5)).toBe(1050); expect(service.cents('x')).toBeNull();
   expect(service.reference('7')).toBe('hj-pag-7');
   expect(service.evaluate([approved({ status: 'refunded' })], { id_pagamento: '77', valor: '700.00' })).toBeNull();
+});
+
+describe('passeio com guia', () => {
+  test('checkout de passeio é recusado (409) enquanto o guia não aceitar, sem criar pagamento', async () => {
+    tours.forReservation.mockResolvedValue({ id_reserva_guia: '40', status: 'PENDENTE', guia_nome: 'Ana', data_servico: '2099-01-01' });
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'AGUARDANDO_ACEITE_GUIA' });
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(0);
+    expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('passeio aceito abre o checkout com o valor da reserva e título do passeio', async () => {
+    tours.forReservation.mockResolvedValue({ id_reserva_guia: '40', status: 'CONFIRMADA', guia_nome: 'Ana', data_servico: '2099-01-01' });
+    repo.items.mockResolvedValue([]);
+    await service.startCheckout(client, '5', KEY);
+    const [preference] = mp.createPreference.mock.calls[0];
+    expect(preference.items).toEqual([{ id: 'reserva-5', title: 'Passeio #5 - Guia Ana - 2099-01-01', quantity: 1, currency_id: 'BRL', unit_price: 700 }]);
+  });
 });
