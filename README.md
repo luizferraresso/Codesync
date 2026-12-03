@@ -1,30 +1,21 @@
-# HospedJá - Checkpoint 3 | CodeSync (Grupo 3)
+# HospedJá | CodeSync (Grupo 3) — Checkpoint 4 (entrega final)
 
 **Disciplina:** Projeto de Software 2 - UNIUBE  
-**Status:** backend e frontend integrados, banco MySQL e hospedagem acadêmica na AWS. **Não habilitado para reservas comerciais ou cobranças reais.**
-**Consolidação:** Partes 1, 2, 3 e 4 em um único repositório, 24/10/2026.  
-**Equipe:** 5 integrantes (inserir nomes reais).
+**Equipe:** CodeSync (Grupo 3)  
+**Entrega:** Checkpoint 4, última apresentação do projeto. Os checkpoints 1 a 3 ficam como registro histórico.  
+**Status em 03/12/2026:** site (React), aplicativo Android (Capacitor) e API Node.js publicados na AWS (EC2 + RDS MySQL 8.4), versão `main` `4f64f99`. Reserva com pagamento pelo **Checkout Pro do Mercado Pago em modo de teste** (conta vendedora e compradora de teste): **nenhuma cobrança real**. Situação detalhada, publicações e limites conhecidos: **[docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md)**.
 
-**Situação atual — 01/12/2026:** [relatório final de auditoria L0–L6](docs/auditoria/L6_RESULTADO.md), [guia de validação local/AWS](docs/auditoria/GUIA_VALIDACAO.md) e [correções F01–F07](docs/correcoes-2026-11-30/CORRECOES.md). Frontend React com cadastro de cliente/guia, login, perfil, catálogo responsivo, rascunhos e tela de logs. No PowerShell com scripts bloqueados, use `npm.cmd`.
+**Aplicação:** [https://44.201.28.10/](https://44.201.28.10/) · [Swagger](https://44.201.28.10/api-docs/) · [health](https://44.201.28.10/health) · APK: [validação Android](docs/mobile/VALIDACAO_ANDROID.md). No PowerShell com scripts bloqueados, use `npm.cmd`.
 
-**Próximas etapas:** [Mercado Pago permanece somente planejamento](docs/planos/PLANO_MERCADO_PAGO.md), sem SDK/checkout/webhook. A refatoração de logs por domínio foi implementada e publicada conforme [etapas e evidências](docs/auditoria/ETAPAS.md).
-
-**Android — 01/12/2026:** [APK, integração AWS e testes no Moto G60s](docs/mobile/VALIDACAO_ANDROID.md). Build reproduzível com JDK 21/SDK 35, API HTTPS incorporada, CORS nativo configurado e testes físicos/autenticados aprovados. Catálogo real ainda sem hotéis/quartos/guias cadastrados.
-
-**Registro histórico:** [entregas e pendências em 18/11/2026](docs/STATUS_E_PLANO_COMPLETO_2026-11-18.md), incluindo inventário das 40 tabelas. As afirmações datadas sobre frontend/deploy/testes não substituem o estado atual acima.
-
-**Atualização implantada em 16/11/2026:** CPF obrigatório e único, validação dos dígitos de CPF/CNPJ e nova coluna `tb_log.motivo` publicados na EC2/RDS existentes. API e banco conferidos por HTTPS, com 195 testes unitários/HTTP, 16 de integração local e 22 verificações operacionais aprovadas. [Alterações, backup, testes e migração](docs/ATUALIZACOES_2026-11-16.md). O frontend será desenvolvido em etapa posterior.
-
-**Deploy verificado em 29/10/2026:** [API/health](https://44.201.28.10/health) e [Swagger](https://44.201.28.10/api-docs/) disponíveis por HTTPS, com RDS privado, migração aplicada e 19 verificações operacionais aprovadas. Consulte o [registro do deploy e cuidados de operação](docs/DEPLOY_AWS_2026-10-29.md). O PDF de 28/10 é anterior a essa implantação.
-
-**Validação em 28/10/2026:** correções de segurança e integridade aplicadas; API e MySQL 8 executados em Docker. Veja [correções e execução local](docs/CORRECOES_E_DOCKER_2026-10-28.md) e a [avaliação anterior às correções](docs/AVALIACAO_PROJETO_2026-10-28.md).
+**Registros históricos:** os relatórios datados de outubro e novembro (auditoria L0–L6, correções F01–F07, deploy de 29/10, atualização de 16/11, PDF do Checkpoint 3) continuam em `docs/` e `entrega/` e descrevem o estado de cada etapa; o estado atual é o do documento acima.
 
 ## Acesso rápido
 
-**Entrega técnica atual:** [PDF final do Checkpoint 3, com identificação e imagens](entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.pdf) e [Word editável](entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.docx). A seção 14 apresenta dez evidências reais com legendas, data e responsável.
+**Entrega do Checkpoint 3 (histórica, 16/11/2026):** [PDF do Checkpoint 3, com identificação e imagens](entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.pdf) e [Word editável](entrega/HospedJa_Documento_Tecnico_Checkpoint3_2026-11-16.docx). A seção 14 apresenta dez evidências reais com legendas, data e responsável.
 
 | Documento | Para que serve |
 |---|---|
+| [Estado atual do projeto](docs/ESTADO_ATUAL.md) | Documento oficial da apresentação: funcionalidades, publicações e limites |
 | [Índice da documentação atual](docs/README.md) | Situação comprovada, documentos atuais e registros históricos |
 | [Resumo executivo](docs/RESUMO_EXECUTIVO.md) | O que foi feito, o que falta, pontos críticos |
 | [Revisão das partes 1–3](docs/REVISAO_GERAL.md) | Auditoria técnica e limites de validação |
@@ -38,23 +29,22 @@
 | [Roteiro AWS](aws/DEPLOY_AWS.md) | Procedimento EC2/RDS e limites de operação |
 | [Rotas e perfis](docs/ROTAS_E_PERMISSOES.md) | Contrato HTTP e permissões |
 
-## 1. O que já foi desenvolvido
+## 1. O que está funcionando
 
-- SQL MySQL 8 com **48 tabelas**, PK/FK, restrições, índices, seed local e migração aditiva 004 de auditoria.
-- API Node.js 22 + Express em camadas `routes → controllers → services → repositories`.
-- Cadastro/login/troca de senha; `bcrypt` com limite UTF-8, JWT revogado após troca de senha, Zod 4 e autorização.
-- Rotas de usuários, hotéis, quartos, guias, reservas em rascunho, pagamentos administrativos preliminares, ocorrências e revisão humana.
-- Auditoria em 13 domínios com sucesso na mesma transação do negócio, rollback obrigatório em falha crítica e falhas/negações em transação independente. `tb_log` preservada somente leitura à aplicação; Winston operacional sanitizado.
-- API/tela administrativa de logs com filtros, cursor assinado, detalhe, correlação, São Paulo/UTC e isolamento de hotéis de gestores.
-- [Arquivo legado](docs/auditoria/ARQUIVO_LEGADO.md) exclusivo ADMIN, com os 303 registros originais preservados da `tb_log`, incluindo os não mapeados; filtros, contagens e detalhes sanitizados.
-- Documentação `/api-docs/` (Swagger) e `/openapi.json`.
-- Testes unitários/HTTP (Jest/Supertest), integração opcional MySQL e laboratório TDD didático.
-- Dockerfile, Compose, CI GitHub Actions e roteiro AWS (EC2, RDS, SSM/HTTPS).
-- **Parte 4:** seis `.drawio`, PDF, roteiro de apresentação e issues/PR para colaboração.
+- **Conta:** cadastro de cliente e guia, login em duas etapas com código de 6 dígitos enviado por e-mail (Amazon SES), perfil, troca e recuperação de senha. Sessões revogadas ao trocar a senha.
+- **Catálogo e busca:** hospedagens, quartos e guias aprovados, com fotos, localização, filtros, autocomplete, histórico de pesquisas na conta e disponibilidade por datas.
+- **Reservas e pagamento:** total calculado no servidor, Checkout Pro do Mercado Pago (modo de teste), confirmação por consulta ao provedor, detalhe da reserva com linha do tempo e calendário.
+- **Passeios com guia:** solicitação, aceite ou recusa do guia e pagamento em reserva própria.
+- **Estornos e penalidades:** pedidos de estorno e ocorrências analisados por um ADMIN (decisão humana), com restrições e auditoria.
+- **Áreas profissionais:** cadastro de hospedagem em etapas (endereço pelo CEP), ficha do guia, fila de aprovação do ADMIN.
+- **Atendimento (SAC):** chatbot com IA (DeepSeek) nas telas logadas, com FAQ local como reserva.
+- **Favoritos, modo escuro** (claro, escuro ou do sistema) e **app Android** com o mesmo frontend.
+- **Auditoria:** eventos por domínio gravados na mesma transação da operação; tela de logs e arquivo legado só para ADMIN.
+- **Qualidade:** API em camadas `routes → controllers → services → repositories`, validação Zod 4, MySQL com 53 tabelas e migrações aditivas, 919 testes Jest/Supertest (cobertura acima de 80 % das linhas), 63 testes do frontend, Playwright, CI no GitHub Actions (API, MySQL, frontend e Android).
 
-## 2. O que NÃO está pronto
+## 2. Limites conhecidos
 
-Pesquisa por destino/datas, disponibilidade por período, cotação, reserva confirmada, pagamento/estorno Mercado Pago, regra de pagamento até 7 dias, DeepSeek, SAC por API, penalidades após análise humana e app mobile. Os painéis operacionais completos de hotel/guia/admin continuam futuros; a tela de logs e o arquivo legado estão disponíveis e a aprovação de guias permanece na API/Swagger. Favoritos ficam em memória. O responsável criou sua conta ADMIN real no RDS e confirmou acesso aos logs; o [guia de validação](docs/auditoria/GUIA_VALIDACAO.md) preserva as instruções operacionais.
+Pagamento só em modo de teste, sem webhook (a confirmação depende de consultar o Mercado Pago), uma única conta recebedora e sem repasse automático para hotéis e guias. A lista completa está em [docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md).
 
 ## 3. Estrutura resumida
 
@@ -118,19 +108,22 @@ Base URL: `http://localhost:3000/api/v1`. Autenticação: `Authorization: Bearer
 
 | Prefixo | Função atual |
 |---|---|
-| `/auth` | register, register/guide, login, password |
-| `/admin/guias` | listagem de pendentes, detalhes, aprovação e reprovação, somente ADMIN |
-| `/usuarios` | meu perfil, administração |
-| `/hoteis`, `/quartos`, `/guias` | CRUD com autorizações por papel |
-| `/reservas` | rascunhos pendentes e cancelamento restrito |
-| `/pagamentos` | leitura e criação administrativa preliminar |
-| `/ocorrencias` | registro, leitura e análise por ADMIN |
+| `/auth` | cadastro (cliente e guia), login, código por e-mail (`verify-2fa`), troca e recuperação de senha |
+| `/usuarios` | meu perfil e administração |
+| `/hoteis`, `/quartos`, `/guias` | catálogo público e manutenção pelos responsáveis |
+| `/reservas` | reservas de quarto, checkout, consulta de pagamento e cancelamento |
+| `/passeios` | contratação de guia |
+| `/pagamentos` | configuração pública, retorno do checkout e consultas autorizadas |
+| `/ocorrencias` | registro e análise de ocorrências |
+| `/favoritos`, `/pesquisas` | favoritos e histórico de busca da conta |
+| `/chatbot` | atendimento (SAC) |
+| `/admin` | cadastros, decisões humanas, estornos e auditoria (somente ADMIN) |
 
 O projeto mantém serviços e validações separados da camada HTTP. `src/docs/openapi.yaml` é a especificação detalhada.
 
-## 8. AWS: operação atual e registros históricos
+## 8. AWS: operação atual
 
-Frontend/backend atualizados em 30/11/2026 na EC2/RDS existentes, com migração 003 e verificação pública. [Aplicação](https://44.201.28.10/), [Swagger](https://44.201.28.10/api-docs/) e [registro da publicação atual](docs/correcoes-2026-11-30/CORRECOES.md). O [deploy de outubro](docs/DEPLOY_AWS_2026-10-29.md) é histórico. Custos efetivos e restauração completa de backups não foram auditados nesta atualização.
+Publicação atual em 03/12/2026 (`4f64f99`) pelo script oficial `docs/planos/p7/deploy-aws-p7.py`, a partir de um checkout limpo, com snapshot do RDS antes de migrações e versão anterior preservada para rollback. Segredos ficam só no SSM Parameter Store. [Aplicação](https://44.201.28.10/), [Swagger](https://44.201.28.10/api-docs/) e o histórico de cada publicação em [docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md). O [deploy de outubro](docs/DEPLOY_AWS_2026-10-29.md) é histórico.
 
 ## 9. GitHub: colaboração no repositório existente
 
@@ -146,7 +139,9 @@ Mantenha alterações locais preservadas antes de trocar de branch. Os workflows
 
 ## 10. Entrega para a disciplina
 
-`entrega/HospedJa_Checkpoint3_Documento_Unico.pdf` foi regenerado com os documentos atuais, seis diagramas e transcrições reais de testes/Docker/HTTP, além dos links da CI. Preencher a identificação acadêmica e confirmar se o professor exige capturas adicionais e fontes dos diagramas; veja [geração e conferência do PDF](docs/PDF_UNICO_E_ENTREGA.md). O comunicado oficial prevê documento + artefatos em **PDF único** e apresentação do grupo.
+**Checkpoint 4 (entrega final):** o documento oficial é [docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md), com o [roteiro, checklist e plano B da apresentação](docs/APRESENTACAO_03-12.md). O sistema publicado na AWS e o APK são a demonstração.
+
+**Checkpoint 3 (histórico):** `entrega/HospedJa_Checkpoint3_Documento_Unico.pdf` foi regenerado com os documentos atuais, seis diagramas e transcrições reais de testes/Docker/HTTP, além dos links da CI. Preencher a identificação acadêmica e confirmar se o professor exige capturas adicionais e fontes dos diagramas; veja [geração e conferência do PDF](docs/PDF_UNICO_E_ENTREGA.md). O comunicado oficial prevê documento + artefatos em **PDF único** e apresentação do grupo.
 
 **ProjectLibre/ClickUp:** não incluídos por solicitação da equipe. Isso não elimina eventual exigência oficial de atualização semanal no ProjectLibre; confirmar com o professor.
 
@@ -155,6 +150,6 @@ Mantenha alterações locais preservadas antes de trocar de branch. Os workflows
 - SQL parametrizado, bcrypt e JWT estão presentes, mas dependem de testes executados.
 - Sucessos críticos e negócio confirmam juntos; indisponibilidade da auditoria impede sucesso da operação. Falhas são gravadas após rollback em transação independente. Nenhum CPF, senha/hash, token ou mensagem integral entra nos diffs/motivos novos. O legado desconhecido é preservado, sem reconstrução por suposição.
 - Não rodar o seed do Compose em RDS ou produção. O bootstrap de administrador para AWS existe em `src/cli/bootstrap-admin.js`.
-- Testes locais, Docker, migração e publicação AWS foram revalidados em 30/11/2026. [Resultados e limites da correção](docs/correcoes-2026-11-30/CORRECOES.md); carga, restauração completa e funcionalidades futuras continuam pendentes.
+- Testes, migrações e publicação AWS foram revalidados em 03/12/2026 (veja [docs/ESTADO_ATUAL.md](docs/ESTADO_ATUAL.md)); testes de carga e restauração completa de backup continuam fora do recorte.
 
 Leia também [CONTRIBUTING.md](CONTRIBUTING.md) e [docs/REVISAO_GERAL.md](docs/REVISAO_GERAL.md) antes de abrir a primeira PR.
