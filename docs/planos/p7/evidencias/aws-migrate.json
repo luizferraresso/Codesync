@@ -1,6 +1,6 @@
 {
   "Status": "Success",
   "ResponseCode": 0,
-  "StandardOutputContent": "Validada migracao 004_domain_audit: tabelas setoriais, correlacao, legado e FKs preservadas.\nValidada migracao 005_professional_areas: rascunhos, versoes, fotos e recuperacao.\nBanco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, motivo do log e motivo de reprovacao de guia.\nGRANTS_OK tb_solicitacao_hospedagem,tb_idempotencia_profissional,tb_foto_guia,tb_recuperacao_senha\nPreflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004/005 e status basicos.\n",
+  "StandardOutputContent": "Validada migracao 004_domain_audit: tabelas setoriais, correlacao, legado e FKs preservadas.\nValidada migracao 005_professional_areas: rascunhos, versoes, fotos e recuperacao.\nBanco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, motivo do log e motivo de reprovacao de guia.\nGRANTS_OK tb_solicitacao_hospedagem,tb_idempotencia_profissional,tb_foto_guia,tb_recuperacao_senha,tb_favorito,tb_reserva,tb_reserva_status,tb_item_reserva,tb_pagamento,tb_pagamento_status,tb_atendimento,tb_mensagem\nPreflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004/005 e status basicos.\n",
   "StandardErrorContent": ""
 }

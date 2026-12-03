@@ -23,11 +23,11 @@ Android (Capacitor)        ─┘                              │
   - rate limit no login e na recuperação de senha.
 - **Auditoria:** eventos por domínio (13 destinos), gravados na mesma transação da operação; falha na auditoria desfaz a operação. Os 303 registros históricos estão preservados como somente leitura.
 
-## Publicação em produção (02/12/2026)
+## Publicação em produção (02/12/2026, atualizada em 03/12)
 
 | Etapa | Resultado |
 | --- | --- |
-| Commit publicado | `83ed227` (`main`, PR #14); histórico das atualizações abaixo |
+| Commit publicado | `8f8570f` (`main`, PRs #18 e #19 e chatbot SAC); histórico das atualizações abaixo |
 | Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
 | Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
 | Nginx | Limite de upload de 6 MB |
@@ -42,7 +42,8 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 11h41 | Commit `0f412b1` (PR #12): **novo design responsivo** no catálogo, galeria, autenticação, perfil e áreas profissionais; navegação e campos padronizados. CI verde (API, MySQL, Frontend e Android 15). Sem migração; pagamento permanece desligado. Candidato aprovado, preflight e verificação pública OK; versão anterior preservada para rollback. Conferência em navegador desktop/mobile sem operações de negócio |
 | Atualização 02/12, 13h42 | Commit `83ed227` (PR #14): **endereço preenchido pelo CEP** (ViaCEP, chamado do navegador e do APK; CSP `connect-src` com `https://viacep.com.br`), **localização pública** (bairro, cidade e UF) no catálogo e melhorias de navegação (aba Favoritos no lugar de Explorar, com redirecionamento), hospedagem, quartos, fotos ampliadas, formulários e reservas. CI verde na `main` (API, MySQL, Frontend e Android). Sem migração; pagamento continua desligado. Fluxo status → upload → deploy → verify: preflight e verificação pública OK; versão anterior preservada para rollback. Conferência pública só de leitura: CSP, localização sem campos privados, catálogo e detalhe em 390 e 1440 px. Detalhes em `docs/planos/design/cep-ux/README.md` |
 | Atualização 02/12, 17h54 | Commit `584434c` (PRs #15 e #16): **pagamento ligado** (`PAYMENTS_ENABLED=true`) com o Access Token no SSM. As credenciais de teste novas do Mercado Pago (`APP_USR-` da conta vendedora de teste) geram pagamentos com `live_mode=true`; o deploy usa `HOSPEDJA_MP_LIVE_MODE=true` e o recebedor obrigatório `HOSPEDJA_MP_COLLECTOR_ID` (User ID da conta vendedora de teste). Sem migração. Fluxo status → upload → deploy → verify: preflight e verificação pública OK (`habilitado=true`, checkout protegido 401); versão anterior preservada para rollback. Primeiro pagamento de teste feito pelo responsável com a conta compradora de teste: aprovado no Mercado Pago, retorno pelo IP aceito e reserva confirmada após "Verificar pagamento" |
-| APK | SHA-256 `9ee52b09693c8385…`, com CEP e as melhorias do PR #14, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas e 33 de interface), só com leitura em produção. Anterior: atualizado com design, favoritos, reserva e telas de pagamento; corrigido o corte no topo do Motorola e os insets do Android 15. Instalado no Moto G60s (Android 12), 4 testes instrumentados aprovados. SHA-256 `5ab565b45c21…`; histórico e limites das conferências em `docs/planos/design/IMPLEMENTACAO.md` |
+| Atualização 03/12, 00h25 | Commit `8f8570f`: **chatbot SAC** em modo FAQ (sem chave do DeepSeek no servidor; nenhuma chamada externa), **envio de foto sem corte em 15 s** e mensagens específicas (PR #19), e **correções da revisão** (PR #18): validade de 30 min no link do Mercado Pago, aprovação tardia conferida, link abandonado expira e libera o cancelamento, limites por conta e cadastro com 409 genérico. Snapshot `hospedja-pre-p1-20261203-0313`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_atendimento` e `tb_mensagem` (o preflight passou a exigi-lo); política IAM temporária removida. Deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401, chatbot exige login) |
+| APK | SHA-256 `38b839336adcbc36…`, do commit `8f8570f`, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas, 6 de design sem login, 8 das áreas profissionais, 8 autenticadas e 10 de CEP/UX com a sessão ADMIN), mais o chatbot aberto e fechado sem enviar mensagem; só leitura em produção. Anterior guardado em `entrega-mobile` (`…-anterior-pre-8f8570f.apk`) |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
 
@@ -95,7 +96,8 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 | Reservas, itens, histórico de status, pagamentos, ocorrências | **Em uso**; cobrança só no modo de teste do Mercado Pago, com a chave ligada |
 | Logs por domínio, controle e reconciliação da auditoria | **Em uso** |
 | Favoritos | **Em uso** (API `/api/v1/favoritos`) |
-| Pesquisas, avaliações, atendimento/mensagens (SAC), penalidades | **Só modelado** |
+| Atendimento e mensagens (SAC) | **Em uso** pelo chatbot em modo FAQ (`/api/v1/chatbot`); atendimento por operador ainda não |
+| Pesquisas, avaliações, penalidades | **Só modelado** |
 | Disponibilidade por datas, webhook, reconciliação, estorno | **Planejado**, fora desta entrega |
 
 ## Qualidade
