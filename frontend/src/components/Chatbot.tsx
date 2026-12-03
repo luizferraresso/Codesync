@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { api, type SacMessage } from '../api';
 import { ApiError, messageOf } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { OPEN_SAC_EVENT } from '../lib/sac';
 
 // Armazenamos somente o identificador da conversa, nunca o token nem as mensagens.
 const storageKey = (userId: string) => `hospedja.sac.${userId}`;
@@ -61,6 +62,12 @@ export default function Chatbot() {
   }, [userId]);
 
   useEffect(() => { if (open) bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, open, busy]);
+  // Atalhos como o do Perfil abrem este mesmo painel (ver lib/sac.ts).
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_SAC_EVENT, show);
+    return () => window.removeEventListener(OPEN_SAC_EVENT, show);
+  }, []);
   if (!visible) return null;
 
   const startNew = () => {

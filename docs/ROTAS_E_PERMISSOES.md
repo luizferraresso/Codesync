@@ -54,8 +54,11 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | GET | `/favoritos` | Autenticado | Lista os IDs das hospedagens favoritas da própria conta |
 | PUT | `/favoritos/:hotelId` | Autenticado | Favorita hospedagem publicada (idempotente; rascunho ou inexistente = 404; limite 200) |
 | DELETE | `/favoritos/:hotelId` | Autenticado | Remove dos favoritos da própria conta (idempotente) |
+| POST | `/chatbot/mensagem` | Autenticado, 20 mensagens/min por IP | SAC (chatbot): responde pelo FAQ local ou, com chave configurada no servidor, pelo DeepSeek; grava atendimento e mensagens da própria conta, com auditoria. `id_atendimento` só continua conversa ABERTA do próprio usuário |
+| GET | `/chatbot/atendimentos/:id/historico` | Somente o dono do atendimento | Histórico da conversa; de outro usuário responde 404 |
+| GET | `/chatbot/hoteis` | Autenticado | Hospedagens publicadas usadas como contexto do SAC (filtro opcional `cidade`) |
 
-Endereços, fotos, hóspedes, histórico, SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
+Hóspedes, histórico de pesquisas, atendimento por operador do SAC e reservas de guia estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado.
 
 ## Sessão, paginação e limites
 

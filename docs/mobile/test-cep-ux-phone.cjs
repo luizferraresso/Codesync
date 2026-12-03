@@ -145,9 +145,14 @@ const expect = req('@playwright/test').expect.configure({ timeout: 20000 });
     if (await login.isVisible()) {
       report.skipped.push('Sem sessão no aparelho: CEP, resumo da reserva e SAC não verificados; nenhum login foi feito pela automação.');
     } else {
-      await expect(page.getByText('Atendimento online (SAC)')).toBeVisible();
-      if (await page.getByRole('link', { name: /SAC/ }).count()) throw Error('SAC ainda leva a uma tela.');
-      check('Perfil: SAC informado como indisponível, sem link');
+      // Abrir o painel só lê o histórico (GET); nenhuma mensagem é enviada ao chatbot.
+      if (await page.getByText('Ainda não disponível').count()) throw Error('Perfil ainda diz que o SAC está indisponível.');
+      if (await page.getByRole('link', { name: /SAC/ }).count()) throw Error('SAC leva a outra tela.');
+      await page.getByRole('button', { name: /Atendimento online \(SAC\)/ }).click();
+      await expect(page.getByPlaceholder('Digite sua mensagem…')).toBeVisible();
+      await page.getByRole('button', { name: 'Fechar atendimento' }).click();
+      await expect(page.getByPlaceholder('Digite sua mensagem…')).toHaveCount(0);
+      check('Perfil: atalho do SAC abre e fecha o chatbot (nada enviado)');
       if (report.bookingHref) {
         await navigate(report.bookingHref.slice(1));
         const tomorrow = d => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
