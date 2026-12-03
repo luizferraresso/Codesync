@@ -165,6 +165,47 @@ const reservaCreate = z.object({
 }).strict().refine(x => x.checkout > x.checkin, 'Checkout deve ser posterior ao checkin')
   .refine(x => x.quantidade_quartos === undefined || x.id_tipo_quarto !== undefined, 'Informe o quarto');
 
+// Busca de hospedagens (Onde, Quando, Quem): só dados de lugar, período e número de pessoas.
+const SEARCH_MAX_NIGHTS = 30, SEARCH_MAX_DAYS_AHEAD = 365;
+const isoToday = () => new Date().toISOString().slice(0, 10);
+const plusDays = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+// 70 + 70 + separadores cabem em tb_pesquisa.destino (VARCHAR 150).
+const placeName = z.string().trim().min(2).max(70)
+  .regex(/^[\p{L}\p{N} .'()-]+$/u, 'Use apenas letras, numeros e espacos');
+const uf = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'UF invalida');
+function searchPeriod(x, ctx) {
+  if ((x.checkin === undefined) !== (x.checkout === undefined))
+    return ctx.addIssue({ code: 'custom', path: ['checkout'], message: 'Informe check-in e check-out juntos' });
+  if (x.checkin === undefined) return;
+  const today = isoToday();
+  if (x.checkin <= today) ctx.addIssue({ code: 'custom', path: ['checkin'], message: 'Check-in precisa ser a partir de amanha' });
+  if (x.checkin > plusDays(today, SEARCH_MAX_DAYS_AHEAD)) ctx.addIssue({ code: 'custom', path: ['checkin'], message: `Check-in em ate ${SEARCH_MAX_DAYS_AHEAD} dias` });
+  if (x.checkout <= x.checkin) ctx.addIssue({ code: 'custom', path: ['checkout'], message: 'Checkout deve ser posterior ao checkin' });
+  else if (x.checkout > plusDays(x.checkin, SEARCH_MAX_NIGHTS)) ctx.addIssue({ code: 'custom', path: ['checkout'], message: `No maximo ${SEARCH_MAX_NIGHTS} noites` });
+}
+const searchPlace = { cidade: placeName.optional(), uf: uf.optional(), bairro: placeName.optional() };
+const hotelSearch = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+  offset: z.coerce.number().int().min(0).max(1000000).default(0),
+  ...searchPlace,
+  checkin: date.optional(),
+  checkout: date.optional(),
+  hospedes: z.coerce.number().int().min(1).max(50).optional()
+}).strict().superRefine((x, ctx) => {
+  if ((x.uf || x.bairro) && !x.cidade) ctx.addIssue({ code: 'custom', path: ['cidade'], message: 'Informe a cidade' });
+  searchPeriod(x, ctx);
+});
+const destinationQuery = z.object({ q: z.string().trim().min(2).max(60) }).strict();
+// Histórico na conta: destino escolhido, datas e hóspedes (nunca texto livre).
+const searchHistoryCreate = z.object({
+  cidade: placeName,
+  uf,
+  bairro: placeName.nullable().optional(),
+  checkin: date,
+  checkout: date,
+  hospedes: z.number().int().min(1).max(50)
+}).strict().superRefine(searchPeriod);
+
 const reservaPatch = z.object({
   observacoes: optional(2000)
 }).strict();
@@ -226,6 +267,9 @@ module.exports = {
   guiaCreate,
   guiaPatch,
   reservaCreate,
+  hotelSearch,
+  destinationQuery,
+  searchHistoryCreate,
   reservaPatch,
   passeioCreate,
   pagamentoCreate,

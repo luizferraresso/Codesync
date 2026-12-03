@@ -1,5 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { api } from '../api';
+import { messageOf } from '../api/client';
+import SearchBar from '../components/SearchBar';
+import { bookingQuery, guestsLabel, parseSearch, periodLabel, searchError } from '../lib/search';
 import Logo from '../components/Logo';
 import Icon from '../components/Icon';
 import { Empty, ErrorNotice, Page } from '../components/Page';
@@ -35,8 +39,10 @@ function HotelCard({ hotel }: { hotel: HotelRecord }) {
   const { rooms, favorites, pendingFavorites, toggleFavorite } = useCatalog();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const rate = lowestRate(rooms, hotel.id_hotel);
+  const { pathname, search } = useLocation();
+  const bookingParams = bookingQuery(parseSearch(new URLSearchParams(search)));
+  const hotelUrl = `/app/hotel/${hotel.id_hotel}${bookingParams ? `?${bookingParams}` : ""}`;
+  const rate = hotel.oferta ? Number(hotel.oferta.valor_diaria) * hotel.oferta.quartos : lowestRate(rooms, hotel.id_hotel);
   const id = String(hotel.id_hotel);
   const liked = favorites.includes(id);
   const saving = pendingFavorites.includes(id);
@@ -44,18 +50,20 @@ function HotelCard({ hotel }: { hotel: HotelRecord }) {
   const onFavorite = () => user ? toggleFavorite(id) : navigate('/login', { state: { from: pathname } });
   return <article className="hotel-card">
     <div className="hotel-card-media">
-      <Link to={`/app/hotel/${hotel.id_hotel}`} aria-label={`Conhecer ${hotel.nome}`} tabIndex={-1}>
+      <Link to={hotelUrl} aria-label={`Conhecer ${hotel.nome}`} tabIndex={-1}>
         <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} cover fallback={<PhotoPlaceholder />} />
       </Link>
       <button type="button" aria-label={`${liked ? 'Remover dos' : 'Adicionar aos'} favoritos: ${hotel.nome}`} aria-pressed={liked} aria-busy={saving} disabled={saving} title={user ? undefined : 'Entre na sua conta para salvar favoritos'} onClick={onFavorite} className="favorite-button">
         <Icon name="heart" size={20} filled={liked} />
       </button>
     </div>
-    <Link to={`/app/hotel/${hotel.id_hotel}`} className="hotel-card-body">
+    <Link to={hotelUrl} className="hotel-card-body">
       <p className="eyebrow">{categoryLabel(hotel.categoria).toLocaleUpperCase('pt-BR')}</p>
       <h3>{hotel.nome}</h3>
       {place && <p className="hotel-place"><Icon name="pin" size={15} />{place}</p>}
-      <p className="hotel-price">{rate != null ? <>A partir de <strong>{money(rate)}</strong><span> / diária</span></> : 'Consulte os quartos'}</p>
+      <p className="hotel-price">{rate != null ? <>A partir de <strong>{money(rate)}</strong><span> / {hotel.oferta ? "noite" : "diária"}</span></> : 'Consulte os quartos'}</p>
+      {hotel.oferta?.total != null && <p className="search-offer-total">{money(hotel.oferta.total)} no total ({hotel.oferta.noites} {hotel.oferta.noites === 1 ? 'noite' : 'noites'})</p>}
+      {hotel.oferta && hotel.oferta.quartos > 1 && <p>{hotel.oferta.quartos} quartos</p>}
       <p className="hotel-description">{hotel.descricao || 'Conheça esta hospedagem.'}</p>
     </Link>
   </article>;
@@ -68,18 +76,37 @@ export function CatalogScreen({ favoritesOnly = false }: { favoritesOnly?: boole
   const { user } = useAuth();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('TODOS');
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const criteria = parseSearch(new URLSearchParams(search));
+  const searching = !favoritesOnly && Object.keys(criteria).length > 0;
+  const [results, setResults] = useState<HotelRecord[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchFailure, setSearchFailure] = useState('');
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    setResults([]); setSearchFailure(''); setSearchLoading(false);
+    if (!searching) return;
+    const invalid = searchError(criteria);
+    if (invalid) { setSearchFailure(invalid); return; }
+    const controller = new AbortController(); setSearchLoading(true);
+    api.searchHotels(criteria, controller.signal).then(rows => { if (!controller.signal.aborted) setResults(rows); })
+      .catch(e => { if (!controller.signal.aborted) setSearchFailure(messageOf(e)); })
+      .finally(() => { if (!controller.signal.aborted) setSearchLoading(false); });
+    return () => controller.abort();
+  }, [search, searching, revision]);
   const normalize = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const matches = hotels.filter(hotel => (!favoritesOnly || favorites.includes(String(hotel.id_hotel))) && (category === 'TODOS' || hotel.categoria === category) && normalize(`${hotel.nome} ${hotel.descricao ?? ''} ${placeOf(hotel.localizacao)}`).includes(normalize(query)));
+  const matches = (searching ? results : hotels).filter(hotel => (!favoritesOnly || favorites.includes(String(hotel.id_hotel))) && (category === 'TODOS' || hotel.categoria === category) && normalize(`${hotel.nome} ${hotel.descricao ?? ''} ${placeOf(hotel.localizacao)}`).includes(normalize(query)));
   const title = favoritesOnly ? 'Seus favoritos' : 'Para onde vamos hoje?';
-  const showList = ready || (!loading && !error);
+  const showList = searching ? !searchLoading && !searchFailure : ready || (!loading && !error);
 
   return <section className="catalog">
     <div className="mobile-brand"><Logo size={30} /><Link to={user ? '/app/profile' : '/login'} className="secondary-button compact">{user ? 'Meu perfil' : 'Entrar'}</Link></div>
     <header className="catalog-hero"><div className="catalog-hero-inner">
       <h1>{title}</h1>
       <p className="catalog-hero-copy">{user ? `Olá, ${user.nome.split(' ')[0]}! ` : ''}{favoritesOnly ? 'As hospedagens que você salvou, no site e no app.' : 'Hospedagens publicadas, com fotos, quartos e diárias.'}</p>
-      <label className="sr-only" htmlFor="hotel-search">Buscar hospedagem</label>
-      <div className="catalog-search"><Icon name="search" size={20} /><input id="hotel-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, descrição ou cidade" enterKeyHint="search" /></div>
+      {favoritesOnly ? <><label className="sr-only" htmlFor="hotel-search">Buscar hospedagem</label>
+      <div className="catalog-search"><Icon name="search" size={20} /><input id="hotel-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Nome, descrição ou cidade" enterKeyHint="search" /></div></> : <SearchBar criteria={criteria} />}
     </div></header>
     <div className="catalog-content">
       <div className="category-filters" role="group" aria-label="Categorias">
@@ -87,7 +114,9 @@ export function CatalogScreen({ favoritesOnly = false }: { favoritesOnly?: boole
       </div>
       {favoritesOnly && favoritesLoading && <p role="status" className="text-sm text-gray-500">Carregando seus favoritos…</p>}
       {favoriteError && <p role="alert" className="error-notice">{favoriteError}</p>}
-      <div className="results-heading"><div><h2 className="section-title">{favoritesOnly ? 'Hospedagens salvas' : 'Hospedagens'}</h2>{showList && <p aria-live="polite">{matches.length} {matches.length === 1 ? 'opção para conhecer' : 'opções para conhecer'}</p>}</div><CatalogStatus /></div>
+      <div className="results-heading"><div><h2 className="section-title">{favoritesOnly ? 'Hospedagens salvas' : searching ? `${matches.length} ${matches.length === 1 ? 'hospedagem livre' : 'hospedagens livres'} · ${periodLabel(criteria)} · ${guestsLabel(criteria.hospedes)}` : 'Hospedagens'}</h2>{showList && <p aria-live="polite">{matches.length} {matches.length === 1 ? 'opção para conhecer' : 'opções para conhecer'}</p>}</div>{searching ? <button type="button" className="secondary-button" onClick={() => navigate('/app/home')}>Limpar busca</button> : <CatalogStatus />}</div>
+      {searchLoading && <p role="status">Consultando hospedagens livres…</p>}
+      {searchFailure && <ErrorNotice message={searchFailure} retry={() => setRevision(r => r + 1)} />}
       {showList && (matches.length ? <div className={`hotel-grid ${matches.length === 1 ? 'single' : matches.length === 2 ? 'two' : ''}`}>{matches.map(hotel => <HotelCard key={hotel.id_hotel} hotel={hotel} />)}</div> : <Empty>
         <p>{hotels.length ? (favoritesOnly && !favorites.length ? 'Você ainda não salvou hospedagens. Toque no coração de uma hospedagem para guardá-la aqui.' : 'Nenhuma hospedagem encontrada com esses filtros.') : 'Ainda não há hospedagens cadastradas disponíveis. Volte em breve.'}</p>
         {(query || category !== 'TODOS') && <button type="button" className="secondary-button mt-5" onClick={() => { setQuery(''); setCategory('TODOS'); }}>Limpar filtros</button>}
@@ -101,7 +130,10 @@ export function CatalogScreen({ favoritesOnly = false }: { favoritesOnly?: boole
 
 function RoomCard({ room, hotelId, detail = false }: { room: RoomRecord; hotelId: string; detail?: boolean }) {
   const facts = roomFacts(room);
-  const booking = `/app/booking?quarto=${encodeURIComponent(room.id_tipo_quarto)}`;
+  const { search } = useLocation();
+  const params = bookingQuery(parseSearch(new URLSearchParams(search)));
+  const suffix = params ? `?${params}` : '';
+  const booking = `/app/booking?quarto=${encodeURIComponent(room.id_tipo_quarto)}${params ? `&${params}` : ""}`;
   return <article className={`card room-card ${detail ? 'is-detail' : ''}`}>
     <PublishedPhotos resource="quartos" id={room.id_tipo_quarto} title={room.nome} version={room.versao} cover={!detail} fallback={<PhotoPlaceholder />} />
     <div className="room-card-body">
@@ -109,9 +141,9 @@ function RoomCard({ room, hotelId, detail = false }: { room: RoomRecord; hotelId
       {facts.length > 0 && <ul className="room-facts" aria-label="Características do quarto">{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
       {detail && <p className="detail-prose">{room.descricao || 'Descrição não informada.'}</p>}
       <p className="room-price">{money(room.valor_diaria)}<span> / diária de referência</span></p>
-      {detail && <><Link className="primary-button" to={booking}>Reservar este quarto</Link><p className="text-sm text-gray-500">O total é calculado na reserva. Ainda não há consulta de disponibilidade por data.</p></>}
+      {detail && <><Link className="primary-button" to={booking}>Reservar este quarto</Link><p className="text-sm text-gray-500">O total é calculado na reserva. A disponibilidade nas datas é conferida ao reservar.</p></>}
     </div>
-    {!detail && <div className="room-actions"><Link className="primary-button" to={booking} aria-label={`Reservar ${room.nome}`}>Reservar</Link><Link className="secondary-button" to={`/app/hotel/${hotelId}/room/${room.id_tipo_quarto}`}>Ver detalhes</Link></div>}
+    {!detail && <div className="room-actions"><Link className="primary-button" to={booking} aria-label={`Reservar ${room.nome}`}>Reservar</Link><Link className="secondary-button" to={`/app/hotel/${hotelId}/room/${room.id_tipo_quarto}${suffix}`}>Ver detalhes</Link></div>}
   </article>;
 }
 
@@ -139,6 +171,7 @@ function AboutHotel({ hotel }: { hotel: HotelRecord }) {
 
 export function HotelDetailScreen({ roomsOnly = false, roomOnly = false }: { roomsOnly?: boolean; roomOnly?: boolean }) {
   const { id, roomId } = useParams();
+  const { search } = useLocation();
   const { hotels, rooms, loading, error, ready } = useCatalog();
   const hotel = hotels.find(item => String(item.id_hotel) === id);
   const matches = rooms.filter(room => String(room.id_hotel) === id && (!roomOnly || String(room.id_tipo_quarto) === roomId));
@@ -147,7 +180,7 @@ export function HotelDetailScreen({ roomsOnly = false, roomOnly = false }: { roo
   const place = placeOf(hotel?.localizacao);
   const goToRooms = () => { const target = document.getElementById('quartos'); target?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); target?.focus({ preventScroll: true }); };
   const title = roomOnly ? (matches[0]?.nome || 'Detalhes do quarto') : roomsOnly ? 'Quartos' : hotel?.nome || 'Hospedagem';
-  return <Page wide={!roomOnly} title={title} back={roomsOnly || roomOnly ? `/app/hotel/${id}` : '/app/home'}>
+  return <Page wide={!roomOnly} title={title} back={roomsOnly || roomOnly ? `/app/hotel/${id}${search}` : `/app/home${search}`}>
     <CatalogStatus quiet />
     {showContent && (!hotel ? <Empty>Hospedagem não encontrada ou indisponível.</Empty> : <>
       {!roomsOnly && !roomOnly && <>
@@ -164,10 +197,10 @@ export function HotelDetailScreen({ roomsOnly = false, roomOnly = false }: { roo
         </div>
         <PublishedPhotos resource="hoteis" id={hotel.id_hotel} title={hotel.nome} version={hotel.versao} fallback={<PhotoPlaceholder />} />
         <AboutHotel hotel={hotel} />
-        <div id="quartos" tabIndex={-1} className="rooms-anchor"><h2 className="section-title">Quartos</h2><p className="text-sm text-gray-500 mt-1">{matches.length === 1 ? '1 opção' : `${matches.length} opções`} · diárias de referência, sem consulta de disponibilidade por data.</p></div>
+        <div id="quartos" tabIndex={-1} className="rooms-anchor"><h2 className="section-title">Quartos</h2><p className="text-sm text-gray-500 mt-1">{matches.length === 1 ? '1 opção' : `${matches.length} opções`} · diárias de referência, a disponibilidade nas datas é conferida ao reservar.</p></div>
       </>}
       {matches.length ? <div className={roomOnly ? 'room-detail' : 'room-grid'}>{matches.map(room => <RoomCard key={room.id_tipo_quarto} room={room} hotelId={id!} detail={roomOnly} />)}</div> : <Empty>Nenhum quarto disponível para consulta.</Empty>}
-      <p className="text-xs text-gray-500">Os valores são diárias de referência do catálogo. O total é calculado pelo servidor ao criar a reserva. Ainda não há bloqueio de vagas por período.</p>
+      <p className="text-xs text-gray-500">Os valores são diárias de referência do catálogo. O total é calculado pelo servidor ao criar a reserva. A disponibilidade nas datas é conferida ao reservar.</p>
     </>)}
   </Page>;
 }

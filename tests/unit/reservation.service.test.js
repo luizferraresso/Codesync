@@ -3,6 +3,8 @@ jest.mock('../../src/audit/mutation',()=>({wrap:fn=>fn}));
 jest.mock('../../src/config/database',()=>({execute:jest.fn(),getConnection:jest.fn()}));
 jest.mock('../../src/repositories/reservation.repository');
 jest.mock('../../src/repositories/tour.repository');
+jest.mock('../../src/services/availability.service',()=>({...jest.requireActual('../../src/services/availability.service'),occupied:jest.fn()}));
+const availability=require('../../src/services/availability.service');
 const pool=require('../../src/config/database');
 const repo=require('../../src/repositories/reservation.repository');
 const tours=require('../../src/repositories/tour.repository');
@@ -15,6 +17,7 @@ beforeEach(()=>{
   pool.getConnection.mockResolvedValue(tx); repo.statusId.mockResolvedValue('1');
   repo.find.mockResolvedValue({id_usuario:'2',status_codigo:'PENDENTE'});repo.blockingPayment.mockResolvedValue(false);
   tours.forReservations.mockResolvedValue([]);tours.cancelForReservation.mockResolvedValue(0);
+  availability.occupied.mockResolvedValue(new Map());
 });
 test('listagem delega escopo do usuario',async()=>{repo.listFor.mockResolvedValue([]);expect(await service.list(client)).toEqual([]);expect(repo.listFor).toHaveBeenCalledWith(client);});
 test('leitura recusa reserva de outro cliente',async()=>{repo.find.mockResolvedValue({id_usuario:'9'});await expect(service.get(client,'5')).rejects.toMatchObject({status:403});});
@@ -86,6 +89,20 @@ describe('reserva com quarto: preço calculado no servidor',()=>{
     if(status==='erro') await result.toThrow('Valor monetario invalido'); else await result.toMatchObject({status});
     expect(tx.rollback).toHaveBeenCalled();
     expect(tx.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO tb_reserva '))).toBe(false);
+  });
+  test('disponibilidade por data: bloqueia o quarto e recusa sem vaga no período (409)',async()=>{
+    repo.roomForBooking.mockResolvedValue(room());
+    availability.occupied.mockResolvedValue(new Map([['8',2]]));
+    await expect(service.create(client,data())).rejects.toMatchObject({status:409,code:'QUARTO_SEM_VAGA'});
+    expect(repo.roomForBooking).toHaveBeenCalledWith('8',tx,true);
+    expect(availability.occupied).toHaveBeenCalledWith(['8'],'2099-01-01','2099-01-04',{tx,lock:true});
+    expect(tx.execute.mock.calls.some(([sql])=>sql.includes('INSERT INTO tb_reserva '))).toBe(false);
+  });
+  test('disponibilidade por data: aceita quando sobram quartos livres no período',async()=>{
+    repo.roomForBooking.mockResolvedValue(room());repo.items.mockResolvedValue([]);
+    availability.occupied.mockResolvedValue(new Map([['8',1]]));
+    await service.create(client,data());
+    expect(tx.commit).toHaveBeenCalled();
   });
   test('total acima do limite do banco é recusado',async()=>{
     repo.roomForBooking.mockResolvedValue(room({valor_diaria:'9999999999.99',quantidade_disponivel:10,capacidade:10}));

@@ -34,6 +34,46 @@ components:
       bearerFormat: JWT
       description: Token retornado por POST /api/v1/auth/login. Trocar a senha revoga tokens anteriores; autentique novamente.
   schemas:
+    HotelOferta:
+      type: object
+      properties:
+        id_tipo_quarto: {type: string}
+        nome: {type: string}
+        capacidade: {type: integer}
+        quartos: {type: integer, minimum: 1, maximum: 10}
+        valor_diaria: {type: string, description: Diária de uma unidade; preço por noite do grupo = diária vezes quartos}
+        noites: {type: integer, nullable: true}
+        total: {type: string, nullable: true}
+    DestinoBusca:
+      type: object
+      properties:
+        tipo: {type: string, enum: [CIDADE, BAIRRO]}
+        cidade: {type: string}
+        uf: {type: string}
+        bairro: {type: string, nullable: true}
+        rotulo: {type: string}
+        hoteis: {type: integer}
+    PesquisaCriar:
+      type: object
+      additionalProperties: false
+      required: [cidade, uf, checkin, checkout, hospedes]
+      properties:
+        cidade: {type: string, minLength: 2, maxLength: 70}
+        uf: {type: string, pattern: '^[A-Za-z]{2}$'}
+        bairro: {type: string, minLength: 2, maxLength: 70, nullable: true}
+        checkin: {type: string, format: date, description: De amanhã até 365 dias em UTC}
+        checkout: {type: string, format: date, description: Posterior ao checkin e até 30 noites}
+        hospedes: {type: integer, minimum: 1, maximum: 50}
+    PesquisaRecente:
+      type: object
+      properties:
+        id_pesquisa: {type: string}
+        cidade: {type: string}
+        uf: {type: string}
+        bairro: {type: string, nullable: true}
+        checkin: {type: string, format: date}
+        checkout: {type: string, format: date}
+        hospedes: {type: integer, minimum: 1, maximum: 50}
     LegacyAuditEvent:
       type: object
       description: Registro original preservado da tb_log. Textos livres e dados pessoais não são expostos; campos desconhecidos permanecem nulos.
@@ -1072,6 +1112,30 @@ paths:
       - name: offset
         in: query
         schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}
+      - name: cidade
+        in: query
+        description: Cidade exata, sem acento ou diferença de caixa
+        schema: {type: string, minLength: 2, maxLength: 70}
+      - name: uf
+        in: query
+        description: UF; exige cidade
+        schema: {type: string, pattern: "^[A-Za-z]{2}$"}
+      - name: bairro
+        in: query
+        description: Bairro exato; exige cidade
+        schema: {type: string, minLength: 2, maxLength: 70}
+      - name: checkin
+        in: query
+        description: De amanhã até 365 dias, em UTC; exige checkout
+        schema: {type: string, format: date}
+      - name: checkout
+        in: query
+        description: Posterior ao checkin, no máximo 30 noites; exige checkin
+        schema: {type: string, format: date}
+      - name: hospedes
+        in: query
+        description: Hóspedes; calcula até 10 quartos do mesmo tipo para acomodar o grupo
+        schema: {type: integer, minimum: 1, maximum: 50}
       tags:
       - Hospedagens
       summary: Lista pública de registros ativos
@@ -1084,7 +1148,15 @@ paths:
                 type: object
                 properties:
                   data:
-                    description: Resultado do endpoint
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id_hotel: {type: string}
+                        nome: {type: string}
+                        localizacao: {type: object, nullable: true}
+                        oferta:
+                          $ref: '#/components/schemas/HotelOferta'
         '401':
           $ref: '#/components/responses/Erro'
         '403':
@@ -1095,7 +1167,7 @@ paths:
           $ref: '#/components/responses/Erro'
         '422':
           $ref: '#/components/responses/Erro'
-      description: "Aceita JWT opcional para visualização administrativa. Cada hospedagem traz `localizacao` com `bairro`, `cidade` e `uf` do endereço comercial aprovado (ou `null`); rua, número, complemento e CEP não são publicados."
+      description: "Filtro estrito (campos desconhecidos ou inválidos retornam 422). Com filtros, apenas hotéis com oferta compatível, ordenados por preço por noite. Sem datas, noites e total são nulos. Aceita JWT opcional para visualização administrativa. Cada hospedagem traz `localizacao` com `bairro`, `cidade` e `uf` do endereço comercial aprovado (ou `null`); rua, número, complemento e CEP não são publicados."
     post:
       tags:
       - Hospedagens
@@ -1128,6 +1200,94 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/HotelCriar'
+  /api/v1/hoteis/destinos:
+    get:
+      tags: [Hospedagens]
+      summary: Sugere cidades e bairros de hotéis publicados
+      description: Até 8 sugestões, sem acento ou diferença de caixa. Limite de 60/min por IP (429 MUITAS_BUSCAS).
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema: {type: string, minLength: 2, maxLength: 60}
+      responses:
+        '200':
+          description: Destinos publicados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 8
+                    items: {$ref: '#/components/schemas/DestinoBusca'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '429': {$ref: '#/components/responses/Erro'}
+  /api/v1/pesquisas:
+    get:
+      tags: [Hospedagens]
+      summary: Lista as 5 buscas recentes da própria conta
+      description: Sem repetidas e sem check-in vencido; nunca contém texto livre.
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Histórico próprio
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 5
+                    items: {$ref: '#/components/schemas/PesquisaRecente'}
+        '401': {$ref: '#/components/responses/Erro'}
+    post:
+      tags: [Hospedagens]
+      summary: Registra busca estruturada na própria conta
+      description: Transação auditada (USUARIO), sem destino/datas no log; até 5 recentes sem repetidas. 30/min por conta (MUITAS_BUSCAS).
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PesquisaCriar'}
+      responses:
+        '201':
+          description: Histórico atualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/PesquisaRecente'}
+        '401': {$ref: '#/components/responses/Erro'}
+        '422': {$ref: '#/components/responses/Erro'}
+        '429': {$ref: '#/components/responses/Erro'}
+        '503': {$ref: '#/components/responses/Erro'}
+    delete:
+      tags: [Hospedagens]
+      summary: Limpa todo o histórico da própria conta
+      description: Transação auditada no domínio USUARIO. 30/min por conta (MUITAS_BUSCAS).
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Histórico apagado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      apagadas: {type: integer}
+        '401': {$ref: '#/components/responses/Erro'}
+        '429': {$ref: '#/components/responses/Erro'}
+        '503': {$ref: '#/components/responses/Erro'}
   /api/v1/hoteis/{id}:
     get:
       tags:
@@ -1833,6 +1993,8 @@ paths:
           $ref: '#/components/responses/Erro'
         '409':
           $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
         '422':
           $ref: '#/components/responses/Erro'
       security:
@@ -1843,7 +2005,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReservaCriar'
-      description: Sem precificação, sem estoque e sem pagamento efetivo.
+      description: "Cria reserva PENDENTE. Com quarto, calcula o total no servidor e confere publicação, capacidade e disponibilidade nas datas sob bloqueio; 409 QUARTO_SEM_VAGA se não houver vaga. Sem quarto, rascunho de valor zero. Limite de 10 por minuto por conta (429 MUITAS_RESERVAS)."
   /api/v1/reservas/{id}:
     get:
       tags:
@@ -1970,7 +2132,7 @@ paths:
         PROVEDOR_INDISPONIVEL. Link vencido que ainda está em conferência (folga de 5 minutos ou Pix/boleto em
         processamento) responde 409 PAGAMENTO_EM_VERIFICACAO. Limite de 10 por minuto por conta (429).
         Passeio com guia: só depois que o guia aceitar (antes disso, 409 AGUARDANDO_ACEITE_GUIA); o valor é a diária
-        do guia congelada na solicitação.
+        do guia congelada na solicitação. Para hospedagem, reconfere vaga sob bloqueio; 409 QUARTO_SEM_VAGA se outro cliente ocupou o quarto nessas datas.
       security:
       - bearerAuth: []
       parameters:

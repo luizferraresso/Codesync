@@ -13,7 +13,8 @@ const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
 const nonce = `checkout-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 let owner, other, hotelId, roomId, hiddenRoomId;
 const userIds = [], reservationIds = [];
-const booking = (extra = {}) => ({ checkin: '2099-03-10', checkout: '2099-03-13', quantidade_hospedes: 3, id_tipo_quarto: roomId, quantidade_quartos: 2, ...extra });
+let bookingDay = 0;
+const booking = (extra = {}) => ({ checkin: `2099-03-${String(bookingDay).padStart(2, '0')}`, checkout: `2099-03-${String(bookingDay + 3).padStart(2, '0')}`, quantidade_hospedes: 3, id_tipo_quarto: roomId, quantidade_quartos: 2, ...extra });
 const payment = (ref, extra = {}) => ({ id: `${Date.now()}${Math.floor(Math.random() * 1000)}`, status: 'approved', transaction_amount: 1503, currency_id: 'BRL',
   external_reference: ref, live_mode: false, collector_id: '1', payment_type_id: 'credit_card', date_approved: '2026-12-02T10:00:00.000-03:00', ...extra });
 async function reserve(extra) {
@@ -47,6 +48,7 @@ async function payments(id) {
     hiddenRoomId = String(hidden.insertId);
   });
   beforeEach(() => {
+    bookingDay += 4;
     mp.createPreference.mockImplementation(async (_pref, key) => ({ id: `pref-${key}`, url: `https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=${key}` }));
     mp.searchPayments.mockResolvedValue([]);
   });

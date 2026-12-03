@@ -26,12 +26,13 @@ async function anyPayment(id, tx = pool) {
   return rows.length > 0;
 }
 // Quarto e hotel para cotar a reserva, com os campos de publicação dos dois.
-async function roomForBooking(id, tx = pool) {
+// lock=true bloqueia o tipo de quarto (FOR UPDATE): serializa reservas e checkouts do mesmo quarto.
+async function roomForBooking(id, tx = pool, lock = false) {
   const [rows] = await tx.execute(
     `SELECT q.id_tipo_quarto, q.id_hotel, q.nome, q.capacidade, q.valor_diaria, q.quantidade_disponivel, q.status,
             q.estado_publicacao, q.publicado_legado, h.nome AS hotel_nome, h.status AS hotel_status,
             h.estado_publicacao AS hotel_estado_publicacao, h.publicado_legado AS hotel_publicado_legado
-     FROM tb_tipo_quarto q JOIN tb_hotel h ON h.id_hotel = q.id_hotel WHERE q.id_tipo_quarto = ?`, [id]);
+     FROM tb_tipo_quarto q JOIN tb_hotel h ON h.id_hotel = q.id_hotel WHERE q.id_tipo_quarto = ?${lock ? ' FOR UPDATE OF q' : ''}`, [id]);
   return rows[0] || null;
 }
 async function items(id, tx = pool) {

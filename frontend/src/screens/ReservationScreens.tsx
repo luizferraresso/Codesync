@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
-import { messageOf } from '../api/client';
+import { ApiError, messageOf } from '../api/client';
 import type { HotelRecord, ReservationRecord, RoomRecord } from '../api/types';
 import { Empty, ErrorNotice, Page } from '../components/Page';
+import { parseSearch, searchError } from '../lib/search';
 import { draftError } from '../lib/validation';
 import { money, plural, reservationState, roomFacts, shortDate, timeRange, tourState } from '../lib/format';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -59,7 +60,7 @@ export function ReservationsListScreen() {
   return <Page title="Minhas reservas"><div className="flex flex-wrap gap-3"><Link to="/app/home" className="primary-button text-center">Escolher hospedagem e quarto</Link>
     <Link to="/app/booking" className="secondary-button text-center">Criar rascunho de reserva</Link>
     </div>
-    <p className="notice">Escolha um quarto na página da hospedagem para reservar com o valor calculado.{config?.habilitado ? ' O pagamento é feito pelo Mercado Pago (ambiente de teste).' : ' O pagamento online ainda não está disponível.'} Não há bloqueio de vagas por data. Passeios com guia aparecem aqui como reservas separadas.</p>
+    <p className="notice">Escolha um quarto na página da hospedagem para reservar com o valor calculado.{config?.habilitado ? ' O pagamento é feito pelo Mercado Pago (ambiente de teste).' : ' O pagamento online ainda não está disponível.'} A disponibilidade nas datas é conferida ao reservar. Passeios com guia aparecem aqui como reservas separadas.</p>
     {notice && <p role="status" className="notice">{notice}</p>}
     {loading && <p role="status" className="text-sm text-gray-500">Consultando suas reservas…</p>}
     {error && <ErrorNotice message={error} retry={() => void load()} />}
@@ -89,13 +90,15 @@ export function DraftScreen() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const roomId = params.get('quarto');
+  const parsed = parseSearch(params);
+  const initial = searchError(parsed) ? {} : parsed;
   const validRoom = roomId !== null && /^[1-9]\d{0,19}$/.test(roomId);
   const [room, setRoom] = useState<RoomRecord | null>(null);
   const [hotel, setHotel] = useState<HotelRecord | null>(null);
   const [roomError, setRoomError] = useState('');
-  const [checkin, setCheckin] = useState('');
-  const [checkout, setCheckout] = useState('');
-  const [guests, setGuests] = useState(1);
+  const [checkin, setCheckin] = useState(initial.checkin ?? '');
+  const [checkout, setCheckout] = useState(initial.checkout ?? '');
+  const [guests, setGuests] = useState(initial.hospedes ?? 1);
   const [rooms, setRooms] = useState(1);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
@@ -109,7 +112,9 @@ export function DraftScreen() {
     (async () => {
       try {
         const found = await api.room(roomId, controller.signal);
+        if (controller.signal.aborted) return;
         setRoom(found);
+        setRooms(Math.min(10, Math.max(1, Math.ceil((initial.hospedes ?? 1) / found.capacidade))));
         setHotel(await api.hotel(String(found.id_hotel), controller.signal));
       } catch (e) { if (!controller.signal.aborted) setRoomError(messageOf(e)); }
     })();
@@ -131,7 +136,7 @@ export function DraftScreen() {
       setCreated(await api.createDraft({ checkin, checkout, quantidade_hospedes: guests, observacoes: notes || null,
         ...(room ? { id_tipo_quarto: String(room.id_tipo_quarto), quantidade_quartos: rooms } : {}) }));
     }
-    catch (e) { setError(messageOf(e)); }
+    catch (e) { setError(e instanceof ApiError && e.code === 'QUARTO_SEM_VAGA' ? 'Este quarto não está mais livre nessas datas. Escolha outras datas ou outro quarto.' : messageOf(e)); }
     finally { setLoading(false); }
   }
   if (created) {
@@ -181,7 +186,7 @@ export function DraftScreen() {
           <div className="is-total"><dt>Estimativa total</dt><dd>{quote ? money(quote.total) : '—'}</dd></div>
         </dl>
         {quote && <p className="text-sm text-gray-700">Estimativa: {quote.nights} noite(s) × {rooms} quarto(s) = <strong>{money(quote.total)}</strong>. O valor final é calculado pelo servidor.</p>}
-        <p className="text-xs text-gray-500">Ao salvar, a reserva fica <strong>aguardando pagamento</strong>; ela só é confirmada depois que o pagamento for aprovado. Não há consulta de disponibilidade por data.</p>
+        <p className="text-xs text-gray-500">Ao salvar, a reserva fica <strong>aguardando pagamento</strong>; ela só é confirmada depois que o pagamento for aprovado. A disponibilidade nas datas é conferida ao reservar.</p>
       </section>}
       {!room && <p className="text-xs text-gray-500">Um rascunho guarda só as datas e os hóspedes: não escolhe quarto, não tem valor e não reserva nada.</p>}
       <button className="primary-button" disabled={loading}>{loading ? 'Salvando…' : room ? 'Reservar' : 'Salvar rascunho'}</button>

@@ -70,7 +70,19 @@ export interface GuideRegistrationResult {
 
 export type ProfilePatch = Pick<User, 'nome' | 'telefone' | 'data_nascimento'>;
 
+export interface HotelOffer {
+  id_tipo_quarto: string; nome: string; capacidade: number; quartos: number;
+  valor_diaria: string; noites: number | null; total: string | null;
+}
+export interface Destination {
+  tipo: 'CIDADE' | 'BAIRRO'; cidade: string; uf: string; bairro: string | null; hoteis: number; rotulo: string;
+}
+export interface SearchHistoryItem {
+  id_pesquisa: string; cidade: string; uf: string; bairro: string | null; checkin: string; checkout: string; hospedes: number;
+}
+
 export interface HotelRecord {
+  oferta?: HotelOffer;
   versao?: number;
   estado_publicacao?: string | null;
   publicado_legado?: boolean | number;

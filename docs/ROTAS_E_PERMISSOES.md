@@ -29,6 +29,10 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | GET | `/usuarios/:id` | ADMIN | Obtém perfil sem hash |
 | PATCH | `/usuarios/:id/status` | ADMIN | Altera status da conta |
 | GET | `/hoteis`, `/hoteis/:id` | Público | Lista ativos; ADMIN vê também inativos |
+| GET | `/hoteis/destinos?q=` | Público; 60/min por IP | Até 8 cidades/bairros de hotéis publicados, sem acento e sem diferenciar caixa; q entre 2 e 60 caracteres |
+| GET | `/pesquisas` | Autenticado | Até 5 buscas recentes da própria conta, sem duplicadas, com destino, datas e hóspedes |
+| POST | `/pesquisas` | Autenticado; 30/min por conta | Registra destino escolhido e período; nunca texto livre; transação auditada no domínio USUARIO |
+| DELETE | `/pesquisas` | Autenticado; 30/min por conta | Apaga todo o histórico da própria conta, com auditoria |
 | POST | `/hoteis` | ADMIN | Cria hotel |
 | PATCH | `/hoteis/:id` | ADMIN ou gestor associado | Atualiza dados autorizados |
 | DELETE | `/hoteis/:id` | ADMIN | Desativação lógica |
@@ -43,10 +47,10 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | PATCH | `/guias/:id` | ADMIN ou próprio guia interno | Guia não edita aprovação nem status |
 | DELETE | `/guias/:id` | ADMIN ou próprio guia interno | Desativação lógica |
 | GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas). Reserva de passeio traz o bloco `passeio` (guia, data, situação); contato do guia só depois do pagamento. O detalhe (`/reservas/:id`) de reserva de quarto traz `hospedagem` (hotel, horários, bairro/cidade/UF) e `pago_em`; endereço completo e telefone/e-mail do hotel só com a reserva paga (CONFIRMADA ou CONCLUIDA) |
-| POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação e a capacidade e calcula o total; sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
+| POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação, a capacidade e a disponibilidade nas datas sob bloqueio e calcula o total (409 `QUARTO_SEM_VAGA`); limite de 10 reservas/min por conta (429 `MUITAS_RESERVAS`); sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
 | PATCH | `/reservas/:id` | Proprietário ou ADMIN | Edita observações de pendente |
 | DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela reserva PENDENTE sem pagamento pendente ou aprovado (tentativas recusadas/expiradas não impedem). Com pagamento ligado, confere antes o Mercado Pago (503 sem resposta). 30/min por conta |
-| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga, checkout em andamento, link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`) ou passeio ainda sem aceite do guia (`AGUARDANDO_ACEITE_GUIA`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
+| POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 `QUARTO_SEM_VAGA` se perdeu a vaga (reconferida sob bloqueio antes do pagamento); 409 para reserva não pendente, sem total, já paga, checkout em andamento, link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`) ou passeio ainda sem aceite do guia (`AGUARDANDO_ACEITE_GUIA`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
 | GET | `/reservas/:id/pagamento` | Proprietário ou ADMIN | Consulta o Mercado Pago e aplica a transição conferida (aprovado confirma a reserva, inclusive aprovação tardia numa tentativa anterior; link vencido sem pagamento expira); nunca devolve o ID da transação externa. 30/min por conta |
 | POST | `/passeios` | Autenticado | Solicita passeio com guia: cria uma reserva própria do passeio (PENDENTE, sem quarto) e a contratação em `tb_reserva_guia`. Exige `Idempotency-Key` (UUID). Valor = diária do guia, lida no servidor e congelada (preço do cliente: 422). Só guia interno aprovado, ativo, publicado e com diária (senão 404); não contrata a si mesmo; data de amanhã até 180 dias; 409 para dia já ocupado, solicitação repetida ou 5 pendentes. 10/min por conta |
 | GET | `/minhas-hospedagens/:hotelId/reservas` | GESTOR_HOSPEDAGEM com vínculo ativo ao hotel, ou ADMIN | Só leitura. Outro hotel: 404; outros perfis: 403. Filtros `de`, `ate` (AAAA-MM-DD, até 366 dias; padrão: 30 dias atrás a ~6 meses) e `status`; até 100 reservas. Hóspede: nome completo, e-mail, telefone e observações só em reserva paga; nas demais, o primeiro nome. Nunca CPF |
@@ -68,13 +72,15 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | GET | `/chatbot/atendimentos/:id/historico` | Somente o dono do atendimento | Histórico da conversa; de outro usuário responde 404 |
 | GET | `/chatbot/hoteis` | Autenticado | Hospedagens publicadas usadas como contexto do SAC (filtro opcional `cidade`) |
 
-Hóspedes, histórico de pesquisas e atendimento por operador do SAC estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado. Reservas de guia (`tb_reserva_guia`) passaram a ser usadas pelo passeio com guia (rotas acima).
+Hóspedes e atendimento por operador do SAC estão modelados em MySQL, **mas não receberam CRUD HTTP nesta primeira versão de API**. Não confundir estrutura de banco preparada com endpoint implementado. Reservas de guia (`tb_reserva_guia`) passaram a ser usadas pelo passeio com guia (rotas acima).
 
 ## Sessão, paginação e limites
 
 JWT `sv` deve corresponder a `tb_usuario.token_version`; conta precisa estar ativa. O papel vem do banco. Após trocar a senha, fazer novo login. Bcrypt/cadastro/troca limitam senhas novas a 72 bytes UTF-8, com mínimo de 10 caracteres.
 
-GET das listas `/hoteis`, `/quartos` e `/guias` aceita `limit` de 1 a 100 (padrão 100) e `offset` de 0 a 1000000 (padrão 0); filtra visibilidade antes do limite. As demais listagens mantêm limites internos, sem essa paginação. Consultas individuais podem permitir registro inativo ao ADMIN ou proprietário autorizado, conforme o domínio.
+GET das listas `/hoteis`, `/quartos` e `/guias` aceita `limit` de 1 a 100 (padrão 100) e `offset` de 0 a 1000000 (padrão 0); filtra visibilidade antes do limite. As demais listagens mantêm limites internos, sem essa paginação. `GET /hoteis` também aceita `cidade`, `uf`, `bairro`, `checkin`, `checkout` e `hospedes` (1 a 50), com validação Zod estrita (422). UF/bairro exigem cidade; datas sempre em par, check-in de amanhã até 365 dias e até 30 noites. Cidade e bairro são comparados sem acento/caixa. Retorna somente ofertas compatíveis, por menor preço por noite, com `oferta` (quarto, capacidade, quartos necessários, diária por unidade, noites e total). Sem datas, noites/total são nulos e só a capacidade/estoque cadastrado é considerado.
+
+Consultas individuais podem permitir registro inativo ao ADMIN ou proprietário autorizado, conforme o domínio.
 
 IDs são strings dentro de BIGINT UNSIGNED; quantidades e valores respeitam tipos SQL. `quantidade_disponivel` admite até 65535 e não significa disponibilidade por período.
 

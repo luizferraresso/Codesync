@@ -13,9 +13,13 @@ const perUser = limit => rateLimit({windowMs:60*1000,limit,standardHeaders:'draf
   keyGenerator:req => `usuario:${req.user.id_usuario}`,
   handler:(_req,_res,next) => next(new ApiError(429,'MUITAS_TENTATIVAS','Muitas operacoes de pagamento; aguarde um minuto e tente novamente'))});
 const checkoutLimit = perUser(10), paymentLimit = perUser(30);
+// Reserva pendente segura o quarto por 1 hora: limita a criação para ninguém bloquear um hotel inteiro.
+const createLimit = rateLimit({windowMs:60*1000,limit:10,standardHeaders:'draft-7',legacyHeaders:false,
+  keyGenerator:req => `reserva:${req.user.id_usuario}`,
+  handler:(_req,_res,next) => next(new ApiError(429,'MUITAS_RESERVAS','Muitas reservas em pouco tempo; aguarde um minuto e tente novamente'))});
 r.get('/',c.list);
 r.get('/:id',validate(z.object({id:s.bigintId}),'params'),c.get);
-r.post('/',validate(s.reservaCreate),c.create);
+r.post('/',createLimit,validate(s.reservaCreate),c.create);
 r.patch('/:id',validate(z.object({id:s.bigintId}),'params'),validate(s.reservaPatch),c.patch);
 r.delete('/:id',paymentLimit,validate(z.object({id:s.bigintId}),'params'),c.cancel);
 // Pagamento pelo Checkout Pro: o titular inicia; titular ou ADMIN consulta o estado conferido.

@@ -82,6 +82,7 @@ app.get('/api/v1/pagamentos/configuracao', (_req, res) =>
 app.use('/api/v1/pagamentos', require('./routes/payment.routes'));
 app.use('/api/v1/ocorrencias', require('./routes/occurrence.routes'));
 app.use('/api/v1/favoritos', require('./routes/favorite.routes'));
+app.use('/api/v1/pesquisas', require('./routes/search-history.routes'));
 app.use('/api/v1/chatbot', require('./routes/chatbot.routes'));
 
 // HashRouter: somente / e /index.html servem a SPA; APIs desconhecidas continuam 404 JSON.

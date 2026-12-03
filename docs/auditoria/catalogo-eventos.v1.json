@@ -1287,6 +1287,34 @@
       "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
       "readPolicy": "ADMIN_ONLY",
       "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "PESQUISA_REGISTRADA",
+      "domain": "USUARIO",
+      "producer": "src/services/search-history.service.js#save",
+      "operation": "INSERT",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_usuario",
+      "fieldsPolicy": "USUARIO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
+    },
+    {
+      "event": "HISTORICO_PESQUISA_APAGADO",
+      "domain": "USUARIO",
+      "producer": "src/services/search-history.service.js#clear",
+      "operation": "DELETE",
+      "phase": "CURRENT",
+      "legacyAliases": [],
+      "table": "tb_log_usuario",
+      "fieldsPolicy": "USUARIO",
+      "retention": "PRESERVE_NO_AUTOMATIC_PURGE",
+      "transaction": "BUSINESS_AND_AUDIT_SAME_TRANSACTION",
+      "readPolicy": "ADMIN_ONLY",
+      "reasonPolicy": "SERVER_CONTROLLED_REASON_ONLY"
     }
   ],
   "routes": [

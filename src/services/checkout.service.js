@@ -8,6 +8,7 @@ const transaction = require('../audit/transaction');
 const audit = require('./domain-audit.service');
 const reservations = require('../repositories/reservation.repository');
 const tours = require('../repositories/tour.repository');
+const availability = require('./availability.service');
 const mercadopago = require('../integrations/mercadopago.client');
 const { ApiError, fail } = require('../utils/errors');
 const logger = require('../utils/logger');
@@ -104,10 +105,24 @@ function ownReservation(user, r) {
   if (!same(r.id_usuario, user.id_usuario)) fail(403, 'ACESSO_NEGADO', 'Somente o titular pode pagar a reserva');
 }
 
+async function assertStillFree(r, booked, rooms, tx) {
+  for (const [index, item] of booked.entries()) {
+    const room = rooms[index];
+    if (!room) continue;
+    const busy = await availability.occupied([item.id_tipo_quarto], r.checkin, r.checkout, { exclude: r.id_reserva, tx, lock: true });
+    if (availability.free(room, busy.get(String(item.id_tipo_quarto))) < Number(item.quantidade))
+      fail(409, 'QUARTO_SEM_VAGA', 'O quarto desta reserva nao esta mais livre nessas datas; faca uma nova reserva');
+  }
+}
+
 // Fase 1, em transação com a reserva bloqueada: decide entre reaproveitar a tentativa
 // pendente, recusar clique concorrente ou abrir um pagamento local PENDENTE novo.
 async function prepare(user, reservaId, key) {
   return write(user, { event: 'PAGAMENTO_CHECKOUT_INICIADO' }, async (tx, facts) => {
+    // Reserva de quarto: bloqueia o tipo de quarto antes da reserva (mesma ordem da criação).
+    const booked = (await reservations.items(reservaId, tx)) || [];
+    const rooms = [];
+    for (const item of booked) rooms.push(await reservations.roomForBooking(item.id_tipo_quarto, tx, true));
     const r = await reservations.find(reservaId, tx, true);
     ownReservation(user, r);
     if (r.status_codigo !== 'PENDENTE') fail(409, 'RESERVA_NAO_PENDENTE', 'A reserva nao esta aguardando pagamento');
@@ -137,6 +152,8 @@ async function prepare(user, reservaId, key) {
       // Tentativa sem retorno do provedor (ou lançamento preliminar): não pode mais ser paga.
       await setPaymentStatus(latest, 'EXPIRADO', 'Tentativa de checkout sem retorno do provedor', user, tx);
     }
+    // A reserva pendente segura o quarto por 1 hora; depois disso, o quarto pode ter ido para outro cliente.
+    await assertStillFree(r, booked, rooms, tx);
     const status = await reservations.paymentStatusId('PENDENTE', tx);
     const [result] = await tx.execute(
       "INSERT INTO tb_pagamento (id_reserva,id_status_pagamento,provedor,valor) VALUES (?,?, 'MERCADO_PAGO', ?)",

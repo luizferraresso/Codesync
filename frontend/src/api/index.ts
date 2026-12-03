@@ -1,6 +1,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { ApiError, createClient } from './client';
+import { searchToParams, type SearchCriteria } from '../lib/search';
 
 import type {
   User,
@@ -9,6 +10,8 @@ import type {
   GuideRegistrationResult,
   ProfilePatch,
   HotelRecord,
+  Destination,
+  SearchHistoryItem,
   RoomRecord,
   GuideRecord,
   ReservationRecord,
@@ -190,6 +193,20 @@ export const api = {
       '/auth/password',
       json('PATCH', { atual, nova }),
     ),
+
+  searchHotels: async (criteria: SearchCriteria, signal?: AbortSignal) => {
+    const items: HotelRecord[] = [];
+    for (let offset = 0; offset <= 1000000; offset += 100) {
+      const params = searchToParams(criteria); params.set('limit', '100'); params.set('offset', String(offset));
+      const rows = await request<HotelRecord[]>(`/hoteis?${params}`, { signal });
+      items.push(...rows); if (rows.length < 100) break;
+    }
+    return items;
+  },
+  destinations: (q: string, signal?: AbortSignal) => request<Destination[]>(`/hoteis/destinos?${new URLSearchParams({ q })}`, { signal }),
+  searchHistory: () => request<SearchHistoryItem[]>('/pesquisas'),
+  saveSearch: (data: SearchCriteria) => request<SearchHistoryItem[]>('/pesquisas', json('POST', { ...Object.fromEntries(searchToParams(data)), hospedes: data.hospedes ?? 1 })),
+  clearSearchHistory: () => request<{ apagadas: number }>('/pesquisas', { method: 'DELETE' }),
 
   hotels: (signal?: AbortSignal) =>
     listAll<HotelRecord>('hoteis', signal),
