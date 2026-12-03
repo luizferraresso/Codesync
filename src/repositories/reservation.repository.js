@@ -52,6 +52,11 @@ async function latestPayment(id, tx = pool, lock = false) {
      WHERE p.id_reserva = ? ORDER BY p.id_pagamento DESC LIMIT 1 ${lock ? 'FOR UPDATE' : ''}`, [id]);
   return rows[0] || null;
 }
+async function settledPayment(id, tx=pool) {
+  const [rows]=await tx.execute(`SELECT p.*,s.codigo AS status_codigo FROM tb_pagamento p JOIN tb_status_pagamento s USING(id_status_pagamento)
+    WHERE p.id_reserva=? AND s.codigo IN ('APROVADO','ESTORNADO') ORDER BY p.id_pagamento DESC LIMIT 1`,[id]);
+  return rows[0]||null;
+}
 // Um pagamento da reserva, para aplicar uma aprovação tardia numa tentativa anterior.
 async function paymentById(id, reservaId, tx = pool, lock = false) {
   const [rows] = await tx.execute(
@@ -99,4 +104,4 @@ async function approvedAt(id, tx = pool) {
   return rows[0]?.pago_em ?? null;
 }
 module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentById, recentPayments, paymentStatusId, blockingPayment,
-  stay, approvedAt };
+  stay, approvedAt, settledPayment };

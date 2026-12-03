@@ -62,6 +62,7 @@ app.use('/api/v1/auth', require('./routes/password-recovery.routes'));
 app.use('/api/v1/auth', require('./routes/auth.routes'));
 // Rotas específicas (/guias/me, /admin/cadastros, fotos) antes das genéricas /:id.
 app.use('/api/v1', require('./routes/professional.routes'));
+app.use('/api/v1', require('./routes/workflow.routes'));
 app.use('/api/v1', require('./routes/tour.routes'));
 app.use('/api/v1', require('./routes/media.routes'));
 app.use('/api/v1/admin', require('./routes/admin.routes'));

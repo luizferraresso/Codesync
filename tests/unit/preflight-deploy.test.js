@@ -2,7 +2,7 @@
 const preflight = require('../../scripts/preflight-deploy');
 
 const SCHEMA_GRANTS = [{ 'Grants for hospedja_app@%': 'GRANT SELECT, INSERT, UPDATE, DELETE ON `hospedja`.* TO `hospedja_app`@`%`' }];
-function database({ missingGuideReason = false, missingDomainAudit = false, missingProfessional = false, grants = SCHEMA_GRANTS } = {}) {
+function database({ missingGuideReason = false, missingDomainAudit = false, missingProfessional = false, missingWorkflow=false, grants = SCHEMA_GRANTS } = {}) {
   const query = jest.fn(async sql => {
     if (sql.startsWith('SHOW GRANTS')) return [grants];
     if (sql.includes('DATABASE() AS')) return [[{ database: 'hospedja' }]];
@@ -13,6 +13,7 @@ function database({ missingGuideReason = false, missingDomainAudit = false, miss
     return [[{}]];
   });
   const execute = jest.fn(async sql => {
+    if(sql.includes('workflow_total'))return [[{workflow_total:missingWorkflow?0:7}]];
     if(sql.includes('professional_total'))return [[{professional_total:missingProfessional?0:Object.values(require('../../database/migrations/005_professional_areas').requiredColumns).reduce((n,fields)=>n+fields.length,0)}]];
     if(sql.includes('COUNT(*) AS total'))return [[{total:missingDomainAudit?0:84}]];
     return [missingGuideReason && sql.includes("column_name='motivo_reprovacao'") ? [] : [{}]];
@@ -24,6 +25,10 @@ test('preflight impede promover a versão nova quando falta a migração 003', a
   const db = database({ missingGuideReason: true });
   await expect(preflight(db, { NODE_ENV: 'test' })).rejects.toThrow('003_motivo_reprovacao_guia');
   expect(db.query.mock.calls.some(([sql]) => sql.includes('tb_status_reserva'))).toBe(false);
+});
+test('preflight impede release sem migracao007 e nao executa DDL',async()=>{
+  const db=database({missingWorkflow:true});await expect(preflight(db,{NODE_ENV:'test'})).rejects.toThrow('007_human_decisions_refunds');
+  for(const [sql] of [...db.query.mock.calls,...db.execute.mock.calls])expect(sql).toMatch(/^(SELECT|SHOW GRANTS)/);
 });
 
 test('preflight permite banco completo sem executar alterações de schema', async () => {

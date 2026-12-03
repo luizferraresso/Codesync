@@ -31,7 +31,12 @@ async function call(path, { method = 'GET', body, idempotencyKey } = {}) {
   if (!response.ok || !data || typeof data !== 'object') {
     // Só o status HTTP vai para o log; a resposta do provedor pode conter dados pessoais.
     require('../utils/logger').warn('mercadopago_request_failed', { path: path.split('?')[0], http_status: response.status });
-    throw unavailable(response.status === 401 || response.status === 403 ? 'PROVEDOR_CREDENCIAL_INVALIDA' : 'PROVEDOR_RECUSOU');
+    const error=unavailable(response.status === 401 || response.status === 403 ? 'PROVEDOR_CREDENCIAL_INVALIDA' : 'PROVEDOR_RECUSOU');
+    error.ambiguous=Boolean(response.ok || response.status>=500 || response.status===408 || response.status===429);
+    const allowed=new Set(['2000','2024','2032','2063','2085','4211','4500']);
+    const technical=String(data?.cause?.[0]?.code ?? data?.error ?? '');
+    if (allowed.has(technical)) error.providerCode=technical;
+    throw error;
   }
   return data;
 }
@@ -56,16 +61,17 @@ async function createPreference(preference, idempotencyKey) {
 // Devolve só os campos usados na conferência, sem dados do pagador ou do cartão.
 function sanitizePayment(p) {
   return {
-    id: p.id === undefined || p.id === null ? null : String(p.id),
+    id: p.id === undefined || p.id === null ? null : externalId(p.id),
     status: typeof p.status === 'string' ? p.status : null,
     transaction_amount: p.transaction_amount,
     currency_id: p.currency_id,
     external_reference: p.external_reference,
     live_mode: p.live_mode,
-    collector_id: p.collector_id === undefined || p.collector_id === null ? null : String(p.collector_id),
+    collector_id: p.collector_id === undefined || p.collector_id === null ? null : externalId(p.collector_id),
     payment_type_id: p.payment_type_id,
     payment_method_id: p.payment_method_id,
-    date_approved: p.date_approved || null
+    date_approved: p.date_approved || null,
+    transaction_amount_refunded: p.transaction_amount_refunded
   };
 }
 
@@ -76,4 +82,22 @@ async function searchPayments(externalReference) {
   return data.results.filter(item => item && typeof item === 'object').map(sanitizePayment);
 }
 
-module.exports = { createPreference, searchPayments, checkoutUrl, CHECKOUT_HOSTS };
+function externalId(value) {
+  if ((typeof value==='number' && !Number.isSafeInteger(value)) || !/^[1-9]\d{0,99}$/.test(String(value))) throw unavailable('PROVEDOR_RESPOSTA_INVALIDA');
+  return String(value);
+}
+function refundDto(value) {
+  return {id:externalId(value.id),payment_id:externalId(value.payment_id),amount:value.amount,status:value.status};
+}
+async function getPayment(id) { return sanitizePayment(await call(`/v1/payments/${externalId(id)}`)); }
+async function listRefunds(id) {
+  const data=await call(`/v1/payments/${externalId(id)}/refunds`);
+  if (!Array.isArray(data)) throw unavailable('PROVEDOR_RESPOSTA_INVALIDA');
+  return data.map(refundDto);
+}
+async function getRefund(id,refundId) { return refundDto(await call(`/v1/payments/${externalId(id)}/refunds/${externalId(refundId)}`)); }
+async function createRefund(id,key) {
+  if (!/^[a-f0-9-]{36}$/.test(key)) throw new Error('Chave de estorno invalida');
+  return refundDto(await call(`/v1/payments/${externalId(id)}/refunds`,{method:'POST',body:{},idempotencyKey:key}));
+}
+module.exports = { createPreference, searchPayments, checkoutUrl, CHECKOUT_HOSTS, getPayment, listRefunds, getRefund, createRefund };

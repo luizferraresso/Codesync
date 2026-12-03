@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { professional } from '../api/professional';
 import { messageOf } from '../api/client';
@@ -28,6 +29,7 @@ function GuestCard({ item, today, highlight }: { item: HotelReservation; today: 
     </div>
     <p className="text-sm text-gray-800"><strong>{when(item.checkin)}</strong> → <strong>{when(item.checkout)}</strong> · {plural(nights, 'noite', 'noites')} · {plural(item.quantidade_hospedes, 'hóspede', 'hóspedes')}</p>
     <p className="text-sm text-gray-600">{money(item.valor_total)} · Reserva #{item.id_reserva}{day(item.checkin) > today ? ` · chegada ${relativeDay(day(item.checkin), today).toLocaleLowerCase('pt-BR')}` : ''}</p>
+    {item.pago && <Link to={`/app/refunds/${item.id_reserva}`} className="secondary-button text-center">Solicitar ou acompanhar estorno</Link>}
     {item.pago ? <div className="stay-actions">
       {contact.telefone && <a className="secondary-button compact" href={`tel:${contact.telefone.replace(/[^\d+]/g, '')}`}><Icon name="message" size={16} /> {contact.telefone}</a>}
       {contact.email && <a className="secondary-button compact" href={`mailto:${contact.email}`}>{contact.email}</a>}

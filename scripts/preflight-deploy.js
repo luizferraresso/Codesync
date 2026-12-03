@@ -7,11 +7,17 @@ const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_ite
   // Passeio com guia: contratação ligada à reserva do passeio.
   'tb_reserva_guia',
   // Busca: histórico das últimas buscas na conta.
-  'tb_pesquisa'];
+  'tb_pesquisa','tb_ocorrencia','tb_penalidade','tb_workflow_control','tb_ocorrencia_analise','tb_estorno','tb_estorno_historico'];
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
   await pool.query('SELECT 1');
+  const [workflowColumns]=await pool.execute(`SELECT COUNT(*) AS workflow_total FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND
+    ((TABLE_NAME='tb_ocorrencia' AND COLUMN_NAME='versao') OR (TABLE_NAME='tb_penalidade' AND COLUMN_NAME='id_decisao') OR
+    (TABLE_NAME='tb_reserva' AND COLUMN_NAME='requer_revisao') OR (TABLE_NAME='tb_estorno' AND COLUMN_NAME='chave_provedor') OR
+    (TABLE_NAME='tb_ocorrencia_analise' AND COLUMN_NAME='id_analise') OR (TABLE_NAME='tb_workflow_control' AND COLUMN_NAME='id') OR
+    (TABLE_NAME='tb_estorno_historico' AND COLUMN_NAME='id'))`);
+  if(Number(workflowColumns[0]?.workflow_total)!==7) throw new Error('MIGRACAO_PENDENTE: aplique 007_human_decisions_refunds antes do deploy');
   const [columns]=await pool.execute(`SELECT 1 FROM information_schema.columns
     WHERE table_schema=DATABASE() AND table_name='tb_usuario' AND column_name='token_version'`);
   if(!columns.length) throw new Error('MIGRACAO_PENDENTE: aplique 001_token_version com o usuario de migracao antes do deploy');

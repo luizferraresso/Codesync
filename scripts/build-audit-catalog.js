@@ -107,6 +107,13 @@ const catalog = {
   operationalOnly:['server_started','startup_failed','request_failed','audit_database_failed'],
   legacySafety:{neverDrop:true,neverReconstructFromCurrentEntity:true,freeTextReasons:'Controlled reason dictionary only; otherwise keep original only in restricted legacy archive',unknownResourceActions:'Do not turn arbitrary legacy action/entity strings into SQL identifiers'}
 };
+// Evolução vigente: metadados históricos de L0 permanecem datados, sem perder o contrato novo.
+catalog.domains.RESERVA.valueFields.push('requer_revisao');
+catalog.domains.OCORRENCIA.valueFields.push('versao');
+catalog.domains.PENALIDADE.valueFields.push('id_decisao','versao','data_fim_suspensao');
+catalog.domains.PENALIDADE.changedOnlyFields.push('descricao','motivo_revogacao');
+catalog.domains.PAGAMENTO.eventFields=['id_estorno','decisao_estorno','execucao_estorno'];
+for(const e of catalog.events){if(e.event==='PAGAMENTO_ESTORNO'){e.phase='CURRENT';e.producer='src/services/refund.service.js';}if(e.event==='PENALIDADE_CRIADO'){e.phase='CURRENT';e.producer='src/services/penalty.service.js#apply';}if(e.event==='PENALIDADE_ENCERRADO'){e.phase='CURRENT';e.producer='src/services/penalty.service.js#revoke';}}
 const folder=path.resolve(__dirname,'../docs/auditoria');fs.mkdirSync(folder,{recursive:true});
 fs.writeFileSync(path.join(folder,'catalogo-eventos.v1.json'),JSON.stringify(catalog,null,2)+'\n');
 let md='# Catálogo de eventos por domínio — v1\n\nGerado de `scripts/build-audit-catalog.js`. Etapa L0; aplicação ainda não integrada.\n\n';

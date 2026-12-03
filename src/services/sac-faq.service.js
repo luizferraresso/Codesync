@@ -2,7 +2,7 @@
 const normalizar = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const conhecimento = {
   CANCELAMENTO: 'Em Minhas reservas, você pode cancelar uma reserva pendente sem pagamento em andamento ou aprovado. Reservas confirmadas ou com pagamento em andamento não podem ser canceladas por esse fluxo. O SAC não realiza cancelamentos.',
-  REEMBOLSO: 'O aplicativo ainda não processa estornos ou reembolsos. Não há prazo de reembolso confirmado nesta versão. Não envie dados bancários pelo chat.',
+  REEMBOLSO: 'No detalhe da reserva, use Solicitar ou acompanhar estorno para pedir a análise de uma devolução total ao cliente. Um ADMIN humano autoriza antes da execução. Hospedagem e passeio têm pagamentos separados; o serviço só é cancelado após confirmação do provedor. Resultado em conferência exige conciliação administrativa. O SAC não decide nem executa estornos ou penalidades. Não há prazo bancário garantido e não envie dados bancários pelo chat.',
   PAGAMENTO: 'O pagamento de reservas ainda não está disponível nesta configuração do aplicativo. Nenhuma cobrança é realizada nesta etapa. Quando habilitado, o checkout é realizado pelo Mercado Pago.',
   ATENDIMENTO: 'Você está no SAC automático do HospedJá. Ainda não há encaminhamento humano nem canal oficial de suporte confirmado nesta versão. Não compartilhe senhas ou dados de cartão.',
   RESERVA: 'Escolha uma hospedagem e um quarto, informe as datas e hóspedes e salve a reserva em Minhas reservas. Nesta configuração, o pagamento está desativado. O SAC não realiza reservas.',

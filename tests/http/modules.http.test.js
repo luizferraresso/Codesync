@@ -41,7 +41,7 @@ describe('Rotas e permissoes',()=>{
   });
   test('apenas admin revisa ocorrencia',async()=>{
     occurrences.review.mockResolvedValue({id_ocorrencia:'4',status:'EM_ANALISE'});
-    const input={status:'EM_ANALISE',analise:'Relato verificado por pessoa responsavel.'};
+    const input={versao_esperada:1,status:'EM_ANALISE',analise:'Relato verificado por pessoa responsavel.'};
     expect((await request(app).patch('/api/v1/ocorrencias/4/analise').set('Authorization',header(client)).send(input)).status).toBe(403);
     expect((await request(app).patch('/api/v1/ocorrencias/4/analise').set('Authorization',header(admin)).send(input)).status).toBe(200);
   });

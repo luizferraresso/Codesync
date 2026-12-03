@@ -1,3 +1,4 @@
+jest.mock('../../src/services/restriction.service',()=>({...jest.requireActual('../../src/services/restriction.service'),guard:async()=>{},assertAllowed:async()=>{},blocked:async()=>false,reservationAllowed:async()=>true}));
 'use strict';
 // Provedor simulado: nenhuma chamada sai para o Mercado Pago nos testes.
 jest.mock('../../src/config/env', () => ({ ...jest.requireActual('../../src/config/env'),
@@ -34,6 +35,7 @@ beforeEach(() => {
   reservation = { id_reserva: '5', id_usuario: '2', status_codigo: 'PENDENTE', id_status_reserva: 1, valor_total: '700.00', checkin: '2099-01-01' };
   payment = null;
   tx = { execute: jest.fn(async q => {
+    if (q.includes('FROM tb_estorno')) return [[]];
     if (q.startsWith('SELECT idempotency_key')) return [attemptRows];
     if (q.startsWith('INSERT INTO tb_pagamento (')) return [{ insertId: 77 }];
     return [{}];

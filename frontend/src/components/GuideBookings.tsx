@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { messageOf } from '../api/client';
@@ -41,6 +42,7 @@ function BookingCard({ item, today, ask }: { item: GuideBooking; today: string; 
       <p className="text-sm text-gray-700">{upcoming ? `${relativeDay(item.data_servico.slice(0, 10), today)} · ` : ''}{timeRange(item.horario_inicio, item.horario_fim)} · {plural(item.pessoas, 'pessoa', 'pessoas')} · {money(item.valor)}</p>
       {!paid && <p className="text-xs text-gray-500">{state.help}</p>}
       {item.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">Mensagem: {item.observacoes}</p>}
+      {paid && <Link to={`/app/refunds/${item.id_reserva}`} className="secondary-button text-center">Solicitar ou acompanhar estorno</Link>}
       {paid && upcoming && <div className="stay-agenda-next">
         <p className="font-semibold text-sm">Próximos passos</p>
         <ol className="text-sm text-gray-700">

@@ -243,6 +243,7 @@ const occurrenceCreate = z.object({
 }).strict();
 
 const occurrenceReview = z.object({
+  versao_esperada: z.number().int().min(1),
   status: z.enum(['EM_ANALISE', 'PROCEDENTE', 'IMPROCEDENTE', 'ENCERRADA']),
   analise: required(5000)
 }).strict();

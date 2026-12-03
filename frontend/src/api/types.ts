@@ -178,6 +178,7 @@ export interface GuideBooking {
 }
 
 export interface ReservationRecord {
+  requer_revisao?: boolean | number;
   id_reserva: string;
   codigo_confirmacao: string;
   status_codigo: string;
@@ -260,6 +261,7 @@ export interface PaymentState {
   valor_total: string | number;
   pagamentos_habilitados: boolean;
   consulta: 'ATUALIZADA' | 'LOCAL' | 'INDISPONIVEL';
+  requer_revisao?: boolean;
   pagamento: null | {
     id_pagamento: string;
     status: 'PENDENTE' | 'APROVADO' | 'RECUSADO' | 'ESTORNADO' | 'EXPIRADO';

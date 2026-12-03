@@ -119,12 +119,16 @@ async function assertStillFree(r, booked, rooms, tx) {
 // pendente, recusar clique concorrente ou abrir um pagamento local PENDENTE novo.
 async function prepare(user, reservaId, key) {
   return write(user, { event: 'PAGAMENTO_CHECKOUT_INICIADO' }, async (tx, facts) => {
+    await require('./restriction.service').guard(tx);
     // Reserva de quarto: bloqueia o tipo de quarto antes da reserva (mesma ordem da criação).
     const booked = (await reservations.items(reservaId, tx)) || [];
     const rooms = [];
     for (const item of booked) rooms.push(await reservations.roomForBooking(item.id_tipo_quarto, tx, true));
     const r = await reservations.find(reservaId, tx, true);
     ownReservation(user, r);
+    if (!await require('./restriction.service').reservationAllowed(r,tx)) fail(409,'RESTRICAO_VIGENTE','Novas contratacoes estao indisponiveis para este alvo');
+    const [refunds]=await tx.execute("SELECT 1 FROM tb_estorno WHERE id_reserva=? AND decisao<>'RECUSADA' LIMIT 1",[reservaId]);
+    if (refunds.length) fail(409,'ESTORNO_EM_ANDAMENTO','A reserva possui um pedido de estorno');
     if (r.status_codigo !== 'PENDENTE') fail(409, 'RESERVA_NAO_PENDENTE', 'A reserva nao esta aguardando pagamento');
     if (!(cents(r.valor_total) > 0)) fail(409, 'RESERVA_SEM_COTACAO', 'Escolha um quarto antes de pagar esta reserva');
     if (r.checkin <= new Date().toISOString().slice(0, 10)) fail(409, 'RESERVA_VENCIDA', 'A data de check-in ja passou');
@@ -233,6 +237,10 @@ const NOTES = {
 // tentativa anterior (RECUSADO/EXPIRADO), possível porque o comprador pode pagar de novo na mesma preferência.
 async function apply(user, reservaId, pagamentoId, decision, late = false) {
   return write(user, { event: 'PAGAMENTO_STATUS_ATUALIZADO', entityId: pagamentoId }, async tx => {
+    await require('./restriction.service').guard(tx);
+    const booked=(await reservations.items(reservaId,tx))||[];
+    const rooms=[];
+    for (const item of booked) rooms.push(await reservations.roomForBooking(item.id_tipo_quarto,tx,true));
     const r = await reservations.find(reservaId, tx, true);
     const latest = await reservations.latestPayment(reservaId, tx, true);
     const target = late ? await reservations.paymentById(pagamentoId, reservaId, tx, true) : latest;
@@ -249,9 +257,17 @@ async function apply(user, reservaId, pagamentoId, decision, late = false) {
       throw error;
     }
     if (decision.code !== 'APROVADO') return true;
+    if (latest && !same(latest.id_pagamento,target.id_pagamento) && latest.status_codigo==='PENDENTE')
+      await setPaymentStatus(latest,'EXPIRADO','Outra tentativa desta reserva foi aprovada no Mercado Pago',null,tx);
+    let canConfirm=await require('./restriction.service').reservationAllowed(r,tx);
+    try { await assertStillFree(r,booked,rooms,tx); } catch(error) { if (error.code!=='QUARTO_SEM_VAGA') throw error; canConfirm=false; }
+    if (!canConfirm) {
+      // Dinheiro recebido é registrado; serviço proibido/sem vaga não é confirmado.
+      await tx.execute('UPDATE tb_reserva SET requer_revisao=1 WHERE id_reserva=?',[reservaId]);
+      await audit.record({event:'RESERVA_ALTERADA',entityId:String(reservaId),safeChanges:{requer_revisao:{before:Number(r.requer_revisao||0),after:1}}},tx);
+      return true;
+    }
     // A tentativa mais nova deixa de valer: a reserva já está paga por outra.
-    if (latest && !same(latest.id_pagamento, target.id_pagamento) && latest.status_codigo === 'PENDENTE')
-      await setPaymentStatus(latest, 'EXPIRADO', 'Outra tentativa desta reserva foi aprovada no Mercado Pago', null, tx);
     if (r.status_codigo === 'PENDENTE') {
       const before = r.id_status_reserva;
       const confirmed = await reservations.statusId('CONFIRMADA', tx);
@@ -365,6 +381,7 @@ function dto(r, pagamento, consulta) {
   return {
     id_reserva: String(r.id_reserva), status_reserva: r.status_codigo, valor_total: r.valor_total,
     pagamentos_habilitados: env.PAYMENTS_ENABLED, consulta,
+    requer_revisao: Boolean(Number(r.requer_revisao)),
     pagamento: pagamento ? { id_pagamento: String(pagamento.id_pagamento), status: pagamento.status_codigo, valor: pagamento.valor,
       metodo: pagamento.metodo, data_pagamento: pagamento.data_pagamento, criado_em: pagamento.criado_em } : null
   };
@@ -373,7 +390,7 @@ async function read(user, reservaId) {
   const r = await reservations.find(reservaId);
   if (!r) fail(404, 'NAO_ENCONTRADO', 'Reserva nao encontrada');
   if (user.tipo_usuario !== 'ADMIN' && !same(r.id_usuario, user.id_usuario)) fail(403, 'ACESSO_NEGADO', 'Reserva de outro usuario');
-  return { r, p: await reservations.latestPayment(reservaId) };
+  return { r, p: await reservations.settledPayment(reservaId) || await reservations.latestPayment(reservaId) };
 }
 
 // Consulta ativa: lê o estado no Mercado Pago com o Access Token e aplica a transição conferida.

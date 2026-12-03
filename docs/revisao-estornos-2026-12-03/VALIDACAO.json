@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-03",
+  "base": "60754d7a213921f14b48c50f321181dcc20037f2",
+  "branch": "feat/estornos-punicoes-validacao-humana",
+  "deployment": false,
+  "realFinancialOperations": false,
+  "history": {
+    "main": 107,
+    "allAvailableRefs": 109,
+    "scope": "Inventario completo; revisao funcional dos dominios solicitados, sem auditoria linha a linha de todos os arquivos historicos."
+  },
+  "commands": {
+    "check": {
+      "sourceFiles": 106,
+      "errors": 0
+    },
+    "integrity": {
+      "modules": 106,
+      "relativeImports": 402,
+      "tables": 52,
+      "errors": 0
+    },
+    "testCoverage": {
+      "suites": 59,
+      "tests": 898,
+      "passed": 898,
+      "failed": 0
+    },
+    "coverage": {
+      "lines": {
+        "total": 3323,
+        "covered": 2777,
+        "skipped": 0,
+        "pct": 83.56
+      },
+      "statements": {
+        "total": 4598,
+        "covered": 3762,
+        "skipped": 0,
+        "pct": 81.81
+      },
+      "functions": {
+        "total": 908,
+        "covered": 698,
+        "skipped": 0,
+        "pct": 76.87
+      },
+      "branches": {
+        "total": 3356,
+        "covered": 2513,
+        "skipped": 0,
+        "pct": 74.88
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": "Unknown"
+      }
+    },
+    "mysql": {
+      "suites": 10,
+      "tests": 85,
+      "passed": 85,
+      "failed": 0,
+      "version": "8.4",
+      "isolated": true,
+      "finalWorkflowRecheck": {
+        "tests": 41,
+        "passed": 41,
+        "failed": 0
+      }
+    },
+    "frontendUnit": {
+      "tests": 63,
+      "passed": 63,
+      "failed": 0
+    },
+    "frontendBuild": {
+      "passed": true,
+      "warnings": [
+        "bundle size",
+        "Capacitor mixed imports"
+      ]
+    },
+    "playwrightInitialFullRun": {
+      "total": 169,
+      "passed": 165,
+      "failed": 4,
+      "failures": "Atalho de estorno aparecia em reservas profissionais nao pagas; corrigido."
+    },
+    "playwrightFinalAffectedRun": {
+      "startTime": "2026-12-03T17:56:41.320Z",
+      "duration": 72010.493,
+      "expected": 30,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0,
+      "widths": [
+        360,
+        1280
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "externalApis": "mocked"
+    },
+    "deployScript": {
+      "cases": 11,
+      "passed": 11,
+      "awsCalls": false
+    },
+    "docsCheck": {
+      "executed": false,
+      "reason": "Script inexistente nesta base"
+    },
+    "checksums": {
+      "command": "npm run checksums:update && npm run checksums",
+      "files": 704,
+      "divergences": 0
+    },
+    "test": {
+      "suites": 59,
+      "tests": 898,
+      "passed": 898,
+      "failed": 0
+    }
+  },
+  "operationalLimits": [
+    "Migracao 007 e GRANTs exigidos antes de publicacao autorizada.",
+    "Recuperacao administrativa explicita; sem worker periodico ou webhook novo.",
+    "Filas mostram ate 100 registros.",
+    "Nenhum APK gerado ou teste financeiro real executado."
+  ],
+  "preservedDocumentWorktree": {
+    "head": "6a03d91",
+    "stagedOrTrackedChanges": 417
+  }
+}

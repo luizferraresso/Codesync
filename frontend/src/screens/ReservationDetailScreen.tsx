@@ -55,6 +55,7 @@ export default function ReservationDetailScreen() {
       </div>
       {r.observacoes && <section className="card"><h2 className="font-semibold mb-1">{tour ? 'Mensagem ao guia' : 'Observações'}</h2><p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p></section>}
       <div className="stay-cta">
+        {priced && <Link to={`/app/refunds/${id}`} className="secondary-button text-center">Solicitar ou acompanhar estorno</Link>}
         {payable && <PayButton reservationId={String(r.id_reserva)} label={tour ? 'Pagar passeio com Mercado Pago' : 'Pagar com Mercado Pago'} />}
         {priced && config?.habilitado && r.status_codigo !== 'CANCELADA' && !paid && <Link to={`/app/payment-status?reserva=${r.id_reserva}`} className="secondary-button text-center">Verificar pagamento</Link>}
         {paid && startDate >= today && <CalendarButton r={r} />}

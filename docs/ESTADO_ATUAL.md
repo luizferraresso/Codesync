@@ -1,5 +1,9 @@
 # HospedJá — estado atual do projeto
 
+**Implementação local em 03/12/2026:** branch `feat/estornos-punicoes-validacao-humana`, base `60754d7` (PR #26). Estornos totais com autorização ADMIN, recuperação e conciliação explícitas; decisões humanas versionadas; aplicação/revogação de penalidades e restrições por alvo. Regras confirmadas pelo responsável nesta sessão. Exige migração aditiva 007 e GRANTs antes de publicação. Nenhum deploy ou refund real foi realizado. Detalhes e limitações em [revisão da entrega](revisao-estornos-2026-12-03/REVISAO.md). O conteúdo anterior, inclusive números e publicações datados, foi preservado em [estado da base](revisao-estornos-2026-12-03/ESTADO_ATUAL_60754d7.md).
+
+As seções abaixo descrevem a publicação anterior e seus limites datados. O estado da implementação local está no relatório acima.
+
 **Documento oficial para a apresentação de 03/12/2026.** Os demais relatórios datados em `docs/` são históricos e registram o estado de cada etapa.
 
 Equipe CodeSync. Os modelos (requisitos, DER, diagramas de classes e de sequência) foram produzidos pelo grupo. O frontend partiu do protótipo Figma e da contribuição de um integrante, e o aplicativo Android foi iniciado por outro colaborador. A integração, as correções e as etapas finais foram construídas sobre essa base.

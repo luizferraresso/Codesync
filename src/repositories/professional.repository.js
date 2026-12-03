@@ -9,7 +9,9 @@ const MODELS = Object.freeze({
 function model(type) { if (!Object.hasOwn(MODELS,type)) fail(422,'RECURSO_INVALIDO','Recurso invalido'); return MODELS[type]; }
 function published(alias) {
   if (!['h','q','g'].includes(alias)) throw new Error('Alias interno invalido');
-  return `(${alias}.estado_publicacao='APROVADA' OR (${alias}.estado_publicacao IS NULL AND ${alias}.publicado_legado=1))`;
+  const restriction=require('../services/restriction.service');
+  const allowed=alias==='g'?restriction.predicate('GUIA','g.id_guia'):restriction.predicate('HOTEL',`${alias}.id_hotel`);
+  return `((${alias}.estado_publicacao='APROVADA' OR (${alias}.estado_publicacao IS NULL AND ${alias}.publicado_legado=1)) AND ${allowed})`;
 }
 async function find(type,id,executor=pool,lock=false) {
   const cfg=model(type);

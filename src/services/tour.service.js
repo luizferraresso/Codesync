@@ -27,7 +27,7 @@ const firstName = name => String(name || '').trim().split(/\s+/)[0] || 'Cliente'
 async function write(user, facts, fn) {
   const execute = async () => {
     context.setActor(user);
-    try { return await transaction.run(tx => fn(tx, facts)); }
+    try { return await transaction.run(async tx => { await require('./restriction.service').guard(tx); return fn(tx,facts); }); }
     catch (error) {
       try {
         await audit.independent({ event: facts.event, entityId: facts.entityId || null,
@@ -72,6 +72,8 @@ async function request(user, data, key) {
   const id = await write(user, { event: 'PASSEIO_SOLICITADO' }, async (tx, facts) => {
     // Ordem dos bloqueios: cliente -> guia (o aceite bloqueia guia -> reservas; nenhum fluxo faz o inverso).
     await tours.lockUser(user.id_usuario, tx);
+    await require('./restriction.service').assertAllowed('CLIENTE',user.id_usuario,tx);
+    await require('./restriction.service').assertAllowed('GUIA',data.id_guia,tx);
     const print = fingerprint(user, data);
     const prior = await priorRequest(user, key, tx);
     if (prior) {
@@ -142,6 +144,8 @@ function guideAction(event, fn) {
 }
 
 const accept = guideAction('PASSEIO_ACEITO', async (booking, guide, tx, user) => {
+  await require('./restriction.service').assertAllowed('GUIA',guide.id_guia,tx);
+  await require('./restriction.service').assertAllowed('CLIENTE',booking.id_usuario,tx);
   if (booking.status !== 'PENDENTE' || booking.reserva_status !== 'PENDENTE') fail(409, 'ESTADO_INVALIDO', 'Esta solicitacao nao esta aguardando resposta');
   if (booking.data_servico <= today()) fail(409, 'SOLICITACAO_VENCIDA', 'A data deste passeio ja passou');
   if (await tours.dayTaken(guide.id_guia, booking.data_servico, tx)) fail(409, 'GUIA_OCUPADO', 'Voce ja aceitou outro passeio nesta data');

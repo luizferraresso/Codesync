@@ -1,3 +1,4 @@
+jest.mock('../../src/services/restriction.service',()=>({...jest.requireActual('../../src/services/restriction.service'),guard:async()=>{},assertAllowed:async()=>{},blocked:async()=>false,reservationAllowed:async()=>true}));
 'use strict';
 jest.mock('../../src/config/env',()=>({...jest.requireActual('../../src/config/env'),
   MEDIA_ROOT:require('node:path').join(require('node:os').tmpdir(),'hospedja-media-unit-'+process.pid)}));

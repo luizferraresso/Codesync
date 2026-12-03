@@ -84,6 +84,7 @@ async function authorizedForRead(domain,parent,user) {
 }
 async function parentIsPublic(domain,parent) {
   let isPublic=Boolean(parent)&&published(parent,domain);
+  if (parent && await require('./restriction.service').blocked(domain==='GUIA'?'GUIA':'HOTEL',domain==='GUIA'?parent.id_guia:parent.id_hotel)) isPublic=false;
   if(parent&&domain==='QUARTO') { const hotel=await repository.parent('HOTEL',parent.id_hotel);isPublic=isPublic&&Boolean(hotel)&&published(hotel,'HOTEL'); }
   if(parent&&domain==='GUIA'&&parent.tipo_guia!=='EXTERNO') {
     const account=parent.id_usuario&&await repository.activeUser(parent.id_usuario);isPublic=isPublic&&account?.status==='ATIVO';

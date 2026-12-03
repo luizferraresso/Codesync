@@ -60,7 +60,8 @@
         "checkout",
         "quantidade_hospedes",
         "valor_total",
-        "taxas"
+        "taxas",
+        "requer_revisao"
       ],
       "changedOnlyFields": [
         "observacoes"
@@ -74,7 +75,12 @@
         "metodo",
         "provedor"
       ],
-      "changedOnlyFields": []
+      "changedOnlyFields": [],
+      "eventFields": [
+        "id_estorno",
+        "decisao_estorno",
+        "execucao_estorno"
+      ]
     },
     "MENSAGEM": {
       "valueFields": [
@@ -87,9 +93,15 @@
       "valueFields": [
         "id_ocorrencia",
         "tipo",
-        "status"
+        "status",
+        "id_decisao",
+        "versao",
+        "data_fim_suspensao"
       ],
-      "changedOnlyFields": []
+      "changedOnlyFields": [
+        "descricao",
+        "motivo_revogacao"
+      ]
     },
     "GUIA": {
       "valueFields": [
@@ -133,7 +145,8 @@
         "status",
         "tipo_alvo",
         "id_reserva",
-        "id_reserva_guia"
+        "id_reserva_guia",
+        "versao"
       ],
       "changedOnlyFields": [
         "descricao",

@@ -1,3 +1,4 @@
+jest.mock('../../src/services/restriction.service',()=>({...jest.requireActual('../../src/services/restriction.service'),guard:async()=>{},assertAllowed:async()=>{},blocked:async()=>false,reservationAllowed:async()=>true}));
 'use strict';
 // Regras do passeio com guia, com repositórios simulados. Concorrência e transação reais: tests/db/tours.db.test.js.
 jest.mock('../../src/config/database', () => ({ execute: jest.fn(), getConnection: jest.fn() }));

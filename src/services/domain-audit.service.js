@@ -8,6 +8,8 @@ const reasons = require('../utils/audit-reason').codes;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const profiles = ['ADMIN','CLIENTE','GUIA','GESTOR_HOSPEDAGEM','OPERADOR_SAC'];
 const enums = {
+  decisao_estorno:['SOLICITADA','APROVADA','RECUSADA'],
+  execucao_estorno:['PENDENTE','PROCESSANDO','RESULTADO_DESCONHECIDO','CONFIRMADA','FALHA','CONCILIACAO_NECESSARIA'],
   status:['ATIVO','INATIVO','BLOQUEADO','DISPONIVEL','INDISPONIVEL','MANUTENCAO','ABERTA','EM_ANALISE','PROCEDENTE','IMPROCEDENTE','ENCERRADA','ATIVA','CUMPRIDA','REVOGADA','ABERTO','EM_ATENDIMENTO','AGUARDANDO_CLIENTE','ESCALONADO','RESOLVIDO','ENCERRADO'],
   categoria:['HOTEL','POUSADA','RESORT','APART_HOTEL','HOSTEL','OUTRO'],
   tipo_usuario:profiles, status_aprovacao:['PENDENTE','APROVADO','REPROVADO'], tipo_guia:['INTERNO','EXTERNO'],
@@ -34,6 +36,7 @@ function allowedValue(field, value) {
   if (value === null) return null;
   if (enums[field]) { if(!enums[field].includes(value)) invalid(); return value; }
   if (field.startsWith('id_')) return id(value);
+  if (field==='data_fim_suspensao') return utcTimestamp(String(value).replace(' ','T').replace(/Z$/,'')+'Z');
   if (field === 'checkin' || field === 'checkout') {
     if(typeof value!=='string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) invalid();
     utcTimestamp(value+'T00:00:00Z');
@@ -47,7 +50,7 @@ function sanitizeChanges(domain, input = {}) {
   const policy=Object.hasOwn(catalog.domains,domain)?catalog.domains[domain]:null;
   if(!policy || !input || typeof input!=='object' || Array.isArray(input)) invalid();
   const safe={};
-  for (const field of [...policy.valueFields,...policy.changedOnlyFields].sort()) {
+  for (const field of [...policy.valueFields,...policy.changedOnlyFields,...(policy.eventFields||[])].sort()) {
     if(!Object.hasOwn(input,field)) continue;
     if(policy.changedOnlyFields.includes(field)) { safe[field]={changed:true}; continue; }
     const change=input[field];

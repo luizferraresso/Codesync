@@ -62,6 +62,7 @@ export function PayButton({ reservationId, label = 'Pagar com Mercado Pago', red
 
 const statusText: Record<string, { title: string; text: string; tone: string }> = {
   APROVADO: { title: 'Pagamento aprovado', text: 'O Mercado Pago confirmou o pagamento e sua reserva está confirmada.', tone: 'text-emerald-700' },
+  ESTORNADO: { title: 'Reembolso confirmado', text: 'A devolução total foi confirmada pelo Mercado Pago e a reserva foi cancelada. O prazo de crédito depende do meio de pagamento.', tone: 'text-gray-700' },
   PENDENTE: { title: 'Pagamento em processamento', text: 'Ainda não recebemos a confirmação do Mercado Pago. Pix e boleto podem levar alguns minutos; consulte novamente.', tone: 'text-amber-700' },
   RECUSADO: { title: 'Pagamento recusado', text: 'O Mercado Pago recusou a última tentativa. Se você pagou depois na mesma página do Mercado Pago, use “Consultar novamente”; caso contrário, pode tentar de novo.', tone: 'text-red-700' },
   EXPIRADO: { title: 'Tentativa expirada', text: 'O link de pagamento venceu sem pagamento confirmado. Você pode iniciar um novo pagamento.', tone: 'text-gray-700' },
@@ -92,7 +93,7 @@ export function PaymentStatusScreen() {
   }, [state, load]);
   if (!valid) return <UnavailableScreen title="Pagamento" message="Reserva não informada. Consulte o pagamento em Minhas reservas." />;
   const payment = state?.pagamento;
-  const info = payment ? statusText[payment.status] ?? statusText.PENDENTE : null;
+  const info = state?.requer_revisao ? {title:'Pagamento recebido, reserva em revisão',text:'O pagamento foi registrado. A confirmação do serviço exige análise administrativa. Você pode solicitar a análise de um estorno total.',tone:'text-amber-700'} : payment ? statusText[payment.status] ?? statusText.PENDENTE : null;
   const approved = Boolean(state && payment?.status === 'APROVADO' && ['CONFIRMADA', 'CONCLUIDA'].includes(state.status_reserva));
   const canRetry = state?.status_reserva === 'PENDENTE' && state.pagamentos_habilitados && (!payment || ['RECUSADO', 'EXPIRADO'].includes(payment.status));
   return <Page title="Pagamento da reserva" back="/app/reservations">
