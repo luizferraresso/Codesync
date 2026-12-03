@@ -1,0 +1,5 @@
+# Ferramentas documentais; nao pertencem ao runtime do aplicativo.
+python-docx==1.2.0
+reportlab==5.1.3
+markdown-it-py==4.3.0
+pymupdf==2.2

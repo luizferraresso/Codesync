@@ -1,0 +1,14 @@
+{
+  "title": "Reserva e conferência financeira",
+  "nodes": [
+    "Pesquisar cidade, período e grupo; escolher quarto ou passeio",
+    "Servidor confere elegibilidade, preço e disponibilidade",
+    "Reserva PENDENTE | passeio exige aceite do guia antes de pagar",
+    "Checkout Pro de teste | intenção/idempotência antes da chamada",
+    "Consulta verificada: referência, valor, BRL, ambiente e recebedor",
+    "Aprovado: reserva CONFIRMADA | pendente/recusado: acompanhar",
+    "Pendente sem cobrança: cancelamento permitido após conferência",
+    "Pago: pedido de estorno total, decisão humana e execução explícita",
+    "Provedor confirma estorno: pagamento ESTORNADO e reserva CANCELADA"
+  ]
+}
