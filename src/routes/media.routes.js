@@ -19,7 +19,7 @@ function admission(_req,res,next) {
 function multipart(req,res,next) {
   upload(req,res,error=>{
     if(!error)return next();
-    return next(new ApiError(error.code==='LIMIT_FILE_SIZE'?413:422,'FOTO_INVALIDA',error.code==='LIMIT_FILE_SIZE'?'A foto deve ter no maximo 5 MiB':'Envie uma unica foto no campo arquivo'));
+    return next(new ApiError(error.code==='LIMIT_FILE_SIZE'?413:422,error.code==='LIMIT_FILE_SIZE'?'FOTO_MUITO_GRANDE':'FOTO_INVALIDA',error.code==='LIMIT_FILE_SIZE'?'A foto deve ter no maximo 5 MiB':'Envie uma unica foto no campo arquivo'));
   });
 }
 const variants=[

@@ -2,11 +2,13 @@
 // limite do servidor. O servidor reduz tudo para 1920 px, então 2560 px não perde qualidade.
 export const MAX_UPLOAD_PIXELS = 12_000_000;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Acima disto, recomprime: o servidor reduz para 1920 px de qualquer jeito, e arquivo menor sobe rápido em rede lenta.
+export const COMFORT_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const TARGET_LONG_SIDE = 2560;
 const accepted = ['image/jpeg', 'image/png', 'image/webp'];
 
 export function needsResize(width: number, height: number, bytes: number, type: string): boolean {
-  return !accepted.includes(type) || bytes > MAX_UPLOAD_BYTES || width * height > MAX_UPLOAD_PIXELS;
+  return !accepted.includes(type) || bytes > COMFORT_UPLOAD_BYTES || width * height > MAX_UPLOAD_PIXELS;
 }
 
 /** Dimensões finais: lado maior até 2560 px e nunca acima de 12 MP, sem ampliar. */

@@ -1,7 +1,7 @@
 import {useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {readMedia} from '../api';
 import {professional,type Photo} from '../api/professional';
-import {messageOf} from '../api/client';
+import {ApiError,messageOf} from '../api/client';
 import {Empty,ErrorNotice} from './Page';
 import {preparePhoto} from '../lib/photo-resize';
 import Icon from './Icon';
@@ -93,7 +93,10 @@ export default function PhotoManager({path,version,onChange,disabled=false}:{pat
   async function load(){setLoading(true);setError('');try{const result=await professional.photos(path);setPhotos(result.items);}catch(e){setError(messageOf(e));}finally{setLoading(false);}}
   useEffect(()=>{void load();},[path,version]);
   useEffect(()=>{if(!file){setPreview('');return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
-  async function mutate(fn:()=>Promise<unknown>,message:string){if(busy)return;setBusy(true);setError('');setSaved('');try{await fn();setSaved(message);await onChange();await load();}catch(e){setError(messageOf(e));}finally{setBusy(false);}}
+  async function mutate(fn:()=>Promise<unknown>,message:string){if(busy)return;setBusy(true);setError('');setSaved('');try{await fn();setSaved(message);await onChange();await load();}catch(e){
+    // Sem resposta (rede ou prazo), o servidor pode ter gravado mesmo assim: recarrega lista e versão antes de mostrar o erro.
+    if(e instanceof ApiError&&e.status===0){await onChange().catch(()=>{});await load();}
+    setError(messageOf(e));}finally{setBusy(false);}}
   // Fotos grandes (ex.: câmeras de 16 MP ou mais) são reduzidas no aparelho antes do envio.
   async function choose(next:File|null){setError('');setSaved('');setFile(null);if(!next)return;setPreparing(true);try{setFile(await preparePhoto(next));}catch(e){setError(e instanceof Error?e.message:'Não foi possível preparar a foto.');}finally{setPreparing(false);}}
   async function upload(event:React.FormEvent){event.preventDefault();if(!file)return;await mutate(async()=>{await professional.uploadPhoto(path,file,version,caption);setFile(null);setCaption('');const input=document.getElementById(inputId) as HTMLInputElement|null;if(input)input.value='';},'Foto enviada. Confira a situação e envie o cadastro para aprovação.');}

@@ -60,3 +60,36 @@ test('operações 204 não exigem JSON; falhas de rede e HTML não são sucesso'
     await assert.rejects(request('/hoteis'), e => e.code === 'RESPOSTA_INVALIDA');
   } finally { globalThis.fetch = original; }
 });
+
+test('envio lento estoura o prazo com mensagem própria, não como falta de conexão', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = (_url, init) => new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+    const request = createClient({ baseUrl: '/api/v1', getToken: () => null, onUnauthorized() {} });
+    await assert.rejects(request('/minhas-hospedagens/1/fotos', { method: 'POST', body: new FormData(), timeoutMs: 20 }),
+      e => e instanceof ApiError && e.code === 'TEMPO_ESGOTADO' && /demorou/.test(e.message));
+  } finally { globalThis.fetch = original; }
+});
+test('envio de foto usa prazo maior que o padrão de 15 s', async () => {
+  const original = globalThis.fetch;
+  try {
+    let timeout;
+    globalThis.fetch = (_url, init) => new Promise((resolve, reject) => {
+      const started = Date.now();
+      init.signal.addEventListener('abort', () => { timeout = Date.now() - started; reject(init.signal.reason); });
+      setTimeout(() => resolve(Response.json({ data: { ok: true } })), 60);
+    });
+    const request = createClient({ baseUrl: '/api/v1', getToken: () => null, onUnauthorized() {} });
+    assert.deepEqual(await request('/x', { method: 'POST', body: new FormData(), timeoutMs: 5000 }), { ok: true });
+    assert.equal(timeout, undefined);
+  } finally { globalThis.fetch = original; }
+});
+test('413 do proxy em HTML vira mensagem de foto grande', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response('<html>413 Request Entity Too Large</html>', { status: 413, headers: { 'Content-Type': 'text/html' } });
+    const request = createClient({ baseUrl: '/api/v1', getToken: () => null, onUnauthorized() {} });
+    await assert.rejects(request('/minhas-hospedagens/1/fotos', { method: 'POST', body: new FormData() }),
+      e => e instanceof ApiError && e.status === 413 && e.code === 'FOTO_MUITO_GRANDE' && /5 MiB/.test(e.message));
+  } finally { globalThis.fetch = original; }
+});
