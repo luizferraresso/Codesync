@@ -106,11 +106,11 @@ export function NextSteps({ r }: { r: ReservationRecord }) {
   const steps = tour ? [
     ['Combine o ponto de encontro', 'Use o contato do guia acima para combinar onde e a que horas vocês se encontram.'],
     ['Guarde o número do passeio', `Informe o passeio #${r.id_reserva} ao guia no dia.`],
-    ['Cancelamento', 'Passeios pagos não podem ser cancelados pelo app nesta versão e não há estorno automático. Em caso de imprevisto, fale com o guia e com o atendimento (SAC).']
+    ['Cancelamento', 'Passeios pagos não são cancelados direto pelo app. Use “Solicitar ou acompanhar estorno”: um administrador analisa o pedido e, se autorizado, a devolução é total.']
   ] : [
     ['Apresente sua reserva no check-in', `Informe a reserva #${r.id_reserva} e o protocolo na recepção, com um documento oficial com foto.`],
     ['Horários do hotel', inTime || outTime ? [inTime && `Check-in a partir das ${inTime}`, outTime && `check-out até as ${outTime}`].filter(Boolean).join('; ') + '.' : 'Confirme os horários de entrada e saída com o hotel.'],
-    ['Cancelamento', 'Reservas pagas não podem ser canceladas pelo app nesta versão e não há estorno automático. Em caso de imprevisto, fale com o hotel e com o atendimento (SAC).']
+    ['Cancelamento', 'Reservas pagas não são canceladas direto pelo app. Use “Solicitar ou acompanhar estorno”: um administrador analisa o pedido e, se autorizado, a devolução é total.']
   ];
   return <section className="stay-steps" aria-labelledby={`proximos-${r.id_reserva}`}>
     <h3 id={`proximos-${r.id_reserva}`}>Próximos passos</h3>

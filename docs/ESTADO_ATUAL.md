@@ -1,8 +1,6 @@
 # HospedJá — estado atual do projeto
 
-**Implementação local em 03/12/2026:** branch `feat/estornos-punicoes-validacao-humana`, base `60754d7` (PR #26). Estornos totais com autorização ADMIN, recuperação e conciliação explícitas; decisões humanas versionadas; aplicação/revogação de penalidades e restrições por alvo. Regras confirmadas pelo responsável nesta sessão. Exige migração aditiva 007 e GRANTs antes de publicação. Nenhum deploy ou refund real foi realizado. Detalhes e limitações em [revisão da entrega](revisao-estornos-2026-12-03/REVISAO.md). O conteúdo anterior, inclusive números e publicações datados, foi preservado em [estado da base](revisao-estornos-2026-12-03/ESTADO_ATUAL_60754d7.md).
-
-As seções abaixo descrevem a publicação anterior e seus limites datados. O estado da implementação local está no relatório acima.
+**Publicado em produção em 03/12/2026, por volta das 16h15:** `main` `a03f59c`, com modo escuro (PR #24), depois da reserva (#25), busca (#26), estornos e penalidades com decisão humana (#27) e **login com código por e-mail** (#28, entrega do Victor). Migrações 007 e 008 aplicadas depois do snapshot `hospedja-pre-p1-20261203-1910`. Detalhes na tabela de publicação abaixo. Revisão dos estornos: [revisão da entrega](revisao-estornos-2026-12-03/REVISAO.md).
 
 **Documento oficial para a apresentação de 03/12/2026.** Os demais relatórios datados em `docs/` são históricos e registram o estado de cada etapa.
 
@@ -15,7 +13,7 @@ Site (React/TypeScript)   ─┐
                            ├─ HTTPS ─ Nginx (EC2) ─ API Node.js/Express (Docker) ─ MySQL 8.4 (RDS privado, TLS)
 Android (Capacitor)        ─┘                              │
                                                            ├─ Fotos: volume persistente na EC2
-                                                           └─ E-mail: Amazon SES (recuperação de senha)
+                                                           └─ E-mail: Amazon SES (código de login e recuperação de senha)
 ```
 
 - **AWS:** EC2 t3.micro com Nginx/HTTPS e Docker; RDS MySQL 8.4 sem acesso público, criptografado e acessível só pela EC2; segredos no SSM Parameter Store; a role da EC2 tem só as permissões necessárias.
@@ -31,7 +29,7 @@ Android (Capacitor)        ─┘                              │
 
 | Etapa | Resultado |
 | --- | --- |
-| Commit publicado | `7a54094` (`main`, PR #22: passeio com guia); histórico das atualizações abaixo |
+| Commit publicado | `a03f59c` (`main`, PRs #24 a #28); histórico das atualizações abaixo |
 | Snapshot antes da migração | `hospedja-pre-p1-20261202-0232`, disponível |
 | Migração 005 + permissões nas 4 tabelas novas | Aplicada; política IAM temporária removida ao final |
 | Nginx | Limite de upload de 6 MB |
@@ -48,6 +46,8 @@ Android (Capacitor)        ─┘                              │
 | Atualização 02/12, 17h54 | Commit `584434c` (PRs #15 e #16): **pagamento ligado** (`PAYMENTS_ENABLED=true`) com o Access Token no SSM. As credenciais de teste novas do Mercado Pago (`APP_USR-` da conta vendedora de teste) geram pagamentos com `live_mode=true`; o deploy usa `HOSPEDJA_MP_LIVE_MODE=true` e o recebedor obrigatório `HOSPEDJA_MP_COLLECTOR_ID` (User ID da conta vendedora de teste). Sem migração. Fluxo status → upload → deploy → verify: preflight e verificação pública OK (`habilitado=true`, checkout protegido 401); versão anterior preservada para rollback. Primeiro pagamento de teste feito pelo responsável com a conta compradora de teste: aprovado no Mercado Pago, retorno pelo IP aceito e reserva confirmada após "Verificar pagamento" |
 | Atualização 03/12, 00h25 | Commit `8f8570f`: **chatbot SAC** em modo FAQ (sem chave do DeepSeek no servidor; nenhuma chamada externa), **envio de foto sem corte em 15 s** e mensagens específicas (PR #19), e **correções da revisão** (PR #18): validade de 30 min no link do Mercado Pago, aprovação tardia conferida, link abandonado expira e libera o cancelamento, limites por conta e cadastro com 409 genérico. Snapshot `hospedja-pre-p1-20261203-0313`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_atendimento` e `tb_mensagem` (o preflight passou a exigi-lo); política IAM temporária removida. Deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401, chatbot exige login) |
 | Atualização 03/12, 13h37 (UTC) | Commit `7a54094` (PR #22): **passeio com guia**: o cliente solicita, o guia aceita ou recusa e o cliente paga pelo Checkout Pro, em reserva própria. Snapshot `hospedja-pre-p1-20261203-1325`; fase `migrate` sem mudança de schema, só com GRANT de escrita em `tb_reserva_guia`; política IAM temporária removida. Imagem `hospedja:3506aa0c8c8a`; deploy com `PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true` e recebedor conferido; candidato aprovado, versão anterior preservada e parada para rollback; verificação pública OK (pagamento ligado, rotas protegidas 401). Conferido sem login: `POST /passeios` e `GET /guias/me/contratacoes` respondem 401 e o catálogo traz `contratavel`. O único guia público em produção ainda não é contratável (não tem conta de guia com diária); APK não regerado nesta publicação |
+| Atualização 03/12, 16h15 | Commit `a03f59c` (PRs #24 a #28): **modo escuro**, **depois da reserva**, **busca com disponibilidade**, **estornos e penalidades com decisão humana** e **login com código por e-mail** (Amazon SES). Snapshot `hospedja-pre-p1-20261203-1910`; migrações 007 (estornos/penalidades) e 008 (`tb_usuario_mfa_email`) com GRANTs, política IAM temporária removida. Chave `/hospedja/prod/MFA_ENCRYPTION_KEY` criada no SSM (SecureString; não rotacionar a cada deploy). A fase `migrate` termina com `MFA_CONFIG_PENDENTE` no preflight (esperado: o `api.env` antigo ainda não tinha o MFA); o preflight completo passou na fase `deploy`. Pagamento preservado (`PAYMENTS_ENABLED=true`, `MP_EXPECTED_LIVE_MODE=true`). Verificação pública OK. Sessões anteriores deixaram de valer; todos entram de novo com o código |
+| APK 03/12, 16h18 | Gerado de `a03f59c` (SHA-256 `a3ab9abe1b1b3c69…`), instalado no Moto G60s com `install -r`. Testes só de leitura com a sessão ADMIN: login com código, perfil, ocorrências, decisões e estornos, auditoria, catálogo, guias, reservas, detalhe de reserva paga (atalho de estorno visível) e favoritos, sem erros |
 | APK | SHA-256 `38b839336adcbc36…`, do commit `8f8570f`, instalado no Moto G60s com `install -r`. 37 verificações aprovadas no aparelho (4 instrumentadas, 6 de design sem login, 8 das áreas profissionais, 8 autenticadas e 10 de CEP/UX com a sessão ADMIN), mais o chatbot aberto e fechado sem enviar mensagem; só leitura em produção. Anterior guardado em `entrega-mobile` (`…-anterior-pre-8f8570f.apk`) |
 
 Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `pre-p1-estavel` mais o snapshot acima.
@@ -56,7 +56,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 
 | Área | O que funciona |
 | --- | --- |
-| Conta | Cadastro de cliente e guia, login, perfil, troca de senha e **recuperação por e-mail** |
+| Conta | Cadastro de cliente e guia, **login em duas etapas com código de 6 dígitos enviado ao e-mail da conta** (válido por 5 min, uso único; 5 erros bloqueiam por 5 min; reenvio após 60 s), perfil, troca de senha e **recuperação por e-mail**. Contas sem caixa de e-mail real não conseguem entrar |
 | Catálogo | Hospedagens, quartos e guias aprovados, com **fotos** (ampliação com contador), **bairro, cidade e UF**, busca e filtros |
 | Área da hospedagem | Cliente solicita hospedagem em etapas (dados, endereço com **preenchimento pelo CEP**, quartos, fotos); depois de aprovado, vira gestor e mantém seus hotéis |
 | Área do guia | Ficha profissional, fotos, envio e reenvio após reprovação |
@@ -66,8 +66,8 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Atendimento (SAC) | Chatbot flutuante nas telas logadas, também aberto pelo atalho "Atendimento online (SAC)" do Perfil. Em produção responde pelo FAQ local (sem chave do DeepSeek no servidor); conversa e mensagens ficam na conta, com auditoria |
 | Passeios com guia | **Publicado em 03/12 (`7a54094`).** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
-| Modo escuro | **Branch `feat/modo-escuro`, ainda não publicado.** Tema claro, escuro ou do sistema (padrão: segue o aparelho). Sol/lua na barra do desktop e no login/cadastro; seletor Claro/Escuro/Sistema em Perfil → Aparência. A escolha fica só no aparelho (`localStorage`; no app, também `@capacitor/preferences`), sem servidor nem migração. Cobre todas as telas (cliente, profissional e ADMIN), com contraste AA conferido pelo axe nos dois temas. No app, a `MainActivity` informa à página o modo noturno do Android (a WebView do Android 12 com targetSdk 35 não o repassa ao `prefers-color-scheme`). Conferido no Moto G60s (Android 12) com `docs/mobile/test-theme-phone.cjs`, só leitura, inclusive nas telas do ADMIN |
-| Depois da reserva | **Branch `feat/experiencia-pos-reserva`, ainda não publicado.** Confirmação no retorno do Mercado Pago (pagamento aprovado) com hotel, quarto, datas com dia da semana, noites, hóspedes, valor pago, endereço com "Abrir no mapa" (link do Google Maps, sem API) e próximos passos; detalhe da reserva (`/app/reservations/:id`) com linha do tempo e "Adicionar ao calendário" (`.ics` gerado no aparelho); aba **Reservas** do gestor (hoje, próximas chegadas, todas com filtro); agenda do guia (hoje, aguardando resposta, próximos e encerrados). Só leituras: sem migração nem GRANT |
+| Modo escuro | **Publicado em 03/12 (`a03f59c`).** Tema claro, escuro ou do sistema (padrão: segue o aparelho). Sol/lua na barra do desktop e no login/cadastro; seletor Claro/Escuro/Sistema em Perfil → Aparência. A escolha fica só no aparelho (`localStorage`; no app, também `@capacitor/preferences`), sem servidor nem migração. Cobre todas as telas (cliente, profissional e ADMIN), com contraste AA conferido pelo axe nos dois temas. No app, a `MainActivity` informa à página o modo noturno do Android (a WebView do Android 12 com targetSdk 35 não o repassa ao `prefers-color-scheme`). Conferido no Moto G60s (Android 12) com `docs/mobile/test-theme-phone.cjs`, só leitura, inclusive nas telas do ADMIN |
+| Depois da reserva | **Publicado em 03/12 (`a03f59c`).** Confirmação no retorno do Mercado Pago (pagamento aprovado) com hotel, quarto, datas com dia da semana, noites, hóspedes, valor pago, endereço com "Abrir no mapa" (link do Google Maps, sem API) e próximos passos; detalhe da reserva (`/app/reservations/:id`) com linha do tempo e "Adicionar ao calendário" (`.ics` gerado no aparelho); aba **Reservas** do gestor (hoje, próximas chegadas, todas com filtro); agenda do guia (hoje, aguardando resposta, próximos e encerrados). Só leituras: sem migração nem GRANT |
 
 **Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
 
@@ -89,7 +89,7 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 **Limites conhecidos desta versão (decididos para a apresentação):**
 - Sem webhook: a confirmação depende de o cliente (ou o ADMIN) abrir a tela de status ou "Verificar pagamento". Pagamento aprovado com o navegador fechado só é registrado na próxima consulta.
 - Sem worker de reconciliação, sem estorno, sem cancelamento de reserva paga e sem contestação.
-- Disponibilidade por período implementada na branch `feat/busca-inteligente`, com os limites de pagamento tardio descritos abaixo; ainda depende de publicação.
+- Disponibilidade por período publicada em 03/12 (`a03f59c`). Aprovação tardia sem disponibilidade ou com restrição vigente marca a reserva para revisão (`requer_revisao`) em vez de confirmá-la; o ADMIN pode encaminhar o estorno.
 - Uma conta recebedora (a do grupo), pagamento integral em BRL, sem taxas, sem recebedores múltiplos ou split.
 - Timeout depois de o Mercado Pago criar a preferência deixa uma preferência órfã que o cliente nunca recebeu; a tentativa local expira e uma nova é criada.
 - Links criados antes de 03/12 (sem validade no Mercado Pago) expiram localmente 1 dia após a criação e seguem conferidos por 30 dias. Pagamento feito num link antigo depois de a reserva ser cancelada ou já paga por outra tentativa não é estornado automaticamente (sem estorno nesta versão); a validade de 30 minutos reduz essa janela.
@@ -118,7 +118,7 @@ Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/R
 - **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema. Aplicado em produção em 03/12.
 - Em produção, só guias internos com conta e diária aparecem como contratáveis; o cadastro desses guias é feito pelos responsáveis, não por IA.
 
-## Depois da reserva (branch `feat/experiencia-pos-reserva`)
+## Depois da reserva (publicado em 03/12)
 
 Decisões do responsável em 03/12/2026. Rotas em `docs/ROTAS_E_PERMISSOES.md`.
 
@@ -185,7 +185,7 @@ Decisões do responsável em 03/12/2026. Rotas em `docs/ROTAS_E_PERMISSOES.md`.
 | Modo escuro: a escolha de tema fica no aparelho e não acompanha a conta; a splash e a barra de status do app continuam roxas nos dois temas; fotos sem ajuste de brilho | Preferência sincronizada na conta e splash/barra de status com versão escura |
 
 
-## Busca (branch `feat/busca-inteligente`, 03/12/2026)
+## Busca (publicada em 03/12/2026)
 
 Busca de hospedagens no servidor por cidade/UF/bairro, datas e 1 a 50 hóspedes. Sugestões vêm somente dos hotéis publicados (até 8, sem acento/caixa, espera de 250 ms no cliente). Barra em pílula no desktop; no celular, diálogo em tela cheia com etapas Onde → Quando → Quem e datas nativas. Categoria continua filtrando o resultado. A oferta mostra diária do grupo, total do período e número de quartos; datas e hóspedes seguem até a reserva. A busca de guias permanece igual.
 
