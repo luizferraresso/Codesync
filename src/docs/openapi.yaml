@@ -1849,6 +1849,7 @@ paths:
       tags:
       - Reservas
       summary: Consulta reserva autorizada
+      description: Titular ou ADMIN. Reserva de quarto traz `hospedagem` (hotel, horários de check-in/out e bairro/cidade/UF); `endereco` completo e `contato` (telefone e e-mail) do hotel só quando a reserva está paga (CONFIRMADA ou CONCLUIDA), assim como `pago_em`. Passeio traz o bloco `passeio`, com o contato do guia só depois do pagamento.
       responses:
         '200':
           description: Sucesso
@@ -2900,6 +2901,47 @@ paths:
         '404':
           '$ref': "#/components/responses/Erro"
         '409':
+          '$ref': "#/components/responses/Erro"
+        '422':
+          '$ref': "#/components/responses/Erro"
+  '/api/v1/minhas-hospedagens/{hotelId}/reservas':
+    get:
+      tags:
+        - "Áreas profissionais"
+      summary: "Reservas do hotel (somente leitura)"
+      description: "Gestor com vínculo ativo em tb_admin_hotel ou ADMIN; outro hotel responde 404; demais perfis 403. Filtra estadias que se sobrepõem ao período (padrão: 30 dias atrás até 210 dias depois de `de`; máximo 366 dias) e, opcionalmente, pela situação. Até 100 reservas. Nome completo, e-mail, telefone e observações do hóspede só em reservas pagas (CONFIRMADA ou CONCLUIDA); nas demais, só o primeiro nome. Nunca devolve CPF."
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: "hotelId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            pattern: "^[1-9][0-9]{0,19}$"
+        - name: "de"
+          in: "query"
+          schema:
+            type: "string"
+            format: "date"
+        - name: "ate"
+          in: "query"
+          schema:
+            type: "string"
+            format: "date"
+        - name: "status"
+          in: "query"
+          schema:
+            type: "string"
+            enum: ["PENDENTE", "CONFIRMADA", "CANCELADA", "CONCLUIDA", "NAO_COMPARECEU"]
+      responses:
+        '200':
+          description: "Sucesso; data = { hotel, filtros, hoje, limite, items[] } com id_reserva, codigo_confirmacao, status_codigo, checkin, checkout, quantidade_hospedes, valor_total, solicitada_em, observacoes, pago, quartos[] e hospede"
+        '401':
+          '$ref': "#/components/responses/Erro"
+        '403':
+          '$ref': "#/components/responses/Erro"
+        '404':
           '$ref': "#/components/responses/Erro"
         '422':
           '$ref': "#/components/responses/Erro"

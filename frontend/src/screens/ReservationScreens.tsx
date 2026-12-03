@@ -25,6 +25,7 @@ function TourCard({ r, paymentsOn, onCancel }: { r: ReservationRecord; paymentsO
     <p className="font-semibold text-2xl text-gray-900">{money(r.valor_total)}</p>
     {tour.contato_guia && <p className="text-sm text-gray-700">Contato do guia: {[tour.contato_guia.email, tour.contato_guia.telefone].filter(Boolean).join(' · ') || 'não informado'}</p>}
     <p className="text-xs text-gray-500 break-all">Protocolo: {r.codigo_confirmacao}</p>
+    <Link to={`/app/reservations/${r.id_reserva}`} className="stay-details-link">Ver detalhes do passeio</Link>
     {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">Mensagem ao guia: {r.observacoes}</p>}
     {paymentsOn && tour.situacao === 'AGUARDANDO_PAGAMENTO' && <PayButton reservationId={String(r.id_reserva)} label="Pagar passeio com Mercado Pago" />}
     {paymentsOn && ['AGUARDANDO_PAGAMENTO', 'PAGA'].includes(tour.situacao) && <Link to={`/app/payment-status?reserva=${r.id_reserva}`} className="secondary-button text-center">Verificar pagamento</Link>}
@@ -69,6 +70,7 @@ export function ReservationsListScreen() {
       <p className="text-sm text-gray-500">{plural(r.quantidade_hospedes, 'hóspede', 'hóspedes')}</p>
       {Number(r.valor_total) > 0 ? <p className="font-semibold text-2xl text-gray-900">{money(r.valor_total)}</p> : <p className="text-sm text-gray-500">Rascunho sem quarto escolhido</p>}
       <p className="text-xs text-gray-500 break-all">Protocolo: {r.codigo_confirmacao}</p>
+      <Link to={`/app/reservations/${r.id_reserva}`} className="stay-details-link">Ver detalhes da reserva</Link>
       {r.observacoes && <p className="text-sm text-gray-600 whitespace-pre-wrap">{r.observacoes}</p>}
       {payable(r) && config?.habilitado && <PayButton reservationId={String(r.id_reserva)} />}
       {Number(r.valor_total) > 0 && config?.habilitado && <Link to={`/app/payment-status?reserva=${r.id_reserva}`} className="secondary-button text-center">Verificar pagamento</Link>}

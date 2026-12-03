@@ -9,6 +9,7 @@ const { asyncHandler } = require('../utils/errors');
 const { bigintId } = require('../validators/schemas');
 const schema = require('../validators/professional.schemas');
 const service = require('../services/professional-workflow.service');
+const hotelReservations = require('../services/hotel-reservations.service');
 
 const blank = value => (value === '' ? undefined : value);
 const page = schema.page;
@@ -49,6 +50,9 @@ router.get('/minhas-hospedagens/:hotelId', requireAuth, params({ hotelId: bigint
   send()(req => service.getHotel(req.user, req.params.hotelId)));
 router.patch('/minhas-hospedagens/:hotelId/dados', requireAuth, params({ hotelId: bigintId }),
   send()(req => service.patchHotel(req.user, req.params.hotelId, req.body)));
+// Reservas do hotel (somente leitura): gestor vinculado ou ADMIN; contatos do hóspede só nas pagas.
+router.get('/minhas-hospedagens/:hotelId/reservas', requireAuth, params({ hotelId: bigintId }),
+  send()(req => hotelReservations.list(req.user, req.params.hotelId, req.query)));
 router.get('/minhas-hospedagens/:hotelId/quartos', requireAuth, params({ hotelId: bigintId }), validate(page, 'query'),
   send()(req => service.listRooms(req.user, req.params.hotelId, req.query)));
 router.post('/minhas-hospedagens/:hotelId/quartos', requireAuth, params({ hotelId: bigintId }),

@@ -63,6 +63,7 @@ Evidências sem segredos: `docs/planos/p7/evidencias/`. Ponto de retorno: tag `p
 | Passeios com guia | **Publicado em 03/12 (`7a54094`).** O cliente pede um passeio na página do guia (com ou sem hospedagem; a reserva de hotel tem o atalho "Contratar guia para esta estadia"); o guia aceita ou recusa na Área do guia (aba Contratações); depois do aceite o cliente paga o passeio pelo mesmo Checkout Pro, em reserva separada. Veja a seção abaixo |
 | Android | Mesmo frontend empacotado no APK, falando com a mesma API da AWS |
 | Modo escuro | **Branch `feat/modo-escuro`, ainda não publicado.** Tema claro, escuro ou do sistema (padrão: segue o aparelho). Sol/lua na barra do desktop e no login/cadastro; seletor Claro/Escuro/Sistema em Perfil → Aparência. A escolha fica só no aparelho (`localStorage`; no app, também `@capacitor/preferences`), sem servidor nem migração. Cobre todas as telas (cliente, profissional e ADMIN), com contraste AA conferido pelo axe nos dois temas. No app, a `MainActivity` informa à página o modo noturno do Android (a WebView do Android 12 com targetSdk 35 não o repassa ao `prefers-color-scheme`). Conferido no Moto G60s (Android 12) com `docs/mobile/test-theme-phone.cjs`, só leitura, inclusive nas telas do ADMIN |
+| Depois da reserva | **Branch `feat/experiencia-pos-reserva`, ainda não publicado.** Confirmação no retorno do Mercado Pago (pagamento aprovado) com hotel, quarto, datas com dia da semana, noites, hóspedes, valor pago, endereço com "Abrir no mapa" (link do Google Maps, sem API) e próximos passos; detalhe da reserva (`/app/reservations/:id`) com linha do tempo e "Adicionar ao calendário" (`.ics` gerado no aparelho); aba **Reservas** do gestor (hoje, próximas chegadas, todas com filtro); agenda do guia (hoje, aguardando resposta, próximos e encerrados). Só leituras: sem migração nem GRANT |
 
 **Regras de publicação:** cadastro novo nasce em rascunho e só aparece no catálogo depois da aprovação do ADMIN. Diária, quantidade e situação do quarto mudam na hora. Mudanças de apresentação (textos, endereço, fotos) voltam para aprovação. Edições concorrentes são detectadas pela versão do registro (409) e reenvios repetidos não duplicam operações (`Idempotency-Key`).
 
@@ -113,6 +114,27 @@ Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/R
 - **Deploy:** exige GRANT de escrita em `tb_reserva_guia` para `hospedja_app` (fase `migrate` com snapshot antes; o preflight bloqueia sem ele). Não há mudança de schema. Aplicado em produção em 03/12.
 - Em produção, só guias internos com conta e diária aparecem como contratáveis; o cadastro desses guias é feito pelos responsáveis, não por IA.
 
+## Depois da reserva (branch `feat/experiencia-pos-reserva`)
+
+Decisões do responsável em 03/12/2026. Rotas em `docs/ROTAS_E_PERMISSOES.md`.
+
+| Tela ou rota | Como funciona |
+| --- | --- |
+| Confirmação (cliente) | No retorno do Mercado Pago com pagamento `APROVADO` e reserva confirmada, a tela comemora (animação curta, desligada com `prefers-reduced-motion`) e mostra hotel, quarto, check-in e check-out com dia da semana e horários do hotel, noites, hóspedes, valor pago, número e protocolo, endereço completo, telefone e e-mail do hotel, próximos passos e os botões "Ver minha reserva", "Adicionar ao calendário", "Contratar guia para esta estadia" e "Voltar ao início". Passeio: guia, data, horário e contato do guia. `PENDENTE`, `RECUSADO` e `EXPIRADO` mantêm as mensagens anteriores |
+| `GET /reservas/:id` | Ganha `hospedagem` (hotel, horários, bairro/cidade/UF) e `pago_em`. **Endereço completo e contato do hotel só em reserva paga** (`CONFIRMADA`/`CONCLUIDA`); antes, só bairro, cidade e UF, como no catálogo |
+| Detalhe da reserva | `/app/reservations/:id`: situação, contagem ("Em 10 dias"), cartão da estadia ou do passeio, linha do tempo (Reserva feita → Pagamento aprovado → Check-in → Estadia concluída; passeio: Solicitado → Aceito → Pago → Dia do passeio), próximos passos e calendário (`.ics` RFC 5545 gerado no navegador). A lista ganhou "Ver detalhes" |
+| Reservas do hotel (gestor) | `GET /minhas-hospedagens/:hotelId/reservas`, só leitura: gestor com vínculo ativo ou ADMIN (outro hotel: 404). Filtros de período (até 366 dias) e situação; até 100 reservas. Nome completo, e-mail, telefone e observações do hóspede **só nas reservas pagas**; nas demais, o primeiro nome. Nunca CPF. Aba "Reservas" com Chegadas hoje, Saídas hoje, Hospedados agora, Próximas chegadas (14 dias) e Todas |
+| Agenda do guia | A aba Contratações agrupa Hoje, Aguardando sua resposta, Próximos passeios e Passados/encerrados. Passeio pago tem próximos passos (combinar o ponto de encontro pelo contato) e calendário. Não mostra onde o cliente está hospedado (decisão: não cruzar dados) |
+
+**Limites conhecidos (fora do recorte):**
+- Check-in e conclusão **não são registrados**: a linha do tempo os prevê pelas datas. O gestor não marca chegada, conclusão nem "não compareceu".
+- Não há ponto de encontro do passeio no banco: o texto orienta combinar pelo contato.
+- Sem e-mail de confirmação (o SES está em sandbox).
+- O endereço exibido é o de `tb_endereco`, gravado no envio do cadastro do hotel; uma alteração em análise só aparece depois de reenviada.
+- Política de cancelamento é a regra atual do sistema (reserva paga não cancela pelo app, sem estorno), sem política por hotel.
+- No app Android, o `.ics` é baixado pelo WebView; abrir na agenda depende do aparelho.
+- **Deploy:** nada além do deploy normal (sem migração, sem GRANT; só leituras).
+
 ## Modelado × implementado
 
 | Grupo de tabelas | Situação |
@@ -155,4 +177,5 @@ Regras decididas pelo responsável em 03/12/2026. Rotas e permissões em `docs/R
 | Sessão de 1 hora sem renovação | Refresh token |
 | Sem disponibilidade por datas; SAC só com chatbot (FAQ), sem atendimento por operador | Próximos incrementos já planejados (`docs/planos/`) |
 | Pagamento só em modo de teste, confirmado por consulta ativa (sem webhook, reconciliação ou estorno) | Webhook assinado, worker de reconciliação, estorno e credenciais de produção |
+| Check-in e conclusão da hospedagem não são registrados (a linha do tempo usa as datas); sem e-mail de confirmação | Registro de check-in/check-out pelo hotel e avisos por e-mail/push |
 | Modo escuro: a escolha de tema fica no aparelho e não acompanha a conta; a splash e a barra de status do app continuam roxas nos dois temas; fotos sem ajuste de brilho | Preferência sincronizada na conta e splash/barra de status com versão escura |

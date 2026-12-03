@@ -83,6 +83,7 @@ test.beforeEach(async ({ page }) => {
       return respond(item, 201);
     }
     if (path === '/reservas' && method === 'GET') return respond(reservations);
+    if (path === '/reservas/12' && method === 'GET') return respond({ ...reservations[0], status_codigo: paymentStatus === 'APROVADO' ? 'CONFIRMADA' : 'PENDENTE', hospedagem: null });
     if (path === '/reservas/12' && method === 'DELETE') {
       reservations = reservations.map(r => ({ ...r, status_codigo: 'CANCELADA' }));
       return respond({ status: 'CANCELADA' });
@@ -265,8 +266,9 @@ test('reserva de quarto mostra o total, abre o checkout simulado e confirma só 
   expect(checkoutKeys[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   // Retorno do Mercado Pago: os parâmetros não confirmam nada; a tela consulta o servidor.
   await page.goto('/#/app/payment-status?reserva=12&status=approved');
-  await expect(page.getByRole('heading', { name: 'Pagamento aprovado' })).toBeVisible();
-  await expect(page.getByText('CONFIRMADA', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reserva confirmada!' })).toBeVisible();
+  await expect(page.getByText('Pagamento aprovado pelo Mercado Pago')).toBeVisible();
+  await expect(page.getByText('R$ 440,00')).toBeVisible();
 });
 
 test('pagamento recusado permite nova tentativa', async ({ page }) => {

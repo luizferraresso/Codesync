@@ -1,0 +1,142 @@
+/*
+ * Telas depois da reserva (confirmação, detalhe, reservas do hotel e agenda do guia).
+ * Usa as variáveis do tema (index.css + theme.css), então funciona no claro e no escuro;
+ * os poucos tons fixos têm a versão escura no fim. Animações só sem prefers-reduced-motion.
+ */
+.stay-confirmation, .stay-detail { display: flex; flex-direction: column; gap: 20px; max-width: 760px; margin-inline: auto; width: 100%; }
+
+/* ---------- Celebração ---------- */
+.stay-celebrate { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 28px 20px 24px;
+  border-radius: 24px; border: 1px solid var(--line); overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 0%, #efe7ff 0%, var(--surface-raised) 62%); }
+.stay-celebrate-mark { position: relative; width: 96px; height: 96px; display: grid; place-items: center; margin-bottom: 6px; }
+.stay-celebrate-check { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 999px; color: #fff;
+  background: linear-gradient(145deg, #8b5cf6, #6d28d9); box-shadow: 0 10px 28px #6d28d940, 0 0 0 8px #7c3aed1f; }
+.stay-spark { position: absolute; width: 10px; height: 10px; border-radius: 3px; opacity: .9; }
+.stay-spark.s1 { top: 4px; left: 10px; background: #f59e0b; transform: rotate(18deg); }
+.stay-spark.s2 { top: 0; right: 14px; background: #10b981; border-radius: 999px; width: 8px; height: 8px; }
+.stay-spark.s3 { bottom: 10px; left: 0; background: #ec4899; border-radius: 999px; }
+.stay-spark.s4 { bottom: 2px; right: 4px; background: #8b5cf6; transform: rotate(40deg); }
+.stay-spark.s5 { top: 40px; right: -6px; background: #0ea5e9; width: 7px; height: 7px; border-radius: 999px; }
+.stay-celebrate-title { font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); outline: none; }
+.stay-celebrate-text { max-width: 34rem; color: var(--muted); font-size: 1rem; }
+.stay-celebrate-note { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 12px; border-radius: 999px;
+  font-size: .8125rem; font-weight: 600; background: #e8f6ed; color: #17653a; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stay-celebrate-check { animation: stay-pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .stay-celebrate-check::after { content: ''; position: absolute; inset: 10px; border-radius: 999px; border: 2px solid #8b5cf6; animation: stay-ring 1.2s ease-out .3s 2 both; }
+  .stay-celebrate-mark .stay-spark { animation: stay-burst .9s ease-out both; }
+  .stay-spark.s2 { animation-delay: .08s !important; } .stay-spark.s3 { animation-delay: .14s !important; }
+  .stay-spark.s4 { animation-delay: .2s !important; } .stay-spark.s5 { animation-delay: .26s !important; }
+  .stay-celebrate-title, .stay-celebrate-text, .stay-celebrate-note { animation: stay-rise .5s ease-out .15s both; }
+}
+@keyframes stay-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes stay-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes stay-burst { from { transform: scale(0) translateY(14px); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1) translateY(0); opacity: .9; } }
+@keyframes stay-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- "Bilhete" da estadia ---------- */
+.stay-ticket { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 22px; background: var(--surface-raised); overflow: hidden;
+  box-shadow: 0 8px 30px #17203310; min-width: 0; }
+.stay-photo .photo-cover, .stay-photo [role=status] { border-radius: 0; aspect-ratio: 16/8; display: block; }
+.stay-photo-fallback { display: grid; place-items: center; aspect-ratio: 16/6; background: var(--surface-soft); color: var(--brand-ink); }
+.stay-ticket-body { display: flex; flex-direction: column; gap: 18px; padding: 20px; }
+.stay-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand-ink); }
+.stay-title { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.stay-title a { text-decoration: none; color: inherit; }
+.stay-title a:hover { text-decoration: underline; }
+.stay-subtitle { color: var(--muted); font-weight: 500; }
+.stay-dates { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; background: var(--surface-soft); }
+.stay-dates.is-single { grid-template-columns: 1fr; }
+.stay-date { display: flex; flex-direction: column; min-width: 0; }
+.stay-date.is-end { text-align: right; align-items: flex-end; }
+.stay-date-label { font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stay-date-weekday { font-size: .875rem; color: var(--muted); text-transform: capitalize; }
+.stay-date-day { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; color: var(--ink); }
+.stay-date-time { font-size: .8125rem; color: var(--muted); }
+.stay-nights { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; border-radius: 12px; font-size: .75rem; font-weight: 700;
+  color: var(--brand-ink); background: var(--surface-raised); white-space: nowrap; }
+.stay-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.stay-facts dt { font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stay-facts dd { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.stay-ticket-foot { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 20px; border-top: 2px dashed var(--line); }
+.stay-ticket-foot::before, .stay-ticket-foot::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); }
+.stay-ticket-foot::before { left: -11px; } .stay-ticket-foot::after { right: -11px; }
+.stay-address { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: .9375rem; }
+.stay-address svg { margin-top: 2px; color: var(--brand-ink); }
+.stay-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.stay-actions a { overflow-wrap: anywhere; }
+
+/* ---------- Próximos passos, ações e detalhe ---------- */
+.stay-steps { border: 1px solid var(--line); border-radius: 20px; padding: 20px; background: var(--surface-raised); }
+.stay-steps h3 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin-bottom: 12px; color: var(--ink); }
+.stay-steps ol { display: flex; flex-direction: column; gap: 14px; }
+.stay-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.stay-steps li p { color: var(--muted); font-size: .9375rem; }
+.stay-step-number { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 999px; font-size: .875rem; font-weight: 700;
+  background: var(--surface-soft); color: var(--brand-ink); }
+.stay-cta { display: flex; flex-direction: column; gap: 10px; }
+.stay-link-button { align-self: center; padding: 10px 14px; font-weight: 600; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
+.stay-details-link { align-self: flex-start; font-size: .875rem; font-weight: 600; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.stay-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stay-countdown { padding: 6px 12px; border-radius: 8px; font-size: .875rem; font-weight: 700; background: var(--surface-soft); color: var(--brand-ink); }
+.stay-detail-grid { display: grid; gap: 20px; }
+@media (min-width: 900px) {
+  .stay-detail-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .stay-cta { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .stay-cta > .flex-col { flex: 1 1 100%; }
+  .stay-link-button { margin-left: auto; }
+}
+
+/* ---------- Linha do tempo ---------- */
+.stay-timeline { display: flex; flex-direction: column; }
+.stay-timeline li { position: relative; display: flex; gap: 12px; padding-bottom: 18px; }
+.stay-timeline li:last-child { padding-bottom: 0; }
+.stay-timeline li::before { content: ''; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+.stay-timeline li:last-child::before { display: none; }
+.stay-timeline li.is-done::before { background: #8b5cf6; }
+.stay-timeline-dot { position: relative; z-index: 1; display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--surface-raised); color: #fff; }
+.stay-timeline li.is-done .stay-timeline-dot { background: #7c3aed; border-color: #7c3aed; }
+.stay-timeline li.is-current .stay-timeline-dot { border-color: #7c3aed; box-shadow: 0 0 0 4px #7c3aed26; }
+.stay-timeline li.is-current .stay-timeline-dot::after { content: ''; width: 8px; height: 8px; border-radius: 999px; background: #7c3aed; }
+.stay-timeline li.is-cancelled .stay-timeline-dot { border-style: dashed; }
+.stay-timeline li.is-cancelled strong, .stay-timeline li.is-upcoming strong { color: var(--muted); font-weight: 600; }
+.stay-timeline strong { color: var(--ink); }
+.stay-timeline p { font-size: .8125rem; color: var(--muted); }
+
+/* ---------- Gestor e guia ---------- */
+.stay-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) { .stay-tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+.stay-tiles > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-raised); }
+.stay-tiles dt { font-size: .75rem; font-weight: 600; color: var(--muted); }
+.stay-tiles dd { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.stay-guest { display: flex; flex-direction: column; gap: 8px; }
+.stay-filters { display: grid; gap: 12px; align-items: end; }
+@media (min-width: 720px) { .stay-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } }
+.stay-agenda-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); }
+.stay-agenda-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 8px; border-radius: 999px; font-size: .75rem; font-weight: 700;
+  background: var(--surface-soft); color: var(--brand-ink); }
+.stay-agenda-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+.stay-agenda-card.is-paid { border-color: #b7e4c7; box-shadow: inset 4px 0 0 #2f9e5b; }
+.stay-agenda-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 14px;
+  background: var(--surface-soft); color: var(--brand-ink); text-align: center; line-height: 1.1; }
+.stay-agenda-date span { font-size: .75rem; font-weight: 600; text-transform: capitalize; }
+.stay-agenda-date strong { font-size: .8125rem; }
+.stay-agenda-next { padding: 12px 14px; border-radius: 12px; background: #e8f6ed; color: #17653a; }
+.stay-agenda-next ol { list-style: decimal; padding-left: 18px; color: inherit; }
+.stay-agenda-next ol.text-gray-700 { color: inherit; }
+
+/* ---------- Tema escuro ---------- */
+[data-theme=dark] .stay-celebrate { background: radial-gradient(120% 90% at 50% 0%, #2a1f47 0%, var(--surface-raised) 62%); }
+[data-theme=dark] :is(.stay-celebrate-note, .stay-agenda-next) { background: #10251b; color: #74dca0; }
+[data-theme=dark] .stay-ticket { box-shadow: none; }
+[data-theme=dark] .stay-agenda-card.is-paid { border-color: #1f4a34; box-shadow: inset 4px 0 0 #3fbf7a; }
+[data-theme=dark] .stay-timeline li.is-done::before { background: #8b5cf6; }
+
+/* Ajustes finos: datas sem quebra no celular e botões com a mesma fonte dos links-botão
+   (a regra global "button { font: inherit }" vence as classes do Tailwind). */
+.stay-date-day { white-space: nowrap; font-size: clamp(1.05rem, 4.8vw, 1.375rem); }
+:is(.stay-cta, .stay-actions, .stay-agenda-card) button:is(.secondary-button, .primary-button) { font-size: .875rem; font-weight: 600; line-height: 1.25rem; }

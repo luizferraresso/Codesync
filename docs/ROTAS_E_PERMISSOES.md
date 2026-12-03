@@ -6,6 +6,8 @@ Complemento: `GET /api/v1/admin/logs/legacy` e `GET /api/v1/admin/logs/legacy/:i
 
 Modo escuro (03/12/2026, branch `feat/modo-escuro`): **nenhuma rota nova nem permissão nova**. A escolha de tema é só do aparelho e não vai à API.
 
+Depois da reserva (03/12/2026, branch `feat/experiencia-pos-reserva`): rota nova `GET /minhas-hospedagens/:hotelId/reservas` (só leitura) e campos novos em `GET /reservas/:id`. Nenhuma mutação, migração ou GRANT novo.
+
 **Revisão: 28/10/2026.** Escopo atual, validado localmente; consulte [evidências](VERIFICACAO_E_LIMITACOES.md).
 
 Prefixo dos endpoints de negócio: `/api/v1`. Resposta de sucesso: `{ "data": ... }`; falha: `{ "error": { "code": "...", "message": "..." } }`.
@@ -40,13 +42,14 @@ Perfis: `CLIENTE`, `ADMIN`, `OPERADOR_SAC`, `GESTOR_HOSPEDAGEM`, `GUIA`. O perfi
 | POST | `/guias` | ADMIN | Cria guia interno/externo |
 | PATCH | `/guias/:id` | ADMIN ou próprio guia interno | Guia não edita aprovação nem status |
 | DELETE | `/guias/:id` | ADMIN ou próprio guia interno | Desativação lógica |
-| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas). Reserva de passeio traz o bloco `passeio` (guia, data, situação); contato do guia só depois do pagamento |
+| GET | `/reservas`, `/reservas/:id` | Proprietário ou ADMIN | Lê próprias reservas (ADMIN: todas). Reserva de passeio traz o bloco `passeio` (guia, data, situação); contato do guia só depois do pagamento. O detalhe (`/reservas/:id`) de reserva de quarto traz `hospedagem` (hotel, horários, bairro/cidade/UF) e `pago_em`; endereço completo e telefone/e-mail do hotel só com a reserva paga (CONFIRMADA ou CONCLUIDA) |
 | POST | `/reservas` | Autenticado | Cria reserva PENDENTE. Com `id_tipo_quarto` (e `quantidade_quartos`), o servidor confere a publicação e a capacidade e calcula o total; sem quarto, é um rascunho de total zero. Nunca aceita preço do cliente |
 | PATCH | `/reservas/:id` | Proprietário ou ADMIN | Edita observações de pendente |
 | DELETE | `/reservas/:id` | Proprietário ou ADMIN | Cancela reserva PENDENTE sem pagamento pendente ou aprovado (tentativas recusadas/expiradas não impedem). Com pagamento ligado, confere antes o Mercado Pago (503 sem resposta). 30/min por conta |
 | POST | `/reservas/:id/checkout` | Somente o titular | Exige `Idempotency-Key` (UUID) e `PAYMENTS_ENABLED=true` (senão 503). Cria pagamento PENDENTE e preferência do Checkout Pro; devolve só a URL validada. 409 para reserva não pendente, sem total, já paga, checkout em andamento, link vencido ainda em conferência (`PAGAMENTO_EM_VERIFICACAO`) ou passeio ainda sem aceite do guia (`AGUARDANDO_ACEITE_GUIA`). O link vence em 30 minutos; tentativas anteriores são conferidas antes (503 sem resposta). 10/min por conta |
 | GET | `/reservas/:id/pagamento` | Proprietário ou ADMIN | Consulta o Mercado Pago e aplica a transição conferida (aprovado confirma a reserva, inclusive aprovação tardia numa tentativa anterior; link vencido sem pagamento expira); nunca devolve o ID da transação externa. 30/min por conta |
 | POST | `/passeios` | Autenticado | Solicita passeio com guia: cria uma reserva própria do passeio (PENDENTE, sem quarto) e a contratação em `tb_reserva_guia`. Exige `Idempotency-Key` (UUID). Valor = diária do guia, lida no servidor e congelada (preço do cliente: 422). Só guia interno aprovado, ativo, publicado e com diária (senão 404); não contrata a si mesmo; data de amanhã até 180 dias; 409 para dia já ocupado, solicitação repetida ou 5 pendentes. 10/min por conta |
+| GET | `/minhas-hospedagens/:hotelId/reservas` | GESTOR_HOSPEDAGEM com vínculo ativo ao hotel, ou ADMIN | Só leitura. Outro hotel: 404; outros perfis: 403. Filtros `de`, `ate` (AAAA-MM-DD, até 366 dias; padrão: 30 dias atrás a ~6 meses) e `status`; até 100 reservas. Hóspede: nome completo, e-mail, telefone e observações só em reserva paga; nas demais, o primeiro nome. Nunca CPF |
 | GET | `/guias/me/contratacoes` | GUIA | Só as contratações do próprio guia; cliente pelo primeiro nome até o pagamento, depois nome, e-mail e telefone |
 | POST | `/guias/me/contratacoes/:id/aceitar` | GUIA dono da contratação | Bloqueia o guia na transação; um passeio por dia (409 `GUIA_OCUPADO`); recusa automaticamente as outras pendentes do mesmo dia. Contratação de outro guia: 404. 30/min por conta |
 | POST | `/guias/me/contratacoes/:id/recusar` | GUIA dono da contratação | Contratação e reserva do passeio passam a CANCELADA |

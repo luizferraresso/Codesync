@@ -177,6 +177,44 @@ export interface ReservationRecord {
   observacoes: string | null;
   itens?: ReservationItem[];
   passeio?: TourBooking;
+  // Só no detalhe (GET /reservas/:id).
+  data_reserva?: string;
+  hospedagem?: StayInfo | null;
+  pago_em?: string | null;
+}
+
+// Hospedagem da reserva: endereço completo e contato só depois do pagamento.
+export interface StayInfo {
+  id_hotel: string;
+  nome: string;
+  checkin_inicio: string | null;
+  checkout_fim: string | null;
+  localizacao: { bairro: string | null; cidade: string; uf: string } | null;
+  endereco: { rua: string; numero: string; complemento: string | null; bairro: string | null; cidade: string; uf: string; cep: string } | null;
+  contato: { telefone: string | null; email: string | null } | null;
+}
+
+// Reserva vista pelo gestor do hotel: contatos do hóspede só nas pagas; nunca CPF.
+export interface HotelReservation {
+  id_reserva: string;
+  codigo_confirmacao: string;
+  status_codigo: string;
+  checkin: string;
+  checkout: string;
+  quantidade_hospedes: number;
+  valor_total: string | number;
+  solicitada_em: string;
+  observacoes: string | null;
+  pago: boolean;
+  quartos: { id_tipo_quarto: string; nome: string; quantidade: number }[];
+  hospede: { nome: string; email?: string | null; telefone?: string | null };
+}
+export interface HotelReservationPage {
+  hotel: { id_hotel: string; nome: string; checkin_inicio: string | null; checkout_fim: string | null };
+  filtros: { de: string; ate: string; status: string | null };
+  hoje: string;
+  items: HotelReservation[];
+  limite: number;
 }
 
 export type ReservationDraft = Pick<
