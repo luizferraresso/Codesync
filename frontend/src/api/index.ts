@@ -1,6 +1,6 @@
 
 import { Capacitor } from '@capacitor/core';
-import { createClient } from './client';
+import { ApiError, createClient } from './client';
 
 import type {
   User,
@@ -111,7 +111,44 @@ async function listAll<T>(
   return items;
 }
 
+// O SAC usa um contrato legado sem o envelope { data } das demais rotas.
+export type SacMessage = { id_mensagem: string; remetente: 'CLIENTE' | 'BOT' | 'OPERADOR'; conteudo: string; origem: string; data_hora: string };
+export type SacHistory = { atendimento: { id_atendimento: string; assunto: string; status: string; data_inicio: string }; mensagens: SacMessage[] };
+export type SacReply = { id_atendimento: string | number; resposta: string; assunto?: string; modo: string };
+
+async function sacRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const currentToken = token;
+  if (!currentToken) throw new ApiError(401, 'NAO_AUTENTICADO', 'Entre na sua conta para usar o atendimento.');
+  const headers = new Headers(init.headers);
+  headers.set('Accept', 'application/json');
+  headers.set('Authorization', `Bearer ${currentToken}`);
+  if (init.body) headers.set('Content-Type', 'application/json');
+  let response: Response;
+  try {
+    response = await fetch(`${(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')}${path}`, {
+      ...init, headers, credentials: 'omit', redirect: 'error', signal: init.signal ?? AbortSignal.timeout(45000),
+    });
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
+    throw new ApiError(0, 'CONEXAO_INDISPONIVEL', 'Não foi possível conectar ao SAC. Tente novamente.');
+  }
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401 && currentToken === token && ['NAO_AUTENTICADO', 'TOKEN_INVALIDO', 'USUARIO_INATIVO', 'SESSAO_REVOGADA'].includes(body?.error?.code)) {
+      setToken(null);
+      window.dispatchEvent(new Event('hospedja:unauthorized'));
+    }
+    throw new ApiError(response.status, 'ERRO_SAC', body?.erro || body?.error?.message || 'Não foi possível concluir o atendimento.');
+  }
+  if (!body || typeof body !== 'object') throw new ApiError(response.status, 'RESPOSTA_INVALIDA', 'O SAC retornou uma resposta inesperada.');
+  return body as T;
+}
+
 export const api = {
+  sacSend: (mensagem: string, idAtendimento?: number) => sacRequest<SacReply>('/chatbot/mensagem', {
+    method: 'POST', body: JSON.stringify({ mensagem, ...(idAtendimento === undefined ? {} : { id_atendimento: idAtendimento }) }),
+  }),
+  sacHistory: (id: number, signal?: AbortSignal) => sacRequest<SacHistory>(`/chatbot/atendimentos/${id}/historico`, { signal }),
   legacyLogs: (filters: LegacyAuditFilters, signal?: AbortSignal) => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
