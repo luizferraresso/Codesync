@@ -2,6 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { themeController } from './components/ThemeToggle'
+
+// Liga o tema antes de renderizar: segue o sistema ao vivo quando a escolha for "Sistema".
+themeController()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

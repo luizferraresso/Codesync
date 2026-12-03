@@ -4,6 +4,8 @@ Atualização de 01/12/2026: `GET /api/v1/admin/logs` e `GET /api/v1/admin/logs/
 
 Complemento: `GET /api/v1/admin/logs/legacy` e `GET /api/v1/admin/logs/legacy/:id` são exclusivos de ADMIN e consultam o arquivo completo preservado, sem alteração de dados. Filtros por ID/autor/resultado/classificação e período opcional, cursor assinado e detalhes sanitizados. [Guia do arquivo legado](auditoria/ARQUIVO_LEGADO.md).
 
+Modo escuro (03/12/2026, branch `feat/modo-escuro`): **nenhuma rota nova nem permissão nova**. A escolha de tema é só do aparelho e não vai à API.
+
 **Revisão: 28/10/2026.** Escopo atual, validado localmente; consulte [evidências](VERIFICACAO_E_LIMITACOES.md).
 
 Prefixo dos endpoints de negócio: `/api/v1`. Resposta de sucesso: `{ "data": ... }`; falha: `{ "error": { "code": "...", "message": "..." } }`.

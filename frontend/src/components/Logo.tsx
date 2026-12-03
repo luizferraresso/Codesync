@@ -27,10 +27,10 @@ export default function Logo({ size = 32, variant = 'full', light = false }: Log
       </svg>
       {variant === 'full' && (
         <span
-          className="font-display font-bold tracking-tight"
+          className="logo-wordmark font-display font-bold tracking-tight"
           style={{
             fontSize: size * 0.55,
-            color: light ? 'white' : '#7C3AED',
+            color: light ? 'white' : 'var(--logo-ink, #7C3AED)',
           }}
         >
           Hosped<span style={{ color: '#F97316' }}>Já</span>

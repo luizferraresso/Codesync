@@ -116,5 +116,6 @@ APK novo (SHA-256 `859094a1…c046`) instalado no mesmo Moto G60s, Android 12, a
 | Instrumentados (pacote, HTTPS real, CORS, catálogo, 401) | 4 de 4 |
 | Telas novas, só leitura (`test-professional-phone.cjs`): perfil, fila administrativa, área da hospedagem, formulário com teclado virtual, Voltar, catálogo, recuperação de senha | 8 de 8 |
 | Regressão autenticada (`test-authenticated-phone.cjs`): logs, arquivo legado, queda de rede, Voltar, sessão após reiniciar | 7 de 7 |
+| Modo escuro, branch `feat/modo-escuro`, 03/12/2026 (`test-theme-phone.cjs`, só leitura, com envios bloqueados): abre no escuro seguindo o modo noturno do Android; catálogo, hotel, guias, login, recuperação de senha e telas do ADMIN legíveis (axe); sol/lua troca e grava no `@capacitor/preferences`; a escolha continua depois de reabrir o app; no fim, devolve a escolha ao estado inicial | 5 de 5 |
 
 A sessão ADMIN foi aberta pelo responsável no próprio aparelho, depois da troca de senha. Os testes não criam cadastros, não enviam fotos e não disparam e-mail em produção. O envio de fotos pela galeria do celular será exercitado pela equipe ao cadastrar os dados de demonstração.

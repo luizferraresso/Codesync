@@ -27,8 +27,10 @@ with zipfile.ZipFile(apk) as source:
     assert config['server']['androidScheme']=='https' and config['server']['hostname']=='localhost'
     assert 'url' not in config['server']
     index=source.read('assets/public/index.html').decode('utf8')
-    bundle=re.search(r'src="(/assets/[^\"]+\.js)"',index).group(1)
+    # O bundle do app é o script type="module"; o theme-init (tema antes da primeira pintura) vem antes dele.
+    bundle=re.search(r'<script type="module"[^>]*src="(/assets/[^\"]+\.js)"',index).group(1)
     script=source.read('assets/public'+bundle).decode('utf8')
+    assert '/assets/theme-init-v1.js' in index and 'hospedja.theme' in source.read('assets/public/assets/theme-init-v1.js').decode('utf8')
     assert 'https://44.201.28.10/api/v1' in script
 destination=root.parent/'entrega-mobile/HospedJa-android-aws-debug.apk'
 destination.parent.mkdir(exist_ok=True)
