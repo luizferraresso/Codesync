@@ -4,8 +4,8 @@
 const catalog = require('./catalog.service');
 const availability = require('./availability.service');
 const { cents } = require('./reservation.service');
+const repository=require('../repositories/search.repository');
 
-const FETCH_LIMIT = 5000;
 const MAX_SUGGESTIONS = 8;
 const MAX_ROOMS_PER_BOOKING = 10;
 const SEARCH_KEYS = ['cidade', 'uf', 'bairro', 'checkin', 'checkout', 'hospedes'];
@@ -48,27 +48,37 @@ function bestOffer(rooms, busy, guests, noites) {
   };
 }
 
-async function search(user, query) {
-  const hotels = (await catalog.list('hoteis', user, { limit: FETCH_LIMIT, offset: 0 }))
-    .filter(hotel => matchesPlace(hotel.localizacao, query));
-  if (!hotels.length) return [];
-  const ids = new Set(hotels.map(hotel => String(hotel.id_hotel)));
-  const rooms = (await catalog.list('quartos', user, { limit: FETCH_LIMIT, offset: 0 }))
-    .filter(room => ids.has(String(room.id_hotel)));
+// Uma única elegibilidade para resultados, autocomplete e cards; sem teto global de 5.000.
+// A leitura por chave mantém os lotes SQL/IN limitados e não corta cidades silenciosamente.
+async function offers(user,query={}) {
   const dated = Boolean(query.checkin && query.checkout);
-  const busy = dated && rooms.length
-    ? await availability.occupied(rooms.map(room => room.id_tipo_quarto), query.checkin, query.checkout)
-    : new Map();
   const noites = dated ? nights(query.checkin, query.checkout) : null;
   const guests = query.hospedes ?? 1;
-  const results = [];
-  for (const hotel of hotels) {
-    const oferta = bestOffer(rooms.filter(room => String(room.id_hotel) === String(hotel.id_hotel)), busy, guests, noites);
-    if (oferta) results.push({ ...hotel, oferta });
+  const found=new Map();let after='0';
+  const filters={...query,cidade:query.cidade?normalize(query.cidade):undefined,bairro:query.bairro?normalize(query.bairro):undefined,q:query.q?normalize(query.q):undefined};
+  while(true) {
+    const rows=await repository.candidates(filters,after);
+    const busy=dated&&rows.length?await availability.occupied(rows.map(row=>String(row.id_tipo_quarto)),query.checkin,query.checkout):new Map();
+    for(const row of rows) {
+      const hotel=catalog.output('hoteis',row,user);
+      if(!matchesPlace(hotel.localizacao,query))continue;
+      const oferta=bestOffer([{...row,nome:row.quarto_nome}],busy,guests,noites);
+      if(!oferta)continue;
+      const key=String(row.id_hotel),prior=found.get(key);
+      if(!prior||cents(oferta.valor_diaria)*oferta.quartos<cents(prior.oferta.valor_diaria)*prior.oferta.quartos)found.set(key,{...hotel,oferta});
+    }
+    if(rows.length<repository.PAGE_SIZE)break;
+    const next=String(rows.at(-1).id_tipo_quarto);
+    if(BigInt(next)<=BigInt(after))throw new Error('Paginacao interna da busca nao avancou');
+    after=next;
   }
+  return [...found.values()];
+}
+async function search(user, query) {
+  const results=await offers(user,query);
   // Mais barato primeiro; empate pelo mais recente, como no catálogo.
   results.sort((a, b) => cents(a.oferta.valor_diaria) * a.oferta.quartos - cents(b.oferta.valor_diaria) * b.oferta.quartos
-    || Number(b.id_hotel) - Number(a.id_hotel));
+    || (BigInt(a.id_hotel)<BigInt(b.id_hotel)?1:BigInt(a.id_hotel)>BigInt(b.id_hotel)?-1:0));
   const offset = query.offset ?? 0;
   return results.slice(offset, offset + (query.limit ?? 100));
 }
@@ -86,9 +96,9 @@ function score(name, term) {
 }
 
 // Sugestões do campo Onde: só cidades e bairros com hotel publicado.
-async function destinations(user, q) {
+async function destinations(user, q, filters={}) {
   const term = normalize(q);
-  const hotels = await catalog.list('hoteis', user, { limit: FETCH_LIMIT, offset: 0 });
+  const hotels = await offers(user,{...filters,q});
   const cities = new Map(), districts = new Map();
   for (const { localizacao: loc } of hotels) {
     if (!loc?.cidade || !loc?.uf) continue;
@@ -119,4 +129,17 @@ async function destinations(user, q) {
   }));
 }
 
-module.exports = { list, search, destinations, normalize, bestOffer, matchesPlace, isSearch, MAX_SUGGESTIONS };
+async function cities(user,query={}) {
+  const groups=new Map();
+  for(const hotel of await offers(user,query)) {
+    const loc=hotel.localizacao;
+    if(!loc?.cidade||!loc.uf)continue;
+    const key=`${normalize(loc.cidade)}|${loc.uf}`;
+    const city=groups.get(key)||{chave:key,cidade:loc.cidade,uf:loc.uf,hoteis:0};
+    city.hoteis++;groups.set(key,city);
+  }
+  const all=[...groups.values()].sort((a,b)=>a.cidade.localeCompare(b.cidade,'pt-BR',{sensitivity:'base'})||a.uf.localeCompare(b.uf));
+  const limit=query.limit??24,offset=query.offset??0;
+  return {items:all.slice(offset,offset+limit),total:all.length,limit,offset,hasMore:offset+limit<all.length};
+}
+module.exports = { list, search, destinations, cities, offers, normalize, bestOffer, matchesPlace, isSearch, MAX_SUGGESTIONS };

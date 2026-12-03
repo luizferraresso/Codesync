@@ -1,5 +1,7 @@
 # Documentação do HospedJá
 
+Implementado e validado localmente em 03/12/2026, **sem publicação**: [cidades em cards, fotos licenciadas e coerência da busca](planos/cidades/README.md), com resultados e limites dos testes.
+
 **Comece por aqui (02/12/2026):** [estado atual oficial](ESTADO_ATUAL.md) · [roteiro, checklist e plano B da apresentação de 03/12](APRESENTACAO_03-12.md) · [tutorial de cadastro pelas telas](GUIA_CADASTRO_HOTEIS_QUARTOS_GUIAS.md). Os demais relatórios abaixo são históricos.
 
 Android: [resultado da integração AWS, APK e testes físicos](mobile/VALIDACAO_ANDROID.md).

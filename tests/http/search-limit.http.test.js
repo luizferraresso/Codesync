@@ -1,6 +1,7 @@
 'use strict';
 const request = require('supertest');
 jest.mock('../../src/repositories/catalog.repository', () => ({ publicList: jest.fn(async () => []) }));
+jest.mock('../../src/repositories/search.repository',()=>({candidates:jest.fn(async()=>[]),PAGE_SIZE:1000}));
 jest.mock('../../src/services/domain-audit.service', () => ({ independent: jest.fn(async () => {}) }));
 jest.mock('../../src/repositories/user.repository', () => ({ byId: jest.fn(async id => ({ id_usuario: String(id), tipo_usuario: 'CLIENTE', status: 'ATIVO', token_version: 0 })) }));
 jest.mock('../../src/services/reservation.service', () => ({ create: jest.fn(async () => ({ id_reserva: '1' })) }));

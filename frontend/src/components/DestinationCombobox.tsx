@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../api';
 import { messageOf } from '../api/client';
 import type { Destination, SearchHistoryItem } from '../api/types';
-import { guestsLabel, periodLabel, placeLabel } from '../lib/search';
+import { guestsLabel, periodLabel, placeLabel, destinationTerm } from '../lib/search';
 
 type Props = { value: string; onChange: (value: string) => void; onSelect: (item: Destination) => void; history: SearchHistoryItem[]; loggedIn: boolean; onRecent: (item: SearchHistoryItem) => void; onClear: () => Promise<void> };
 export default function DestinationCombobox({ value, onChange, onSelect, history, loggedIn, onRecent, onClear }: Props) {
@@ -22,7 +22,7 @@ export default function DestinationCombobox({ value, onChange, onSelect, history
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(() => {
-      api.destinations(value.trim(), controller.signal).then(rows => { if (!controller.signal.aborted) setItems(rows); })
+      api.destinations(destinationTerm(value).term, controller.signal,destinationTerm(value).uf).then(rows => { if (!controller.signal.aborted) setItems(rows.filter(item=>!destinationTerm(value).uf||item.uf===destinationTerm(value).uf)); })
         .catch(e => { if (!controller.signal.aborted) setError(messageOf(e)); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);

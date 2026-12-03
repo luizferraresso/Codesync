@@ -17,7 +17,10 @@ type Catalog = {
 const Context = createContext<Catalog | null>(null);
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname,search } = useLocation();
+  // A entrada por cidades não precisa carregar todos os hotéis e quartos do catálogo.
+  const needsInventory=/^\/app\/(hotel|favorites|booking)(\/|$)/.test(pathname)||pathname==='/app/home'&&Boolean(new URLSearchParams(search).get('cidade'));
+  const [inventoryReady,setInventoryReady]=useState(false);
   const [hotels, setHotels] = useState<HotelRecord[]>([]);
   const [rooms, setRooms] = useState<RoomRecord[]>([]);
   const [guides, setGuides] = useState<GuideRecord[]>([]);
@@ -62,14 +65,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true); setError('');
-    Promise.all([api.hotels(controller.signal), api.rooms(controller.signal), api.guides(controller.signal)])
+    Promise.all([needsInventory?api.hotels(controller.signal):Promise.resolve(null), needsInventory?api.rooms(controller.signal):Promise.resolve(null), api.guides(controller.signal)])
       .then(([h, r, g]) => {
         if (!controller.signal.aborted) {
           const published = (item:{estado_publicacao?:string|null})=>!item.estado_publicacao||item.estado_publicacao==='APROVADA';
-          const active = h.filter(item => item.status === 'ATIVO'&&published(item));
-          const hotelIds = new Set(active.map(item => String(item.id_hotel)));
-          setHotels(active);
-          setRooms(r.filter(item => item.status === 'DISPONIVEL' && published(item) && hotelIds.has(String(item.id_hotel))));
+          if(h&&r) {
+            const active = h.filter(item => item.status === 'ATIVO'&&published(item));
+            const hotelIds = new Set(active.map(item => String(item.id_hotel)));
+            setHotels(active);
+            setRooms(r.filter(item => item.status === 'DISPONIVEL' && published(item) && hotelIds.has(String(item.id_hotel))));
+            setInventoryReady(true);
+          }
           setGuides(g.filter(item => item.status === 'ATIVO' && published(item) && item.status_aprovacao === 'APROVADO'));
           setReady(true);
         }
@@ -77,7 +83,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       .catch(e => { if (!controller.signal.aborted) setError(messageOf(e)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [attempt, user?.id_usuario]);
+  }, [attempt, user?.id_usuario,needsInventory]);
   const favoritesRef = useRef(favorites);
   useEffect(() => { favoritesRef.current = favorites; }, [favorites]);
   const toggleFavorite = useCallback((id: string) => {
@@ -99,9 +105,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         pending.current.delete(id); setPendingFavorites([...pending.current]);
       });
   }, []);
-  const refreshing = loading && ready;
-  const value = useMemo(() => ({ hotels, rooms, guides, loading, error, retry, ready, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite }),
-    [hotels, rooms, guides, loading, error, retry, ready, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite]);
+  const effectiveReady=ready&&(!needsInventory||inventoryReady);
+  const effectiveLoading=loading||needsInventory&&!inventoryReady&&!error;
+  const refreshing = effectiveLoading && effectiveReady;
+  const value = useMemo(() => ({ hotels, rooms, guides, loading:effectiveLoading, error, retry, ready:effectiveReady, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite }),
+    [hotels, rooms, guides, effectiveLoading, error, retry, effectiveReady, refreshing, favorites, favoritesLoading, favoriteError, pendingFavorites, toggleFavorite]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useCatalog() {

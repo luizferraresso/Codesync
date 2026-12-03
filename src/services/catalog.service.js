@@ -152,7 +152,7 @@ async function me(user) {
   return {id_guia:String(item.id_guia),dados,status_aprovacao:item.status_aprovacao,estado,estado_publicacao:estado,
     motivo:item.motivo_reprovacao??null,motivo_reprovacao:item.motivo_reprovacao??null,versao:Number(item.versao||1),publicado:published(item)&&visible('guias',item),fotos:[]};
 }
-module.exports = { list,get,me,
+module.exports = { list,get,me,output,
   create:wrap(create,(type,user)=>({event:MODELS[type].type+'_CADASTRADO',actor:user,identify:value=>value[MODELS[type].pk]})),
   patch:wrap(patch,(type,user,id)=>({event:MODELS[type].type+'_ALTERADO',actor:user,beforeId:id,
     ...(type==='quartos'?{resolveBefore:async tx=>{
