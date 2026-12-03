@@ -44,6 +44,20 @@ export interface AuditDetail extends AuditEvent {
   metadata: { method?: string; routeTemplate?: string; httpStatus?: number; reasonCode?: string; changesOmitted?: boolean };
   entity: { id: string | null; state: 'ATIVO' | 'INATIVO' | 'EXCLUIDO' | 'DESCONHECIDO'; href: string | null };
   correlation: { items: AuditEvent[]; truncated: boolean };
+  conversation?: {
+    atendimento: string;
+    messages: {
+      id: string;
+      atendimento: string;
+      remetente: 'CLIENTE' | 'BOT' | 'OPERADOR';
+      conteudo: string;
+      origem: 'WEB' | 'SAC' | 'DEEPSEEK';
+      usuario: string | null;
+      status: string | null;
+      data_hora: string;
+    }[];
+    truncated: boolean;
+  } | null;
 }
 
 export interface Registration {

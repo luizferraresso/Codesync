@@ -56,6 +56,13 @@ router.post(
   ctrl.login
 );
 
+router.post(
+  '/verify-2fa',
+  authLimiter,
+  validate(require('../validators/mfa.schemas').verify),
+  ctrl.verifyMfa
+);
+
 router.patch(
   '/password',
   requireAuth,

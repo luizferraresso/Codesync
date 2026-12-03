@@ -11,7 +11,7 @@ const tours = require('../../src/services/tour.service');
 const app = require('../../src/app');
 const client = { id_usuario: '10', tipo_usuario: 'CLIENTE', status: 'ATIVO' };
 const guide = { id_usuario: '20', tipo_usuario: 'GUIA', status: 'ATIVO' };
-const auth = user => `Bearer ${signToken(user)}`;
+const auth = user => `Bearer ${signToken(user, true)}`;
 const KEY = '7f1d0f5e-1c2b-4a3d-8e9f-0a1b2c3d4e5f';
 const body = (extra = {}) => ({ id_guia: '3', data_servico: '2099-05-10', quantidade_pessoas: 2, horario_inicio: '09:00', horario_fim: '12:00', ...extra });
 beforeEach(() => { jest.resetAllMocks(); users.byId.mockImplementation(async id => (id === '20' ? guide : client)); });

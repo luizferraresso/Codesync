@@ -11,7 +11,7 @@ const mp = require('../../src/integrations/mercadopago.client');
 const audit = require('../../src/services/domain-audit.service');
 const { hashPassword, signToken } = require('../../src/utils/security');
 const run = process.env.RUN_DB_TESTS === '1';
-const headers = user => ({ Authorization: `Bearer ${signToken(user)}` });
+const headers = user => ({ Authorization: `Bearer ${signToken(user,true)}` });
 const nonce = `tour-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 // CPFs válidos gerados para o teste (removidos no fim).

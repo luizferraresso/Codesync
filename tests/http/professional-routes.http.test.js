@@ -28,7 +28,7 @@ const { signToken } = require('../../src/utils/security');
 const app = require('../../src/app');
 
 const roles = { 1: 'ADMIN', 2: 'CLIENTE', 3: 'GUIA', 4: 'GESTOR_HOSPEDAGEM' };
-const auth = id => ({ Authorization: `Bearer ${signToken({ id_usuario: String(id), token_version: 0 })}` });
+const auth = id => ({ Authorization: `Bearer ${signToken({ id_usuario: String(id), token_version: 0 }, true)}` });
 
 beforeEach(() => {
   jest.clearAllMocks();

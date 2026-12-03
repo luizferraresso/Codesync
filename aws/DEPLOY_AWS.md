@@ -60,9 +60,15 @@ Use DNS privado do endpoint RDS sem IP fixo. Na versão entregue, a API aceita c
 
 ## 4. Deploy e validação local na EC2
 
+Antes de publicar a versão com autenticação por e-mail:
+- Criar `/hospedja/prod/MFA_ENCRYPTION_KEY` como SecureString, com 32 bytes aleatórios em hexadecimal (64 caracteres), sem reutilizar JWT_SECRET. Autorizar a leitura pela role existente.
+- Aplicar `npm run db:migrate` com a conta de migração, após backup; conferir a migration 007 e conceder à conta da aplicação SELECT, INSERT e UPDATE em `hospedja.tb_usuario_mfa_email`. Não conceder DDL à conta da API.
+- Informar `SES_FROM_EMAIL` com uma identidade verificada do SES mesmo se a recuperação de senha estiver desligada. Preservar os valores atuais de pagamento, recuperação de senha e CORS. O deploy usa SES e não Mailpit.
+- Validar login completo por e-mail e rejeição de código incorreto em conta de teste autorizada; o health não comprova entrega de e-mail. Verificar tratamento de rejeições e reclamações do SES.
+
 ```bash
 # dentro da raiz do repositorio clonado na EC2, com role IAM e AWS CLI v2:
-sudo env AWS_REGION=us-east-1 CORS_ORIGINS='https://SEU_FRONTEND_DOMINIO' bash aws/deploy-ec2.sh
+sudo env AWS_REGION=us-east-1 CORS_ORIGINS='https://SEU_FRONTEND_DOMINIO' SES_FROM_EMAIL='REMETENTE_VERIFICADO' bash aws/deploy-ec2.sh
 sudo docker logs --tail 80 hospedja-api
 curl -i http://127.0.0.1:3000/health
 ```

@@ -166,9 +166,12 @@ export const api = {
   logDetail: (domain: string, eventId: string, signal?: AbortSignal) =>
     request<AuditDetail>('/admin/logs/' + encodeURIComponent(domain) + '/' + encodeURIComponent(eventId), { signal }),
   login: (email: string, senha: string) =>
+    request<{ mfaRequired: true; challenge: string; expiresIn: number }>(
+      '/auth/login', json('POST', { email, senha }),
+    ),
+  verifyMfa: (challenge: string, code: string) =>
     request<{ token: string; user: User }>(
-      '/auth/login',
-      json('POST', { email, senha }),
+      '/auth/verify-2fa', json('POST', { challenge, code }),
     ),
 
   register: (data: Registration) =>

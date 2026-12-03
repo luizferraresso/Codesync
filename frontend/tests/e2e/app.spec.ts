@@ -35,7 +35,8 @@ test.beforeEach(async ({ page }) => {
     const method = route.request().method();
     const respond = (data: unknown, status = 200) => route.fulfill({ status, json: { data } });
     const error = (status: number, code: string, message: string) => route.fulfill({ status, json: { error: { code, message } } });
-    if (path === '/auth/login') return failLogin ? error(401, 'CREDENCIAIS_INVALIDAS', 'Credenciais inválidas') : respond({ user: profile, token: 'token-ficticio-somente-teste' });
+    if (path === '/auth/login') return failLogin ? error(401, 'CREDENCIAIS_INVALIDAS', 'Credenciais inválidas') : respond({ mfaRequired: true, challenge: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', expiresIn: 300 });
+    if (path === '/auth/verify-2fa') return body.challenge === 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' && body.code === '123456' ? respond({ user: profile, token: 'token-ficticio-somente-teste' }) : error(401, 'MFA_INVALIDO', 'Código incorreto, já utilizado ou expirado.');
     if (path === '/auth/register') {
       lastRegistration = body;
       return duplicate ? error(409, 'CPF_CADASTRADO', 'CPF já cadastrado') : respond(profile, 201);
@@ -91,12 +92,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+async function completeMfa(page: Page) {
+  await expect(page).toHaveURL(/#\/verify-2fa$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('hospedja.session'))).toBeNull();
+  await page.getByLabel('Código de segurança').fill('123456');
+  await page.getByRole('button', { name: 'Verificar e entrar' }).click();
+}
+
 async function login(page: Page, destination = '/app/home') {
   await page.goto(`/#${destination}`);
   if (!page.url().includes('/login')) await expect(page.getByLabel('Senha', { exact: true })).toBeVisible();
   await page.getByLabel('E-mail', { exact: true }).fill('cliente@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await completeMfa(page);
   await expect(page).toHaveURL(new RegExp(`#${destination}$`));
 }
 
@@ -137,6 +146,7 @@ test('login rejeitado mantém visitante fora e login válido retorna à rota pro
   expect(await page.evaluate(() => sessionStorage.getItem('hospedja.session'))).toBeNull();
   failLogin = false;
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await completeMfa(page);
   await expect(page).toHaveURL(/#\/app\/reservations$/);
   await expect(page.getByRole('heading', { name: 'Minhas reservas' })).toBeVisible();
   await page.reload();
@@ -169,6 +179,7 @@ test('catálogo usa registros do serviço, favoritos e detalhes sem avaliações
   await page.getByLabel('E-mail', { exact: true }).fill(user.email);
   await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await completeMfa(page);
   await expect(page).toHaveURL(/#\/app\/home$/);
   await page.getByRole('button', { name: `Adicionar aos favoritos: ${hotel.nome}` }).click();
   await expect(page.getByRole('button', { name: `Remover dos favoritos: ${hotel.nome}` })).toHaveAttribute('aria-pressed', 'true');
@@ -276,6 +287,7 @@ test('pagamento recusado permite nova tentativa', async ({ page }) => {
   await page.getByLabel('E-mail', { exact: true }).fill('cliente@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('SenhaFicticia123!');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await completeMfa(page);
   await expect(page).toHaveURL(/#\/app\/payment-status\?reserva=12$/);
   await expect(page.getByRole('heading', { name: 'Pagamento recusado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tentar pagar novamente' })).toBeVisible();
@@ -299,8 +311,8 @@ test('pagamento desligado: reserva com quarto fica pendente, sem botão de pagar
   await expect(page.getByRole('button', { name: 'Pagar com Mercado Pago' })).toHaveCount(0);
 });
 
-test('rotas ainda não implementadas não simulam pagamentos ou verificação de identidade', async ({ page }) => {
-  for (const route of ['/app/payment', '/verify-2fa', '/guia/acesso/codigo', '/hotel/cadastro']) {
+test('rotas ainda não implementadas não simulam pagamentos ou cadastros profissionais', async ({ page }) => {
+  for (const route of ['/app/payment', '/guia/acesso/codigo', '/hotel/cadastro']) {
     await page.goto(`/#${route}`);
     await expect(page.getByRole('heading', { name: 'Estamos preparando esta experiência' })).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);
@@ -368,4 +380,17 @@ test('favoritos ficam salvos na conta e voltam após recarregar; falha do servid
   expect(favorites).toEqual([]);
   await page.goto('/#/app/profile');
   await expect(page.getByText('0 hospedagens favoritas')).toBeVisible();
+});
+
+test('verificação por e-mail não libera sessão com código inválido', async ({page}) => {
+  await page.goto('/#/app/profile');
+  await page.getByLabel('E-mail', {exact:true}).fill(user.email);
+  await page.getByLabel('Senha', {exact:true}).fill('SenhaFicticia123!');
+  await page.getByRole('button', {name:'Entrar',exact:true}).click();
+  await expect(page).toHaveURL(/#\/verify-2fa$/);
+  await page.getByLabel('Código de segurança').fill('000000');
+  await page.getByRole('button', {name:'Verificar e entrar'}).click();
+  await expect(page.getByRole('alert')).toContainText('Código incorreto');
+  await completeMfa(page);
+  await expect(page).toHaveURL(/#\/app\/profile$/);
 });

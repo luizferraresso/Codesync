@@ -37,6 +37,10 @@
       "hash",
       "jwt",
       "token",
+      "challenge",
+      "code",
+      "code_mac",
+      "challenge_hash",
       "authorization",
       "cookie",
       "conteudo",
@@ -1317,11 +1321,20 @@
       "method": "POST",
       "url": "/api/v1/auth/login",
       "producer": "auth.service.authenticate",
+      "successEvents": [],
+      "legacyAction": "AUTENTICACAO",
+      "entityIdRule": "Primeira etapa: desafio temporário; não autentica nem emite JWT",
+      "failureEvent": "AUTENTICACAO"
+    },
+    {
+      "method": "POST",
+      "url": "/api/v1/auth/verify-2fa",
+      "producer": "mfa.service.verify",
       "successEvents": [
         "AUTENTICACAO"
       ],
       "legacyAction": "AUTENTICACAO",
-      "entityIdRule": "Sujeito interno identificado pelo servidor; nulo se não encontrado",
+      "entityIdRule": "Sujeito identificado pelo desafio armazenado; nunca registrar código ou desafio",
       "failureEvent": "AUTENTICACAO"
     },
     {

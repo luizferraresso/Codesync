@@ -2,7 +2,7 @@
 const preflight = require('../../scripts/preflight-deploy');
 
 const SCHEMA_GRANTS = [{ 'Grants for hospedja_app@%': 'GRANT SELECT, INSERT, UPDATE, DELETE ON `hospedja`.* TO `hospedja_app`@`%`' }];
-function database({ missingGuideReason = false, missingDomainAudit = false, missingProfessional = false, grants = SCHEMA_GRANTS } = {}) {
+function database({ missingGuideReason = false, missingDomainAudit = false, missingProfessional = false, missingMfa = false, grants = SCHEMA_GRANTS } = {}) {
   const query = jest.fn(async sql => {
     if (sql.startsWith('SHOW GRANTS')) return [grants];
     if (sql.includes('DATABASE() AS')) return [[{ database: 'hospedja' }]];
@@ -13,6 +13,7 @@ function database({ missingGuideReason = false, missingDomainAudit = false, miss
     return [[{}]];
   });
   const execute = jest.fn(async sql => {
+    if(sql.includes('mfa_total'))return [[{mfa_total:missingMfa?0:8}]];
     if(sql.includes('professional_total'))return [[{professional_total:missingProfessional?0:Object.values(require('../../database/migrations/005_professional_areas').requiredColumns).reduce((n,fields)=>n+fields.length,0)}]];
     if(sql.includes('COUNT(*) AS total'))return [[{total:missingDomainAudit?0:84}]];
     return [missingGuideReason && sql.includes("column_name='motivo_reprovacao'") ? [] : [{}]];
@@ -28,7 +29,7 @@ test('preflight impede promover a versão nova quando falta a migração 003', a
 
 test('preflight permite banco completo sem executar alterações de schema', async () => {
   const db = database();
-  await expect(preflight(db, { NODE_ENV: 'production', DB_SSL_CA_PATH: '/certs/rds.pem' })).resolves.toBeUndefined();
+  await expect(preflight(db, { NODE_ENV: 'production', DB_SSL_CA_PATH: '/certs/rds.pem', MFA_MAIL_PROVIDER:'ses', SES_FROM_EMAIL:'teste@example.test', MFA_ENCRYPTION_KEY:'ab'.repeat(32) })).resolves.toBeUndefined();
   for (const [sql] of [...db.query.mock.calls, ...db.execute.mock.calls]) expect(sql).toMatch(/^(SELECT|SHOW GRANTS)/);
 });
 
@@ -52,6 +53,7 @@ test('preflight bloqueia release profissional antes de migracao005 sem alterar s
 const perTable = tables => [
   { g: 'GRANT USAGE ON *.* TO `hospedja_app`@`%`' },
   { g: 'GRANT SELECT ON `hospedja`.* TO `hospedja_app`@`%`' },
+  { g: 'GRANT INSERT, UPDATE ON `hospedja`.`tb_usuario_mfa_email` TO `hospedja_app`@`%`' },
   ...tables.map(table => ({ g: `GRANT INSERT, UPDATE, DELETE ON \`hospedja\`.\`${table}\` TO \`hospedja_app\`@\`%\`` }))
 ];
 const professionalTables = [...require('../../database/migrations/005_professional_areas').writableTables, ...require('../../scripts/preflight-deploy').baseWritableTables];
@@ -78,4 +80,18 @@ test('preflight aceita GRANT por tabela nas tabelas novas e informa só a faltan
 test('ALL PRIVILEGES no schema (banco local de testes) satisfaz a verificação', async () => {
   const db = database({ grants: [{ g: 'GRANT ALL PRIVILEGES ON `hospedja`.* TO `hospedja_hml`@`%`' }] });
   await expect(preflight(db, { NODE_ENV: 'test' })).resolves.toBeUndefined();
+});
+
+test('preflight bloqueia deploy sem segredo ou remetente do MFA', async () => {
+  const db=database();
+  await expect(preflight(db,{NODE_ENV:'production',DB_SSL_CA_PATH:'/certs/rds.pem'})).rejects.toThrow('MFA_CONFIG_PENDENTE');
+  expect(db.query).not.toHaveBeenCalled();
+});
+test('preflight bloqueia deploy sem migration 007', async () => {
+  await expect(preflight(database({missingMfa:true}),{NODE_ENV:'test'})).rejects.toThrow('007_email_mfa');
+});
+test('preflight exige SELECT, INSERT e UPDATE na tabela MFA sem exigir DELETE', async () => {
+  const grants=perTable(professionalTables);
+  await expect(preflight(database({grants}),{NODE_ENV:'test'})).resolves.toBeUndefined();
+  await expect(preflight(database({grants:grants.filter(row=>!String(row.g).includes('tb_usuario_mfa_email'))}),{NODE_ENV:'test'})).rejects.toThrow('GRANT_PENDENTE: conceda SELECT, INSERT, UPDATE em tb_usuario_mfa_email');
 });

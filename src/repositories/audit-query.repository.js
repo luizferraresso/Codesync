@@ -64,4 +64,24 @@ async function entity(domain,id) {
   const extra=domain==='QUARTO'?',id_hotel':domain==='GUIA'?',status_aprovacao':'';
   return(await query(`SELECT /*+ MAX_EXECUTION_TIME(2000) */ ${cfg.entityPk} AS id${status}${extra} FROM ${cfg.entityTable} WHERE ${cfg.entityPk}=? LIMIT 1`,[id]))[0]||null;
 }
-module.exports={list,detail,correlation,entity};
+async function conversation(user,id) {
+  if(user?.tipo_usuario!=='ADMIN'||!id)return null;
+  const rows=await query(`SELECT /*+ MAX_EXECUTION_TIME(2000) */
+    CAST(m.id_mensagem AS CHAR) AS id,
+    CAST(m.id_atendimento AS CHAR) AS atendimento,
+    m.remetente,m.conteudo,m.origem,
+    CAST(m.id_usuario_remetente AS CHAR) AS usuario,
+    s.codigo AS status,
+    DATE_FORMAT(m.data_hora,'%Y-%m-%d %H:%i:%s') AS data_hora
+    FROM tb_mensagem alvo
+    JOIN tb_mensagem m ON m.id_atendimento=alvo.id_atendimento
+    LEFT JOIN tb_status_mensagem s ON s.id_status_mensagem=m.id_status_mensagem
+    WHERE alvo.id_mensagem=?
+    ORDER BY (m.id_mensagem=alvo.id_mensagem) DESC,m.data_hora DESC,m.id_mensagem DESC
+    LIMIT 101`,[id]);
+  if(!rows.length)return null;
+  const messages=rows.slice(0,100).sort((a,b)=>a.data_hora.localeCompare(b.data_hora)||
+    (BigInt(a.id)<BigInt(b.id)?-1:BigInt(a.id)>BigInt(b.id)?1:0));
+  return {atendimento:rows[0].atendimento,messages,truncated:rows.length>100};
+}
+module.exports={list,detail,correlation,entity,conversation};

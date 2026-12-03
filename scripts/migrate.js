@@ -158,6 +158,9 @@ const documents = require('./lib/document-constraints');
     console.log('Validada migracao 004_domain_audit: tabelas setoriais, correlacao, legado e FKs preservadas.');
     await require('../database/migrations/005_professional_areas')(tx);
     console.log('Validada migracao 005_professional_areas: rascunhos, versoes, fotos e recuperacao.');
+    // A autenticacao por e-mail substituiu o prototipo TOTP (006), nao publicado.
+    await require('../database/migrations/007_email_mfa')(tx);
+    console.log('Validada migracao 007_email_mfa: desafios de login por e-mail.');
     console.log(
       'Banco atualizado: CPF obrigatorio/unico, digitos CPF/CNPJ, ' +
       'motivo do log e motivo de reprovacao de guia.'

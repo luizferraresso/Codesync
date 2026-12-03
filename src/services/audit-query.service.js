@@ -77,6 +77,11 @@ async function detail(user,params){
       if(entity.status==='DISPONIVEL'&&hotel?.status==='ATIVO')href='/app/hotel/'+entity.id_hotel+'/room/'+entity.id;else state='INATIVO';
     }
   }
+  // A conversa atual nao faz parte do snapshot historico de auditoria.
+  if(user.tipo_usuario==='ADMIN'&&domain==='MENSAGEM'&&entry.result==='SUCESSO'&&
+    entry.event!=='LEGADO_PENDENTE'&&!entry.legacy&&entry.entityId&&entity){
+    entry.conversation=await repository.conversation(user,entry.entityId);
+  }
   return {...entry,entity:{id:entry.entityId,state,href},correlation:{items:related.slice(0,30).map(row=>dto(row)),truncated:related.length>30}};
 }
 module.exports={list,detail,resolve,dto,iso};

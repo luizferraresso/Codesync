@@ -9,6 +9,8 @@ const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_ite
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');
+  if(env.NODE_ENV==='production' && (env.MFA_MAIL_PROVIDER!=='ses' || !env.SES_FROM_EMAIL || !/^[0-9a-fA-F]{64}$/.test(env.MFA_ENCRYPTION_KEY||'')))
+    throw new Error('MFA_CONFIG_PENDENTE: configure SES_FROM_EMAIL, MFA_MAIL_PROVIDER=ses e MFA_ENCRYPTION_KEY');
   await pool.query('SELECT 1');
   const [columns]=await pool.execute(`SELECT 1 FROM information_schema.columns
     WHERE table_schema=DATABASE() AND table_name='tb_usuario' AND column_name='token_version'`);
@@ -53,11 +55,18 @@ async function preflight(pool, env) {
   const [[professionalControl]]=await pool.query('SELECT schema_version FROM tb_professional_control WHERE id=1');
   if(Number(professionalControl?.schema_version)!==5)
     throw new Error('MIGRACAO_PENDENTE: controle profissional 005 ausente ou divergente');
+  const [[mfaColumns]]=await pool.execute(`SELECT COUNT(*) AS mfa_total FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tb_usuario_mfa_email'
+    AND COLUMN_NAME IN ('id_usuario','challenge_hash','code_mac','challenge_expires','challenge_version','attempts','attempt_until','last_sent')`);
+  if(Number(mfaColumns?.mfa_total)!==8)
+    throw new Error('MIGRACAO_PENDENTE: aplique 007_email_mfa antes do deploy');
   // Desde a L3 a conta da aplicação recebe escrita por tabela: tabelas novas exigem GRANT explícito.
   const [[{database}]]=await pool.query('SELECT DATABASE() AS `database`');
   const [grantRows]=await pool.query('SHOW GRANTS FOR CURRENT_USER()');
   const missing=require('../src/audit/grants').missingWrites(grantRows,database,[...professional.writableTables,...baseWritableTables]);
   if(missing.length)throw new Error('GRANT_PENDENTE: conceda INSERT, UPDATE, DELETE em '+missing.join(', '));
+  const mfaMissing=require('../src/audit/grants').missingWrites(grantRows,database,['tb_usuario_mfa_email'],['SELECT','INSERT','UPDATE']);
+  if(mfaMissing.length)throw new Error('GRANT_PENDENTE: conceda SELECT, INSERT, UPDATE em tb_usuario_mfa_email');
   for(const table of ['tb_status_reserva','tb_status_pagamento']) {
     const [rows]=await pool.query(`SELECT 1 FROM ${table} WHERE codigo='PENDENTE' LIMIT 1`);
     if(!rows.length) throw new Error('STATUS_PENDENTE_AUSENTE: confira aws/02_status_basicos.sql');
@@ -68,7 +77,7 @@ module.exports.baseWritableTables = baseWritableTables;
 if (require.main === module) {
   const pool=require('../src/config/database');
   preflight(pool, require('../src/config/env'))
-    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004/005 e status basicos.'))
+    .then(()=>console.log('Preflight OK: conexao TLS/configuracao, sessao, CPF/CNPJ, migracoes 003/004/005/007, configuracao MFA e status basicos.'))
     .catch(err=>{console.error('Preflight falhou:',err.code||err.message);process.exitCode=1;})
     .finally(()=>pool.end());
 }
