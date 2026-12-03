@@ -8,7 +8,9 @@
     if (saved === 'light' || saved === 'dark') choice = saved;
   } catch (error) { /* armazenamento bloqueado: segue o sistema */ }
   var dark = false;
-  try { dark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (error) { dark = false; }
+  // No app Android, a MainActivity informa o modo noturno (a WebView do Android 12 não repassa ao CSS).
+  if (typeof window.__hospedjaSystemDark === 'boolean') dark = window.__hospedjaSystemDark;
+  else try { dark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (error) { dark = false; }
   var theme = choice === 'system' ? (dark ? 'dark' : 'light') : choice;
   var root = document.documentElement;
   root.setAttribute('data-theme', theme);

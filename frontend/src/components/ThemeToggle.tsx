@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
-import { createThemeController, DARK_QUERY, THEME_CHOICES, THEME_LABELS, THEME_STORAGE_KEY, type ThemeController } from '../lib/theme';
+import { createThemeController, systemThemeSource, THEME_CHOICES, THEME_LABELS, THEME_STORAGE_KEY, type ThemeController } from '../lib/theme';
 
 let controller: ThemeController | null = null;
 
@@ -16,7 +16,7 @@ export function themeController() {
   const persist = (choice: string) => {
     if (native) Preferences.set({ key: THEME_STORAGE_KEY, value: choice }).catch(() => {});
   };
-  controller = createThemeController({ storage: safeLocalStorage(), media: window.matchMedia?.(DARK_QUERY) ?? null, doc: document, persist });
+  controller = createThemeController({ storage: safeLocalStorage(), media: systemThemeSource(window), doc: document, persist });
   const created = controller;
   // O WebView pode perder o localStorage; o Preferences do app é a cópia durável.
   if (native) Preferences.get({ key: THEME_STORAGE_KEY }).then(({ value }) => created.restoreChoice(value)).catch(() => {});

@@ -49,6 +49,18 @@ export function applyTheme(doc: ThemeDocument, theme: ResolvedTheme) {
 export interface ThemeState { choice: ThemeChoice; theme: ResolvedTheme }
 type MediaList = { matches: boolean; addEventListener?(type: 'change', listener: () => void): void };
 
+/** Evento que a MainActivity do app dispara quando o modo noturno do Android muda. */
+export const NATIVE_THEME_EVENT = 'hospedja:system-theme';
+type ThemeWindow = { __hospedjaSystemDark?: unknown; matchMedia?: (query: string) => MediaList; addEventListener(type: string, listener: () => void): void };
+
+/** De onde vem o tema do sistema: no app, o valor informado pela MainActivity; no site, o prefers-color-scheme. */
+export function systemThemeSource(win: ThemeWindow): MediaList | null {
+  if (typeof win.__hospedjaSystemDark === 'boolean') {
+    return { get matches() { return win.__hospedjaSystemDark === true; }, addEventListener: (_type, listener) => win.addEventListener(NATIVE_THEME_EVENT, listener) };
+  }
+  return win.matchMedia?.(DARK_QUERY) ?? null;
+}
+
 export interface ThemeControllerOptions {
   storage?: KeyValueStore | null;
   media?: MediaList | null;

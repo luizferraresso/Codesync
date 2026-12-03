@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {applyTheme, createThemeController, parseThemeChoice, readThemeChoice, resolveTheme, THEME_META_COLORS, THEME_STORAGE_KEY, writeThemeChoice} from '../src/lib/theme.ts';
+import {applyTheme, createThemeController, NATIVE_THEME_EVENT, systemThemeSource, parseThemeChoice, readThemeChoice, resolveTheme, THEME_META_COLORS, THEME_STORAGE_KEY, writeThemeChoice} from '../src/lib/theme.ts';
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -99,6 +99,26 @@ test('o script de pré-pintura segue a mesma regra do src/lib/theme.ts', () => {
   const doc = fakeDocument();
   vm.runInNewContext(source, {window: {get localStorage() { throw new Error('bloqueado'); }}, document: doc});
   assert.equal(doc.attrs['data-theme'], 'light');
+});
+
+test('no app, o modo noturno informado pela MainActivity vale mais que o prefers-color-scheme da WebView', () => {
+  const listeners = {};
+  const win = {__hospedjaSystemDark: true, matchMedia: () => ({matches: false}), addEventListener: (type, listener) => { listeners[type] = listener; }};
+  const source = systemThemeSource(win);
+  assert.equal(source.matches, true);
+  const controller = createThemeController({storage: memoryStorage(), media: source});
+  assert.equal(controller.getState().theme, 'dark');
+  win.__hospedjaSystemDark = false; listeners[NATIVE_THEME_EVENT]();
+  assert.equal(controller.getState().theme, 'light');
+  const query = {matches: true};
+  assert.equal(systemThemeSource({matchMedia: q => (assert.equal(q, '(prefers-color-scheme: dark)'), query), addEventListener() {}}), query);
+  assert.equal(systemThemeSource({addEventListener() {}}), null);
+  const source2 = readFileSync(new URL('../public/assets/theme-init-v1.js', import.meta.url), 'utf8');
+  for (const nativeDark of [true, false]) {
+    const doc = fakeDocument();
+    vm.runInNewContext(source2, {window: {__hospedjaSystemDark: nativeDark, localStorage: memoryStorage(), matchMedia: () => ({matches: !nativeDark})}, document: doc});
+    assert.equal(doc.attrs['data-theme'], nativeDark ? 'dark' : 'light');
+  }
 });
 
 // Contraste WCAG 2.x dos tokens do tema escuro (AA: 4,5:1 para texto normal).

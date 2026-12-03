@@ -36,7 +36,8 @@ public class MobileIntegrationTest {
         }
     }
     private String api() throws Exception {
-        Matcher entry = Pattern.compile("src=\"(/assets/[^\"]+\\.js)\"").matcher(asset("public/index.html"));
+        // O bundle do app é o script type="module"; o theme-init-v1.js (tema antes da primeira pintura) vem antes dele.
+        Matcher entry = Pattern.compile("<script type=\"module\"[^>]*src=\"(/assets/[^\"]+\\.js)\"").matcher(asset("public/index.html"));
         assertTrue("Bundle principal ausente no APK", entry.find());
         Matcher endpoint = Pattern.compile("https://[^\"'\\s]+/api/v1").matcher(asset("public" + entry.group(1)));
         assertTrue("API HTTPS nao incorporada ao APK", endpoint.find());
