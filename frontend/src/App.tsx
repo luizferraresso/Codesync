@@ -13,6 +13,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 
 import BottomNav from './components/BottomNav';
+import Chatbot from './components/Chatbot';
 import { ErrorNotice, Page } from './components/Page';
 
 import SplashScreen from './screens/SplashScreen';
@@ -125,6 +126,7 @@ export default function App() {
       <HashRouter>
         <CatalogProvider>
           <ScrollToTop />
+          <Chatbot />
 
           <div className="min-h-screen w-full bg-gray-50">
             <div className="relative w-full min-h-screen bg-gray-50">

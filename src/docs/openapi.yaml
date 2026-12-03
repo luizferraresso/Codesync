@@ -3384,6 +3384,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/guias/me/fotos/{photoId}':
@@ -3545,6 +3549,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/admin/guias/{guideId}/fotos/{photoId}':
@@ -3718,6 +3726,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/minhas-hospedagens/{hotelId}/fotos/{photoId}':
@@ -3903,6 +3915,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/minhas-hospedagens/{hotelId}/quartos/{roomId}/fotos/{photoId}':
@@ -4088,6 +4104,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/solicitacoes-hospedagem/{applicationId}/fotos/{photoId}':
@@ -4273,6 +4293,10 @@ paths:
           '$ref': "#/components/responses/Erro"
         '409':
           '$ref': "#/components/responses/Erro"
+        '413':
+          description: "Foto acima de 5 MiB ou de 16 megapixels (FOTO_MUITO_GRANDE)"
+        '415':
+          description: "Arquivo que não é JPEG, PNG ou WebP válido, ou imagem animada (FORMATO_FOTO_INVALIDO)"
         '422':
           '$ref': "#/components/responses/Erro"
   '/api/v1/solicitacoes-hospedagem/{applicationId}/quartos/{roomId}/fotos/{photoId}':

@@ -32,7 +32,13 @@ const schema = z.object({
   // vendedora DE TESTE: o Mercado Pago marca esses pagamentos como live_mode=true, então o recebedor passa a ser obrigatório.
   MP_EXPECTED_LIVE_MODE: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   MP_EXPECTED_COLLECTOR_ID: z.preprocess(value => value === '' ? undefined : value, z.string().regex(/^\d{1,20}$/).optional()),
-  MP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000)
+  MP_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(10000),
+  // SAC: credencial somente no servidor; FAQ por padrão.
+  DEEPSEEK_MOCK: z.enum(['true', 'false']).default('true'),
+  DEEPSEEK_API_KEY: z.string().optional().default(''),
+  DEEPSEEK_BASE_URL: z.string().url().default('https://api.deepseek.com'),
+  DEEPSEEK_MODEL: z.string().min(1).default('deepseek-flash'),
+  DEEPSEEK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(30000)
 }).superRefine((value, ctx) => {
   if (value.PASSWORD_RESET_ENABLED && !value.SES_FROM_EMAIL)
     ctx.addIssue({ code: 'custom', path: ['SES_FROM_EMAIL'], message: 'Obrigatorio com PASSWORD_RESET_ENABLED=true' });
