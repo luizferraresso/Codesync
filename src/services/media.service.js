@@ -12,6 +12,8 @@ const schemas=require('../validators/media.schemas');
 const maxBytes=5*1024*1024,maxPixels=16000000;
 let processing=Promise.resolve();
 
+function unreadable() { fail(415,'FORMATO_FOTO_INVALIDO','Nao foi possivel ler esta imagem; envie outra foto JPEG, PNG ou WebP'); }
+function tooManyPixels() { fail(413,'FOTO_MUITO_GRANDE','A foto passa de 16 megapixels; reduza a resolucao e envie novamente'); }
 function invalid() { fail(422,'DADOS_INVALIDOS','Dados de foto invalidos'); }
 function parse(schema,body) { const result=schema.safeParse(body);if(!result.success)invalid();return result.data; }
 function version(expected,parent) { if(Number(parent.versao)!==expected)fail(409,'VERSAO_DESATUALIZADA','O cadastro mudou. Atualize a tela e tente novamente.'); }
@@ -120,12 +122,19 @@ async function processImage(file) {
     let metadata,image,thumb;
     try {
       metadata=await sharp(file.buffer,{limitInputPixels:maxPixels,failOn:'error',animated:true}).metadata();
-      if(metadata.format!==format||!metadata.width||!metadata.height||metadata.width*metadata.height>maxPixels||(metadata.pages||1)>1)
-        fail(415,'FORMATO_FOTO_INVALIDO','Imagem invalida ou acima de 16 megapixels');
+      // Mensagens especificas: "nao foi possivel ler" fica so para arquivo que de fato nao abre.
+      if(metadata.format!==format||!metadata.width||!metadata.height)unreadable();
+      if(metadata.width*metadata.height>maxPixels)tooManyPixels();
+      if((metadata.pages||1)>1)fail(415,'FORMATO_FOTO_INVALIDO','Fotos animadas ou com varias paginas nao sao aceitas');
       image=await sharp(file.buffer,{limitInputPixels:maxPixels,failOn:'error'}).rotate()
         .resize({width:1920,height:1920,fit:'inside',withoutEnlargement:true}).webp({quality:82}).toBuffer({resolveWithObject:true});
       thumb=await sharp(image.data,{limitInputPixels:maxPixels}).resize({width:480,height:480,fit:'inside',withoutEnlargement:true}).webp({quality:78}).toBuffer();
-    } catch(error) { if(error instanceof ApiError)throw error;fail(415,'FORMATO_FOTO_INVALIDO','Nao foi possivel ler esta imagem'); }
+    } catch(error) {
+      if(error instanceof ApiError)throw error;
+      // O limite contra bomba de descompressao e aplicado pelo sharp ja na leitura do cabecalho.
+      if(/pixel limit/i.test(error?.message||''))tooManyPixels();
+      unreadable();
+    }
     const key=randomUUID()+'.webp';
     await fs.mkdir(rootPath(),{recursive:true,mode:0o700});
     await fs.writeFile(filePath(key),image.data,{flag:'wx',mode:0o600});

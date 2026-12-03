@@ -117,7 +117,7 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 | Backup automático de 1 dia mais snapshots manuais antes de cada migração; restauração não ensaiada | Retenção maior e ensaio periódico de restauração |
 | SES em modo sandbox: envia só para o e-mail verificado | Domínio verificado e saída do sandbox |
 | Fotos em volume da EC2 | S3 com CDN |
-| Servidor recusa foto acima de 16 MP; o site e o app reduzem a foto no aparelho para até 2560 px (≤ 12 MP) antes do envio, então câmeras de celular funcionam normalmente | Também aceitar resoluções maiores direto no servidor, com mensagem específica |
+| Servidor recusa foto acima de 16 MP (mensagem específica: 413 `FOTO_MUITO_GRANDE`); o site e o app recomprimem no aparelho fotos acima de 2 MiB ou de 12 MP (até 2560 px, JPEG) e dão 2 minutos ao envio, então câmeras de celular e conexões lentas funcionam. HEIC só funciona se o navegador souber abrir | Também aceitar resoluções maiores direto no servidor; upload direto para S3 com URL assinada |
 | APK de depuração (debug) | Build de release assinado |
 | Consulta de CEP pelo ViaCEP, serviço gratuito sem SLA; se ele falhar, o endereço é preenchido à mão | Provedor contratado ou proxy próprio com cache e monitoramento |
 | Sessão de 1 hora sem renovação | Refresh token |

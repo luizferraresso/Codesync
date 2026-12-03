@@ -1,5 +1,8 @@
 import {request} from './index';
 
+// Até 5 MiB de upload mais a fila de processamento: 15 s não bastam em conexões lentas.
+export const UPLOAD_TIMEOUT_MS = 120000;
+
 export type PublicationState = 'RASCUNHO'|'ENVIADA'|'APROVADA'|'REPROVADA'|'EM_ANALISE';
 export type Fields = Record<string, unknown>;
 export interface Photo { id:string; legenda?:string|null; principal:boolean; ordem:number; url_leitura?:string|null; thumbnail_url?:string|null; versao?:number; versao_recurso?:number }
@@ -38,7 +41,7 @@ export const professional = {
   adminPatch:(domain:string,value:string,body:Fields)=>request<AdminDetail>(`/admin/cadastros/${id(domain)}/${id(value)}`,json('PATCH',body)),
   decide:(domain:string,value:string,version:number,decision:string,reason:string,key:string)=>request<AdminDetail>(`/admin/cadastros/${id(domain)}/${id(value)}/decisao`,json('POST',{versao_esperada:version,decisao:decision,...(decision==='REPROVADA'?{motivo:reason}:{})},key)),
   photos:(path:string)=>request<ResultPage<Photo>>(path),
-  uploadPhoto:(path:string,file:File,version:number,caption:string)=>{const body=new FormData();body.append('arquivo',file);body.append('versao_esperada',String(version));if(caption)body.append('legenda',caption);return request<{foto:Photo;versao_recurso:number}>(path,{method:'POST',body});},
+  uploadPhoto:(path:string,file:File,version:number,caption:string)=>{const body=new FormData();body.append('arquivo',file);body.append('versao_esperada',String(version));if(caption)body.append('legenda',caption);return request<{foto:Photo;versao_recurso:number}>(path,{method:'POST',body,timeoutMs:UPLOAD_TIMEOUT_MS});},
   patchPhoto:(path:string,value:string,body:Fields)=>request<{foto:Photo;versao_recurso:number}>(`${path}/${id(value)}`,json('PATCH',body)),
   removePhoto:(path:string,value:string,version:number)=>request<{message:string}>(`${path}/${id(value)}`,json('DELETE',{versao_esperada:version})),
   forgotPassword:(email:string)=>request<{message:string}>('/auth/forgot-password',json('POST',{email})),
