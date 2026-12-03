@@ -2,6 +2,8 @@ import {test,expect,type Page} from '@playwright/test';
 
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH0cAAAAASUVORK5CYII=','base64');
 async function fixture(page:Page,role='CLIENTE') {
+  // Fontes externas não participam do fluxo e não devem atrasar os testes locais/CI.
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   const user={id_usuario:'5',nome:'Pessoa de teste',email:'teste@example.test',telefone:null,data_nascimento:null,tipo_usuario:role,status:'ATIVO'};
   const hotel={id_hotel:'7',dados:{nome:'Pousada de teste',descricao:'Descrição de teste',categoria:'POUSADA',comodidades:['Wi-Fi'],checkin_inicio:'14:00',checkout_fim:'12:00'},endereco:{rua:'Rua de teste',numero:'10',cidade:'Uberaba',estado:'MG',cep:'38000000',pais:'BR'},fotos:[],estado:'RASCUNHO',versao:1};
   const guide={id_guia:'21',dados:{nome:'Guia de teste',descricao:'Apresentação original',especialidade:'Cultura',area_atuacao:'Uberaba',servicos_oferecidos:'Passeios',valor_diaria:'180.00'},fotos:[],estado:'APROVADA',status_aprovacao:'APROVADO',versao:1};

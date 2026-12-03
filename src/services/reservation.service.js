@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const pool = require('../config/database');
 const reservations = require('../repositories/reservation.repository');
 const { fail } = require('../utils/errors');
+const availability = require('./availability.service');
 // Passeios com guia aparecem com o bloco `passeio` (require tardio: tour.service usa cents daqui).
 const tourService = () => require('./tour.service');
 async function list(user) { return tourService().attach(await reservations.listFor(user)); }
@@ -45,9 +46,11 @@ function cents(value) {
 }
 const money = value => (value/100).toFixed(2);
 const isPublished = (estado,legado) => estado === 'APROVADA' || (estado === null && Boolean(Number(legado)));
-// Cotação no servidor: quarto e hotel publicados, capacidade e quantidade cadastrada.
+// Cotação no servidor: quarto e hotel publicados, capacidade e vaga no período.
+// O tipo de quarto fica bloqueado até o fim da transação: duas reservas do último quarto
+// são atendidas uma de cada vez, e a segunda recebe 409.
 async function quote(data,tx) {
-  const room = await reservations.roomForBooking(data.id_tipo_quarto,tx);
+  const room = await reservations.roomForBooking(data.id_tipo_quarto,tx,true);
   if (!room || room.status !== 'DISPONIVEL' || room.hotel_status !== 'ATIVO'
     || !isPublished(room.estado_publicacao,room.publicado_legado)
     || !isPublished(room.hotel_estado_publicacao,room.hotel_publicado_legado))
@@ -57,6 +60,9 @@ async function quote(data,tx) {
   if (Number(room.capacidade)*quantidade < data.quantidade_hospedes) fail(422,'CAPACIDADE_EXCEDIDA','Hospedes acima da capacidade do quarto');
   const noites = nights(data.checkin,data.checkout);
   if (noites > MAX_NOITES) fail(422,'PERIODO_INVALIDO',`A reserva pode ter no maximo ${MAX_NOITES} noites`);
+  const busy = await availability.occupied([room.id_tipo_quarto],data.checkin,data.checkout,{tx,lock:true});
+  if (availability.free(room,busy.get(String(room.id_tipo_quarto))) < quantidade)
+    fail(409,'QUARTO_SEM_VAGA','Nao ha quartos livres deste tipo nessas datas');
   const diaria = cents(room.valor_diaria);
   const total = diaria*noites*quantidade;
   if (total <= 0) fail(422,'VALOR_INVALIDO','Quarto sem valor de diaria');
@@ -70,8 +76,9 @@ async function create(user,data) {
   let id;
   try {
     await tx.beginTransaction();
-    const status = await reservations.statusId('PENDENTE',tx);
+    // Primeiro o bloqueio do quarto (antes de qualquer outra leitura da transação).
     const priced = data.id_tipo_quarto ? await quote(data,tx) : null;
+    const status = await reservations.statusId('PENDENTE',tx);
     const code = `HJ-${crypto.randomUUID().replace(/-/g,'').slice(0,24).toUpperCase()}`;
     const [result] = await tx.execute(
       `INSERT INTO tb_reserva (id_usuario,id_status_reserva,codigo_confirmacao,checkin,checkout,quantidade_hospedes,valor_total,taxas,observacoes)

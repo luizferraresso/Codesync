@@ -34,7 +34,8 @@ APP_ACCOUNT = "'hospedja_app'@'%'"
 WRITABLE = ['tb_solicitacao_hospedagem', 'tb_idempotencia_profissional', 'tb_foto_guia', 'tb_recuperacao_senha', 'tb_favorito',
             'tb_reserva', 'tb_reserva_status', 'tb_item_reserva', 'tb_pagamento', 'tb_pagamento_status',
             'tb_atendimento', 'tb_mensagem',  # SAC (chatbot)
-            'tb_reserva_guia']  # Passeio com guia
+            'tb_reserva_guia',  # Passeio com guia
+            'tb_pesquisa']  # Histórico de buscas na conta
 # Pagamento (Mercado Pago, modo de teste): HOSPEDJA_PAYMENTS_ENABLED=true liga; o token fica só no SSM.
 # Credenciais APP_USR da conta vendedora de teste: HOSPEDJA_MP_LIVE_MODE=true e HOSPEDJA_MP_COLLECTOR_ID=<User ID>.
 MP_TOKEN_PARAMETER = '/hospedja/prod/MP_ACCESS_TOKEN'

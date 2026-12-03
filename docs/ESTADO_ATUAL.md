@@ -85,7 +85,7 @@ Publicado em 02/12 (commit `fed0f6a`) com a chave desligada. Plano técnico e o 
 **Limites conhecidos desta versão (decididos para a apresentação):**
 - Sem webhook: a confirmação depende de o cliente (ou o ADMIN) abrir a tela de status ou "Verificar pagamento". Pagamento aprovado com o navegador fechado só é registrado na próxima consulta.
 - Sem worker de reconciliação, sem estorno, sem cancelamento de reserva paga e sem contestação.
-- Sem disponibilidade por datas nem retenção de estoque: `quantidade_disponivel` é só a quantidade cadastrada e não diminui na confirmação. Duas reservas podem ser pagas para o mesmo quarto nas mesmas datas.
+- Disponibilidade por período implementada na branch `feat/busca-inteligente`, com os limites de pagamento tardio descritos abaixo; ainda depende de publicação.
 - Uma conta recebedora (a do grupo), pagamento integral em BRL, sem taxas, sem recebedores múltiplos ou split.
 - Timeout depois de o Mercado Pago criar a preferência deixa uma preferência órfã que o cliente nunca recebeu; a tentativa local expira e uma nova é criada.
 - Links criados antes de 03/12 (sem validade no Mercado Pago) expiram localmente 1 dia após a criação e seguem conferidos por 30 dias. Pagamento feito num link antigo depois de a reserva ser cancelada ou já paga por outra tentativa não é estornado automaticamente (sem estorno nesta versão); a validade de 30 minutos reduz essa janela.
@@ -175,7 +175,29 @@ Decisões do responsável em 03/12/2026. Rotas em `docs/ROTAS_E_PERMISSOES.md`.
 | APK de depuração (debug) | Build de release assinado |
 | Consulta de CEP pelo ViaCEP, serviço gratuito sem SLA; se ele falhar, o endereço é preenchido à mão | Provedor contratado ou proxy próprio com cache e monitoramento |
 | Sessão de 1 hora sem renovação | Refresh token |
-| Sem disponibilidade por datas; SAC só com chatbot (FAQ), sem atendimento por operador | Próximos incrementos já planejados (`docs/planos/`) |
+| Disponibilidade por datas implementada na branch de busca, ainda sem publicação; SAC só com chatbot (FAQ), sem atendimento por operador | Próximos incrementos já planejados (`docs/planos/`) |
 | Pagamento só em modo de teste, confirmado por consulta ativa (sem webhook, reconciliação ou estorno) | Webhook assinado, worker de reconciliação, estorno e credenciais de produção |
 | Check-in e conclusão da hospedagem não são registrados (a linha do tempo usa as datas); sem e-mail de confirmação | Registro de check-in/check-out pelo hotel e avisos por e-mail/push |
 | Modo escuro: a escolha de tema fica no aparelho e não acompanha a conta; a splash e a barra de status do app continuam roxas nos dois temas; fotos sem ajuste de brilho | Preferência sincronizada na conta e splash/barra de status com versão escura |
+
+
+## Busca (branch `feat/busca-inteligente`, 03/12/2026)
+
+Busca de hospedagens no servidor por cidade/UF/bairro, datas e 1 a 50 hóspedes. Sugestões vêm somente dos hotéis publicados (até 8, sem acento/caixa, espera de 250 ms no cliente). Barra em pílula no desktop; no celular, diálogo em tela cheia com etapas Onde → Quando → Quem e datas nativas. Categoria continua filtrando o resultado. A oferta mostra diária do grupo, total do período e número de quartos; datas e hóspedes seguem até a reserva. A busca de guias permanece igual.
+
+Ocupação: sobreposição `checkin < fim AND checkout > inicio` (saída e nova entrada no mesmo dia são permitidas). Reservas CONFIRMADA/CONCLUIDA ocupam sempre; PENDENTE ocupa quando criada há menos de 60 minutos ou quando possui pagamento PENDENTE criado há menos de 35 minutos (link de 30 minutos mais folga). Cálculo em UTC. Criação e checkout bloqueiam os tipos de quarto na transação e reconferem a vaga (409 `QUARTO_SEM_VAGA`); criação limitada a 10/min por conta. Na busca, quartos livres = `quantidade_disponivel` cadastrada menos a ocupação do período; a coluna não é decrementada.
+
+Histórico na conta: até 5 buscas distintas na `tb_pesquisa` existente, só destino escolhido, datas e hóspedes, nunca texto livre. Apenas a própria conta consulta/apaga. Registro e limpeza são transações auditadas no domínio USUARIO, sem destino/datas no log; falha de auditoria retorna 503. Sem login a busca funciona, sem persistência. Só buscas com destino e datas entram no histórico; buscas vencidas não aparecem.
+
+Deploy exige **GRANT de escrita em `tb_pesquisa`**, fase `migrate` com snapshot, sem alteração de schema. Tabela incluída no deploy e no preflight. Nenhum merge ou deploy executado nesta implementação.
+
+Testes e capturas com dados fictícios: [relatório de validação da busca](evidencias/busca/README.md).
+
+Limites conhecidos:
+
+- Pix ou boleto aprovado depois da janela de 35 minutos pode causar overbooking; não existe estorno automático.
+- Aprovação tardia em um link antigo também pode confirmar após a liberação da vaga.
+- Não há calendário por quarto individual: a disponibilidade é por tipo e quantidade.
+- A busca inicial deixa de procurar por nome do hotel; Favoritos mantém o filtro textual.
+- Histórico exige login e só guarda buscas com destino e período completos.
+- A busca considera até 5.000 hotéis e 5.000 tipos publicados por consulta; catálogos maiores exigem paginação da leitura no servidor.

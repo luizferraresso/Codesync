@@ -73,6 +73,9 @@ test('preflight aceita GRANT por tabela nas tabelas novas e informa só a faltan
   // Passeio com guia: sem GRANT em tb_reserva_guia, o deploy para antes de promover a API.
   const noTour = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_reserva_guia')) });
   await expect(preflight(noTour, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_reserva_guia$/);
+  // Busca: sem GRANT em tb_pesquisa, o histórico na conta falharia; o deploy para antes.
+  const noHistory = database({ grants: perTable(professionalTables.filter(t => t !== 'tb_pesquisa')) });
+  await expect(preflight(noHistory, { NODE_ENV: 'test' })).rejects.toThrow(/em tb_pesquisa$/);
 });
 
 test('ALL PRIVILEGES no schema (banco local de testes) satisfaz a verificação', async () => {

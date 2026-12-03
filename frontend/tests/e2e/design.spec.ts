@@ -36,9 +36,10 @@ test('web abre no catálogo sem introdução, preserva filtros e trata quantidad
   await expect(page).toHaveURL(/#\/app\/home$/);
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   await expect(page.getByText('1 opção para conhecer', { exact: true })).toBeVisible();
-  await page.getByLabel('Buscar hospedagem').fill('REGIAO');
+  // A busca por destino tem fluxo próprio em search.spec; aqui a categoria preserva o filtro do catálogo.
+  await page.getByRole('button', { name: 'Hotéis', exact: true }).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
-  await page.getByLabel('Buscar hospedagem').fill('nenhum resultado');
+  await page.getByRole('button', { name: 'Pousadas', exact: true }).click();
   await page.getByRole('button', { name: 'Limpar filtros', exact: true }).click();
   await expect(page.getByRole('heading', { name: hotel.nome })).toBeVisible();
   for (const count of [0, 2, 6]) {

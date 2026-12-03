@@ -484,6 +484,16 @@
       "event": "PASSEIO_LIBERADO_PELO_GUIA",
       "domain": "RESERVA",
       "operation": "UPDATE"
+    },
+    {
+      "event": "PESQUISA_REGISTRADA",
+      "domain": "USUARIO",
+      "operation": "INSERT"
+    },
+    {
+      "event": "HISTORICO_PESQUISA_APAGADO",
+      "domain": "USUARIO",
+      "operation": "DELETE"
     }
   ],
   "routes": [

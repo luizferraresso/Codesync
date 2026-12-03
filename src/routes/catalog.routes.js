@@ -12,7 +12,18 @@ module.exports = (resource) => {
     quartos:[s.quartoCreate,s.quartoPatch],
     guias:[s.guiaCreate,s.guiaPatch]
   }[resource];
-  router.get('/',optionalAuth,validate(s.pagination,'query'),c.list);
+  if(resource==='hoteis') {
+    // Busca (Onde, Quando, Quem) e sugestões de destino: públicas e só com hotéis publicados.
+    const search = require('../services/search.service');
+    const {asyncHandler,ApiError} = require('../utils/errors');
+    const rateLimitModule = require('express-rate-limit');
+    const rateLimit = rateLimitModule.rateLimit || rateLimitModule.default || rateLimitModule;
+    const destinationsLimit = rateLimit({windowMs:60*1000,limit:60,standardHeaders:'draft-7',legacyHeaders:false,
+      handler:(_req,_res,next)=>next(new ApiError(429,'MUITAS_BUSCAS','Muitas buscas em pouco tempo; aguarde um minuto'))});
+    router.get('/',optionalAuth,validate(s.hotelSearch,'query'),asyncHandler(async(req,res)=>res.json({data:await search.list(req.user,req.query)})));
+    router.get('/destinos',destinationsLimit,optionalAuth,validate(s.destinationQuery,'query'),
+      asyncHandler(async(req,res)=>res.json({data:await search.destinations(req.user,req.query.q)})));
+  } else router.get('/',optionalAuth,validate(s.pagination,'query'),c.list);
   if(resource==='guias')router.get('/me',requireAuth,allowRoles('GUIA'),
     require('../utils/errors').asyncHandler(async(req,res)=>res.json({data:await require('../services/catalog.service').me(req.user)})));
   router.get('/:id',optionalAuth,validate(z.object({id:s.bigintId}),'params'),c.get);

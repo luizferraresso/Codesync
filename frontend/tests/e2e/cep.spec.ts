@@ -7,6 +7,7 @@ const SE=found('01001000','Praça da Sé','Sé','São Paulo','SP');
 const PAULISTA=found('01310100','Avenida Paulista','Bela Vista','São Paulo','SP');
 
 async function setup(page:Page,{endereco={},role='CLIENTE',cep={}}:{endereco?:Record<string,string>;role?:string;cep?:Record<string,CepReply>}={}) {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   const user={id_usuario:'5',nome:'Pessoa de teste',email:'teste@example.test',telefone:null,data_nascimento:null,tipo_usuario:role,status:'ATIVO'};
   const hotel={id_hotel:'7',dados:{nome:'Pousada de teste',descricao:'Descrição',categoria:'POUSADA',comodidades:[],checkin_inicio:'14:00',checkout_fim:'12:00'},endereco,fotos:[],estado:'RASCUNHO',versao:1};
   const app={id:'3',hotel,quartos:[],estado:'RASCUNHO',versao:1};

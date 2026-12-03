@@ -5,7 +5,9 @@ const baseWritableTables=['tb_favorito','tb_reserva','tb_reserva_status','tb_ite
   // SAC (chatbot): grava atendimento e mensagens.
   'tb_atendimento','tb_mensagem',
   // Passeio com guia: contratação ligada à reserva do passeio.
-  'tb_reserva_guia'];
+  'tb_reserva_guia',
+  // Busca: histórico das últimas buscas na conta.
+  'tb_pesquisa'];
 async function preflight(pool, env) {
   if(env.NODE_ENV==='production' && !env.DB_SSL_CA_PATH)
     throw new Error('RDS exige DB_SSL_CA_PATH para validar o certificado TLS');

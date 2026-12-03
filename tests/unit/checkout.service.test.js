@@ -451,3 +451,29 @@ describe('passeio com guia', () => {
     expect(preference.items).toEqual([{ id: 'reserva-5', title: 'Passeio #5 - Guia Ana - 2099-01-01', quantity: 1, currency_id: 'BRL', unit_price: 700 }]);
   });
 });
+
+describe('disponibilidade por data no checkout', () => {
+  const availability = require('../../src/services/availability.service');
+  const room = { id_tipo_quarto: '8', quantidade_disponivel: 2 };
+  beforeEach(() => {
+    reservation.checkout = '2099-01-03';
+    repo.items.mockResolvedValue([{ id_tipo_quarto: '8', quantidade: 1, hotel_nome: 'Hotel Horizonte', quarto_nome: 'Suite' }]);
+    repo.roomForBooking.mockResolvedValue(room);
+  });
+  afterEach(() => jest.restoreAllMocks());
+  test('bloqueia o quarto antes da reserva e recusa quando ele foi para outro cliente (409)', async () => {
+    const occupied = jest.spyOn(availability, 'occupied').mockResolvedValue(new Map([['8', 2]]));
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'QUARTO_SEM_VAGA' });
+    expect(repo.roomForBooking).toHaveBeenCalledWith('8', tx, true);
+    const lockedFind = repo.find.mock.calls.findIndex(call => call[2] === true);
+    expect(repo.roomForBooking.mock.invocationCallOrder[0]).toBeLessThan(repo.find.mock.invocationCallOrder[lockedFind]);
+    expect(occupied).toHaveBeenCalledWith(['8'], '2099-01-01', '2099-01-03', { exclude: '5', tx, lock: true });
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(0);
+    expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('com vaga (a própria reserva não conta), abre o checkout', async () => {
+    jest.spyOn(availability, 'occupied').mockResolvedValue(new Map([['8', 1]]));
+    expect(await service.startCheckout(client, '5', KEY)).toMatchObject({ checkout_url: expect.stringContaining('mercadopago') });
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(1);
+  });
+});
