@@ -19,6 +19,19 @@ fi
 if [[ "$PASSWORD_RESET_ENABLED" == true && -z "$SES_FROM_EMAIL" ]]; then
   echo 'Informe SES_FROM_EMAIL (identidade verificada no SES) para ligar a recuperacao.' >&2; exit 2
 fi
+# Valores do operador vao para o api.env (uma variavel por linha): so caracteres seguros.
+if [[ ! "$AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]]; then
+  echo 'AWS_REGION invalida.' >&2; exit 2
+fi
+if [[ ! "$CORS_ORIGINS" =~ ^https?://[A-Za-z0-9.:-]+(,https?://[A-Za-z0-9.:-]+)*$ ]]; then
+  echo 'CORS_ORIGINS deve ser uma lista de origens http(s) separadas por virgula.' >&2; exit 2
+fi
+if [[ ! "$APP_PUBLIC_URL" =~ ^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/?$ ]]; then
+  echo 'APP_PUBLIC_URL deve ser uma origem HTTPS, sem caminho ou parametros.' >&2; exit 2
+fi
+if [[ -n "$SES_FROM_EMAIL" && ! "$SES_FROM_EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+  echo 'SES_FROM_EMAIL invalido.' >&2; exit 2
+fi
 # Pagamento (Mercado Pago, modo de teste). Desligado por padrao; ligado, o token vem do SSM.
 PAYMENTS_ENABLED="${PAYMENTS_ENABLED:-false}"
 MP_EXPECTED_COLLECTOR_ID="${MP_EXPECTED_COLLECTOR_ID:-}"

@@ -13,7 +13,11 @@ module.exports = {
   get: asyncHandler(async (req,res) => res.json({data:await service.detail(req.user,req.params.id)})),
   create: asyncHandler(async (req,res) => res.status(201).json({data:await service.create(req.user,req.body)})),
   patch: asyncHandler(async (req,res) => res.json({data:await service.patch(req.user,req.params.id,req.body)})),
-  cancel: asyncHandler(async (req,res) => res.json({data:await service.cancelPendingDraft(req.user,req.params.id)})),
+  cancel: asyncHandler(async (req,res) => {
+    // Confere o pagamento no Mercado Pago antes: aprovado confirma, link vencido sem pagamento libera.
+    await checkout.settleBeforeCancel(req.user,req.params.id);
+    res.json({data:await service.cancelPendingDraft(req.user,req.params.id)});
+  }),
   checkout: asyncHandler(async (req,res) => {
     const key = idempotencyKey(req);
     res.set('Cache-Control','no-store');

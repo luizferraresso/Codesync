@@ -122,4 +122,15 @@ for value in sim 1; do
 done
 status=0; PAYMENTS_ENABLED=true MP_EXPECTED_COLLECTOR_ID='1;x' bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
 [[ $status == 2 ]]
-echo 'OK: 10 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'
+# Valores do operador nao podem injetar linhas no api.env nem comandos: saida 2 antes de qualquer escrita.
+before="$(sha256sum /etc/hospedja/api.env)"
+nl=$'\n'
+for args in "CORS_ORIGINS=https://a.example${nl}PAYMENTS_ENABLED=false" "CORS_ORIGINS=javascript:alert(1)" \
+  "APP_PUBLIC_URL=http://44.201.28.10" "APP_PUBLIC_URL=https://a.example/x?y=1" "APP_PUBLIC_URL=https://a.example${nl}JWT_SECRET=x" \
+  "SES_FROM_EMAIL=a@b.com${nl}PAYMENTS_ENABLED=false" "SES_FROM_EMAIL=a@b.com';id;'" "AWS_REGION=us-east-1;id"; do
+  status=0; env "$args" bash /source/deploy-ec2.sh > /dev/null 2>&1 || status=$?
+  [[ $status == 2 ]] || { echo "FALHA: valor aceito: $args" >&2; exit 1; }
+done
+[[ "$(sha256sum /etc/hospedja/api.env)" == "$before" ]]
+echo 'OK deploy: valores do operador validados'
+echo 'OK: 11 cenarios, pagamento, frontend, rollback e permissoes; nenhuma chamada AWS real.'

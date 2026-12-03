@@ -51,6 +51,23 @@ async function latestPayment(id, tx = pool, lock = false) {
      WHERE p.id_reserva = ? ORDER BY p.id_pagamento DESC LIMIT 1 ${lock ? 'FOR UPDATE' : ''}`, [id]);
   return rows[0] || null;
 }
+// Um pagamento da reserva, para aplicar uma aprovação tardia numa tentativa anterior.
+async function paymentById(id, reservaId, tx = pool, lock = false) {
+  const [rows] = await tx.execute(
+    `SELECT p.id_pagamento, p.id_reserva, p.id_status_pagamento, p.valor, p.metodo, p.transacao_externa_id, p.data_pagamento, p.criado_em,
+            s.codigo AS status_codigo
+     FROM tb_pagamento p JOIN tb_status_pagamento s ON s.id_status_pagamento = p.id_status_pagamento
+     WHERE p.id_pagamento = ? AND p.id_reserva = ? ${lock ? 'FOR UPDATE' : ''}`, [id, reservaId]);
+  return rows[0] || null;
+}
+// Pagamentos recentes da reserva (o mais novo primeiro), para conferir tentativas anteriores.
+async function recentPayments(id, tx = pool) {
+  const [rows] = await tx.execute(
+    `SELECT p.id_pagamento, p.id_status_pagamento, p.valor, p.criado_em, s.codigo AS status_codigo
+     FROM tb_pagamento p JOIN tb_status_pagamento s ON s.id_status_pagamento = p.id_status_pagamento
+     WHERE p.id_reserva = ? ORDER BY p.id_pagamento DESC LIMIT 20`, [id]);
+  return rows;
+}
 async function paymentStatusId(code, tx = pool) {
   const [rows] = await tx.execute('SELECT id_status_pagamento FROM tb_status_pagamento WHERE codigo = ?', [code]);
   if (!rows[0]) throw new Error(`Falta status de pagamento: ${code}. Execute aws/02_status_basicos.sql.`);
@@ -62,4 +79,4 @@ async function blockingPayment(id, tx = pool) {
      WHERE p.id_reserva = ? AND s.codigo IN ('PENDENTE','APROVADO') LIMIT 1`, [id]);
   return rows.length > 0;
 }
-module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentStatusId, blockingPayment };
+module.exports = { find, listFor, statusId, anyPayment, roomForBooking, items, latestPayment, paymentById, recentPayments, paymentStatusId, blockingPayment };

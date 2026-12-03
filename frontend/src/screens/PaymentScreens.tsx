@@ -62,8 +62,8 @@ export function PayButton({ reservationId, label = 'Pagar com Mercado Pago', red
 const statusText: Record<string, { title: string; text: string; tone: string }> = {
   APROVADO: { title: 'Pagamento aprovado', text: 'O Mercado Pago confirmou o pagamento e sua reserva está confirmada.', tone: 'text-emerald-700' },
   PENDENTE: { title: 'Pagamento em processamento', text: 'Ainda não recebemos a confirmação do Mercado Pago. Pix e boleto podem levar alguns minutos; consulte novamente.', tone: 'text-amber-700' },
-  RECUSADO: { title: 'Pagamento recusado', text: 'O Mercado Pago recusou o pagamento. Nenhum valor foi cobrado; você pode tentar novamente.', tone: 'text-red-700' },
-  EXPIRADO: { title: 'Tentativa expirada', text: 'A tentativa anterior não foi concluída. Você pode iniciar um novo pagamento.', tone: 'text-gray-700' },
+  RECUSADO: { title: 'Pagamento recusado', text: 'O Mercado Pago recusou a última tentativa. Se você pagou depois na mesma página do Mercado Pago, use “Consultar novamente”; caso contrário, pode tentar de novo.', tone: 'text-red-700' },
+  EXPIRADO: { title: 'Tentativa expirada', text: 'O link de pagamento venceu sem pagamento confirmado. Você pode iniciar um novo pagamento.', tone: 'text-gray-700' },
 };
 
 export function PaymentStatusScreen() {
@@ -105,7 +105,7 @@ export function PaymentStatusScreen() {
       </> : <p className="text-sm text-gray-600">Nenhum pagamento foi iniciado para esta reserva.</p>}
       <p className="text-sm">Situação da reserva: <strong>{state.status_reserva}</strong></p>
       {state.consulta === 'INDISPONIVEL' && <p className="notice">O Mercado Pago não respondeu agora. Mostramos a última situação registrada; tente novamente em instantes.</p>}
-      {payment?.status === 'PENDENTE' && <button type="button" className="secondary-button" disabled={loading} onClick={() => { polls.current = 0; void load(); }}>{loading ? 'Consultando…' : 'Consultar novamente'}</button>}
+      {payment && ['PENDENTE', 'RECUSADO'].includes(payment.status) && <button type="button" className="secondary-button" disabled={loading} onClick={() => { polls.current = 0; void load(); }}>{loading ? 'Consultando…' : 'Consultar novamente'}</button>}
       {canRetry && <PayButton reservationId={state.id_reserva} label={payment ? 'Tentar pagar novamente' : 'Pagar com Mercado Pago'} />}
       <Link to="/app/reservations" className="secondary-button text-center">Ver minhas reservas</Link>
     </section>}

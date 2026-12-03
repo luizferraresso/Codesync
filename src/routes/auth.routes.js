@@ -23,8 +23,19 @@ const authLimiter = rateLimit({
   }
 });
 
+// Cadastro também responde se um e-mail ou CPF já existe (de forma genérica): limite por hora
+// para dificultar a varredura de contas.
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req,_res,next) => next(new (require('../utils/errors').ApiError)(429,'MUITAS_TENTATIVAS','Tente novamente mais tarde'))
+});
+
 router.post(
   '/register',
+  registrationLimiter,
   authLimiter,
   validate(schemas.registration),
   ctrl.register
@@ -32,6 +43,7 @@ router.post(
 
 router.post(
   '/register/guide',
+  registrationLimiter,
   authLimiter,
   validate(schemas.guideRegistration),
   ctrl.registerGuide

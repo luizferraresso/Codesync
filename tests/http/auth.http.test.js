@@ -64,7 +64,10 @@ describe('API HTTP (Supertest, repositorio simulado)',()=>{
     expect((await register()).status).toBe(201);
     const r=await request(app).post('/api/v1/auth/register').send({...payload,email:'outro@example.test',cpf:'52998224725'});
     expect(r.status).toBe(409);
-    expect(r.body.error.code).toBe('CPF_CADASTRADO');
+    // Resposta genérica: não revela se o CPF ou o e-mail já existe; o motivo exato fica na auditoria.
+    expect(r.body.error.code).toBe('CADASTRO_INDISPONIVEL');
+    expect(r.body.error.message).not.toMatch(/cpf|email/i);
+    expect(audit.independent).toHaveBeenCalledWith(expect.objectContaining({reason:'CPF_CADASTRADO'}));
   });
   test('login valido retorna JWT e /usuarios/me exige Bearer',async()=>{
     await register();

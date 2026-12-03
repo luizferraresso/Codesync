@@ -44,7 +44,10 @@ beforeEach(() => {
   repo.statusId.mockResolvedValue(2);
   repo.items.mockResolvedValue([{ hotel_nome: 'Hotel Horizonte', quarto_nome: 'Suite' }]);
   mp.createPreference.mockResolvedValue({ id: 'pref-1', url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1' });
+  mp.searchPayments.mockResolvedValue([]);
 });
+const future = () => new Date(Date.now() + 20 * 60000).toISOString();
+const ready = (id = '77', extra = {}) => ({ idempotency_key: KEY, result: { estado: 'PRONTO', id_pagamento: id, url: 'https://www.mercadopago.com.br/x', expira_em: future(), ...extra } });
 
 describe('início do checkout', () => {
   test('desligado responde 503 sem tocar no banco nem no provedor', async () => {
@@ -61,7 +64,14 @@ describe('início do checkout', () => {
       items: [{ id: 'reserva-5', title: 'Reserva #5 - Hotel Horizonte - Suite', quantity: 1, currency_id: 'BRL', unit_price: 700 }],
       external_reference: 'hj-pag-77',
       back_urls: { success: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5', pending: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5', failure: 'https://44.201.28.10/api/v1/pagamentos/retorno?reserva=5' },
-      auto_return: 'approved', statement_descriptor: 'HOSPEDJA' });
+      auto_return: 'approved', statement_descriptor: 'HOSPEDJA',
+      expires: true, expiration_date_from: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/),
+      expiration_date_to: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+00:00$/) });
+    // O link vence em 30 minutos e a validade fica guardada na tentativa.
+    const until = Date.parse(preference.expiration_date_to);
+    expect(Math.abs(until - Date.now() - service.CHECKOUT_TTL_MS)).toBeLessThan(5000);
+    expect(Date.parse(preference.expiration_date_from)).toBeLessThan(Date.now());
+    expect(Date.parse(savedAttempts()[1].expira_em)).toBe(until);
     expect(sql('INSERT INTO tb_pagamento (')[0][1]).toEqual(['5', 1, '700.00']);
     expect(savedAttempts().map(a => a.estado)).toEqual(['INICIANDO', 'PRONTO']);
     expect(savedAttempts()[1]).toMatchObject({ id_pagamento: '77', preferencia: 'pref-1' });
@@ -153,7 +163,10 @@ describe('início do checkout', () => {
 });
 
 describe('consulta ativa e confirmação', () => {
-  beforeEach(() => { payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' }; });
+  beforeEach(() => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+    attemptRows = [ready()];
+  });
   test('aprovado e conferido confirma pagamento e reserva numa transação, com histórico e auditoria', async () => {
     mp.searchPayments.mockResolvedValue([approved()]);
     const after = { ...payment, status_codigo: 'APROVADO', metodo: 'CARTAO_CREDITO', transacao_externa_id: '9001' };
@@ -246,12 +259,12 @@ describe('consulta ativa e confirmação', () => {
   });
   test('transação externa já vinculada a outro pagamento responde 409', async () => {
     mp.searchPayments.mockResolvedValue([approved()]);
-    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }); return [{}]; });
+    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw Object.assign(new Error('dup'), { code: 'ER_DUP_ENTRY' }); return [q.startsWith('SELECT idempotency_key') ? attemptRows : {}]; });
     await expect(service.paymentStatus(client, '5')).rejects.toMatchObject({ status: 409, code: 'PAGAMENTO_DUPLICADO' });
   });
   test('outro erro de banco é propagado', async () => {
     mp.searchPayments.mockResolvedValue([approved()]);
-    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw new Error('db'); return [{}]; });
+    tx.execute.mockImplementation(async q => { if (q.startsWith('UPDATE tb_pagamento')) throw new Error('db'); return [q.startsWith('SELECT idempotency_key') ? attemptRows : {}]; });
     await expect(service.paymentStatus(client, '5')).rejects.toThrow('db');
   });
   test('reserva já fora de PENDENTE: registra o pagamento sem mexer na reserva', async () => {
@@ -275,6 +288,141 @@ describe('consulta ativa e confirmação', () => {
     expect((await service.paymentStatus(admin, '5')).id_reserva).toBe('5');
     reservation = null;
     await expect(service.paymentStatus(client, '5')).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe('tentativas anteriores e links vencidos (revisão 03/12)', () => {
+  const minutes = n => new Date(Date.now() + n * 60000).toISOString();
+  const refused = { id_pagamento: '77', status_codigo: 'RECUSADO', id_status_pagamento: 3, valor: '700.00', criado_em: '2026-12-02 12:00:00' };
+  const payments = (...rows) => repo.recentPayments.mockResolvedValue(rows);
+  const byReference = map => mp.searchPayments.mockImplementation(async ref => map[ref] || []);
+  const updates = () => sql('UPDATE tb_pagamento SET').map(([, params]) => [params[0], params[4]]);
+  const notes = () => sql('INSERT INTO tb_pagamento_status').map(([, params]) => params[3]);
+  beforeEach(() => { repo.paymentById.mockImplementation(async id => (id === '77' ? refused : null)); });
+
+  test('aprovação feita depois na mesma preferência de uma tentativa RECUSADA confirma a reserva', async () => {
+    payment = refused; payments(refused); attemptRows = [ready('77')];
+    byReference({ 'hj-pag-77': [approved()] });
+    const result = await service.paymentStatus(client, '5');
+    expect(mp.searchPayments).toHaveBeenCalledWith('hj-pag-77');
+    expect(updates()).toEqual([[2, '77']]);
+    expect(notes()).toEqual(['Pagamento aprovado em tentativa anterior e conferido no Mercado Pago']);
+    expect(sql('UPDATE tb_reserva SET')).toHaveLength(1);
+    expect(repo.paymentById).toHaveBeenCalledWith('77', '5', tx, true);
+    expect(result.consulta).toBe('ATUALIZADA');
+  });
+  test('aprovação tardia expira a tentativa nova ainda pendente, sem consultá-la', async () => {
+    const newer = { id_pagamento: '78', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+    payment = newer; payments(newer, refused); attemptRows = [ready('78'), ready('77')];
+    byReference({ 'hj-pag-77': [approved()] });
+    await service.paymentStatus(client, '5');
+    expect(updates()).toEqual([[2, '77'], [5, '78']]);
+    expect(notes()[1]).toBe('Outra tentativa desta reserva foi aprovada no Mercado Pago');
+    expect(mp.searchPayments).not.toHaveBeenCalledWith('hj-pag-78');
+  });
+  test('novo checkout confere a tentativa recusada antes: aprovada, não abre segunda cobrança', async () => {
+    payment = refused; payments(refused); attemptRows = [ready('77')];
+    byReference({ 'hj-pag-77': [approved()] });
+    repo.find.mockImplementation(async () => (sql('UPDATE tb_reserva SET').length ? { ...reservation, status_codigo: 'CONFIRMADA' } : reservation));
+    await expect(service.startCheckout(client, '5', '0b1e2f3a-4b5c-4d6e-9f70-8192a3b4c5d6')).rejects.toMatchObject({ status: 409, code: 'RESERVA_NAO_PENDENTE' });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+    expect(sql('INSERT INTO tb_pagamento (')).toHaveLength(0);
+  });
+  test('sem resposta do provedor para a tentativa anterior: status INDISPONIVEL e checkout recusado com 503', async () => {
+    payment = refused; payments(refused); attemptRows = [ready('77')];
+    mp.searchPayments.mockRejectedValue(new ApiError(502, 'PROVEDOR_INDISPONIVEL', 'x'));
+    expect((await service.paymentStatus(client, '5')).consulta).toBe('INDISPONIVEL');
+    await expect(service.startCheckout(client, '5', '0b1e2f3a-4b5c-4d6e-9f70-8192a3b4c5d6')).rejects.toMatchObject({ status: 503, code: 'PROVEDOR_INDISPONIVEL' });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('tentativa anterior só recusada não muda nada; fora do prazo ou sem link entregue nem é consultada', async () => {
+    payment = refused; payments(refused); attemptRows = [ready('77')];
+    byReference({ 'hj-pag-77': [approved({ status: 'rejected' })] });
+    expect((await service.paymentStatus(client, '5')).consulta).toBe('ATUALIZADA');
+    expect(sql('UPDATE')).toHaveLength(0);
+    mp.searchPayments.mockClear();
+    for (const rows of [[ready('77', { expira_em: minutes(-3 * 24 * 60) })], [{ idempotency_key: KEY, result: { estado: 'FALHOU', id_pagamento: '77' } }], []]) {
+      attemptRows = rows;
+      expect((await service.paymentStatus(client, '5')).consulta).toBe('LOCAL');
+    }
+    expect(mp.searchPayments).not.toHaveBeenCalled();
+  });
+  test('reserva já cancelada não aceita aprovação tardia', async () => {
+    payment = refused; payments(refused); attemptRows = [ready('77')];
+    byReference({ 'hj-pag-77': [approved()] });
+    repo.find.mockResolvedValueOnce(reservation).mockResolvedValueOnce({ ...reservation, status_codigo: 'CANCELADA' }).mockResolvedValue(reservation);
+    await service.paymentStatus(client, '5');
+    expect(sql('UPDATE')).toHaveLength(0);
+  });
+  test.each([
+    ['link vencido além da folga', () => [ready('77', { expira_em: minutes(-10) })], {}, 5, undefined],
+    ['link vencido dentro da folga', () => [ready('77', { expira_em: minutes(-1) })], {}, null, undefined],
+    ['link vencido com Pix pendente', () => [ready('77', { expira_em: minutes(-10) })], { 'hj-pag-77': [approved({ status: 'pending' })] }, null, undefined],
+    ['link antigo sem validade, criado há mais de um dia', () => [ready('77', { expira_em: undefined })], {}, 5, '2026-01-01 00:00:00'],
+    ['link antigo sem validade, recente', () => [ready('77', { expira_em: undefined })], {}, null, new Date().toISOString().slice(0, 19).replace('T', ' ')],
+    ['preparo interrompido', () => [{ idempotency_key: KEY, result: { estado: 'INICIANDO', id_pagamento: '77', iniciado_em: '2026-01-01T00:00:00Z' } }], {}, 5, undefined],
+    ['preparo em andamento', () => [{ idempotency_key: KEY, result: { estado: 'INICIANDO', id_pagamento: '77', iniciado_em: new Date().toISOString() } }], {}, null, undefined],
+    ['lançamento preliminar sem checkout', () => [], {}, 5, undefined]
+  ])('pendente com %s', async (_name, rows, map, expected, criado) => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00', criado_em: criado };
+    payments(payment); attemptRows = rows(); byReference(map);
+    await service.paymentStatus(client, '5');
+    expect(updates()).toEqual(expected ? [[expected, '77']] : []);
+    if (expected) expect(notes()).toEqual(['Link do Mercado Pago vencido sem pagamento']);
+  });
+  test('link vencido ainda em conferência não é reaproveitado nem abre outra cobrança', async () => {
+    payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+    attemptRows = [ready('77', { expira_em: minutes(-1) })];
+    await expect(service.startCheckout(client, '5', KEY)).rejects.toMatchObject({ status: 409, code: 'PAGAMENTO_EM_VERIFICACAO' });
+    expect(mp.createPreference).not.toHaveBeenCalled();
+  });
+  test('link vencido e expirado pela consulta abre uma tentativa nova', async () => {
+    let current = { id_pagamento: '70', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+    repo.latestPayment.mockImplementation(async () => (sql('INSERT INTO tb_pagamento (').length ? { id_pagamento: '77', status_codigo: 'PENDENTE' } : current));
+    tx.execute.mockImplementation(async (q, params) => {
+      if (q.startsWith('SELECT idempotency_key')) return [attemptRows];
+      if (q.startsWith('UPDATE tb_pagamento SET') && params[4] === '70') current = { ...current, status_codigo: 'EXPIRADO' };
+      if (q.startsWith('INSERT INTO tb_pagamento (')) return [{ insertId: 77 }];
+      return [{}];
+    });
+    attemptRows = [{ idempotency_key: '0b1e2f3a-4b5c-4d6e-9f70-8192a3b4c5d6', result: { estado: 'PRONTO', id_pagamento: '70', url: 'https://www.mercadopago.com.br/x', expira_em: minutes(-10) } }];
+    expect((await service.startCheckout(client, '5', KEY)).id_pagamento).toBe('77');
+    expect(mp.createPreference).toHaveBeenCalledTimes(1);
+  });
+  describe('antes de cancelar', () => {
+    test('pagamentos desligados, reserva inexistente ou de outro usuário: não consulta nada', async () => {
+      env.PAYMENTS_ENABLED = false;
+      await service.settleBeforeCancel(client, '5');
+      env.PAYMENTS_ENABLED = true;
+      await service.settleBeforeCancel(other, '5');
+      reservation = null;
+      await service.settleBeforeCancel(client, '5');
+      expect(mp.searchPayments).not.toHaveBeenCalled(); expect(transaction.run).not.toHaveBeenCalled();
+    });
+    test('link abandonado expira e libera o cancelamento; ADMIN também confere', async () => {
+      payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+      attemptRows = [ready('77', { expira_em: minutes(-10) })];
+      await service.settleBeforeCancel(admin, '5');
+      expect(updates()).toEqual([[5, '77']]);
+    });
+    test('aprovação tardia confirma a reserva (o cancelamento depois responde 409)', async () => {
+      payment = refused; payments(refused); attemptRows = [ready('77')];
+      byReference({ 'hj-pag-77': [approved()] });
+      await service.settleBeforeCancel(client, '5');
+      expect(sql('UPDATE tb_reserva SET')).toHaveLength(1);
+    });
+    test('sem resposta do provedor: 503 e nada é cancelado', async () => {
+      payment = { id_pagamento: '77', status_codigo: 'PENDENTE', id_status_pagamento: 1, valor: '700.00' };
+      attemptRows = [ready('77')];
+      mp.searchPayments.mockRejectedValue(new ApiError(502, 'PROVEDOR_INDISPONIVEL', 'x'));
+      await expect(service.settleBeforeCancel(client, '5')).rejects.toMatchObject({ status: 503, code: 'PROVEDOR_INDISPONIVEL' });
+    });
+  });
+  test('datas do MySQL e ISO são lidas como UTC', () => {
+    expect(service.timeOf('2026-12-02 12:00:00')).toBe(Date.parse('2026-12-02T12:00:00Z'));
+    expect(service.timeOf('2026-12-02T12:00:00.000-03:00')).toBe(Date.parse('2026-12-02T15:00:00Z'));
+    expect(service.timeOf(new Date(5))).toBe(5);
+    expect(service.timeOf(null)).toBeNaN();
   });
 });
 

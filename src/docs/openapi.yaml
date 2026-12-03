@@ -754,6 +754,9 @@ paths:
       tags:
       - Autenticação
       summary: Cadastro público de cliente com bcrypt
+      description: >-
+        E-mail ou CPF já usados respondem 409 CADASTRO_INDISPONIVEL com mensagem única, sem dizer qual dado existe
+        (o motivo exato fica só na auditoria). Limite de 10 cadastros por hora por IP, somando cliente e guia (429).
       responses:
         '201':
           description: Criado
@@ -774,6 +777,8 @@ paths:
           $ref: '#/components/responses/Erro'
         '422':
           $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
       requestBody:
         required: true
         content:
@@ -784,6 +789,9 @@ paths:
     post:
       tags: [Autenticação]
       summary: Autocadastro de guia sujeito à aprovação administrativa
+      description: >-
+        Mesma regra do cadastro de cliente: duplicidade responde 409 CADASTRO_INDISPONIVEL sem revelar o dado e o
+        limite de 10 cadastros por hora por IP é compartilhado.
       requestBody:
         required: true
         content:
@@ -1908,6 +1916,10 @@ paths:
       - Reservas
       summary: Cancela reserva PENDENTE sem pagamento pendente ou aprovado
       responses:
+        '429':
+          $ref: '#/components/responses/Erro'
+        '503':
+          $ref: '#/components/responses/Erro'
         '200':
           description: Sucesso
           content:
@@ -1934,7 +1946,11 @@ paths:
         in: path
         required: true
         schema: *id006
-      description: Não cancela confirmação, não estorna pagamentos. Tentativas recusadas ou expiradas não impedem o cancelamento.
+      description: >-
+        Não cancela confirmação, não estorna pagamentos. Tentativas recusadas ou expiradas não impedem o cancelamento.
+        Com o pagamento ligado, confere antes o Mercado Pago: aprovação (inclusive tardia, numa tentativa anterior)
+        confirma a reserva e o cancelamento responde 409; link vencido sem pagamento expira e libera o cancelamento;
+        sem resposta do provedor responde 503 PROVEDOR_INDISPONIVEL e nada é cancelado. Limite de 30 por minuto por conta (429).
   /api/v1/reservas/{id}/checkout:
     post:
       tags:
@@ -1945,6 +1961,11 @@ paths:
         monta a preferência no servidor (itens, BRL, referência opaca, URLs de retorno fixas) e devolve apenas a URL do
         checkout, depois de validar o host. Cliques repetidos, com a mesma ou outra chave, reaproveitam a mesma
         preferência pendente; um clique concorrente recebe 409. Nenhum dado de cartão passa pelo HospedJá.
+        A preferência vence em 30 minutos (expires/expiration_date_to): um link recusado, abandonado ou substituído não
+        aceita novos pagamentos. Antes de abrir outra tentativa, confere no Mercado Pago as tentativas anteriores
+        (aprovação tardia confirma a reserva e o checkout responde 409); sem resposta do provedor para elas, 503
+        PROVEDOR_INDISPONIVEL. Link vencido que ainda está em conferência (folga de 5 minutos ou Pix/boleto em
+        processamento) responde 409 PAGAMENTO_EM_VERIFICACAO. Limite de 10 por minuto por conta (429).
       security:
       - bearerAuth: []
       parameters:
@@ -1986,6 +2007,8 @@ paths:
           $ref: '#/components/responses/Erro'
         '422':
           $ref: '#/components/responses/Erro'
+        '429':
+          $ref: '#/components/responses/Erro'
         '502':
           $ref: '#/components/responses/Erro'
         '503':
@@ -2000,7 +2023,10 @@ paths:
         pagamentos com a mesma referência, valor, moeda BRL, ambiente e recebedor esperados. Aprovado confirma o
         pagamento e a reserva na mesma transação, com histórico e auditoria; recusado permite nova tentativa.
         consulta = ATUALIZADA, LOCAL (sem consulta) ou INDISPONIVEL (provedor fora do ar). Não devolve o ID da
-        transação externa.
+        transação externa. Com a reserva PENDENTE, também procura aprovação tardia nas até 5 tentativas anteriores
+        RECUSADO/EXPIRADO ainda no prazo (até 1 dia após o vencimento do link), porque o comprador pode pagar de novo na
+        mesma preferência; achando, confirma a reserva e expira a tentativa nova. Tentativa PENDENTE com link vencido
+        há mais de 5 minutos e sem pagamento no provedor passa a EXPIRADO. Limite de 30 por minuto por conta (429).
       security:
       - bearerAuth: []
       parameters:
@@ -2042,6 +2068,8 @@ paths:
         '409':
           $ref: '#/components/responses/Erro'
         '422':
+          $ref: '#/components/responses/Erro'
+        '429':
           $ref: '#/components/responses/Erro'
   /api/v1/pagamentos/retorno:
     get:
