@@ -69,7 +69,7 @@ Abra Perfil e use Sair da conta quando terminar, especialmente em computador com
 
 ### 4.1 Cards de cidades
 
-No novo início, cada card mostra foto, cidade, UF e quantidade de hospedagens elegíveis. Abra Créditos da foto para consultar autoria/licença. Se a foto falhar, o nome do destino continua disponível; isso não muda a cidade do link.
+No início, cada card mostra foto, cidade, UF e quantidade de hospedagens elegíveis. Abra Créditos da foto para consultar autoria/licença. Se a foto falhar, o nome do destino continua disponível; isso não muda a cidade do link.
 
 1. Procure a cidade desejada e confira a UF, principalmente se houver nome igual em estados diferentes.
 2. Use Conhecer hospedagens ou toque no card.

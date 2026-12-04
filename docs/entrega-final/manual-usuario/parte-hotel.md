@@ -48,7 +48,7 @@ Ao começar, separe descrição, endereço comercial, horários, informações d
 
 ### 4.1 Etapa de dados da hospedagem
 
-Abra Cadastrar minha hospedagem e preencha os campos abaixo. O rascunho pode aceitar dados incompletos, mas o envio para análise exige as informações obrigatórias descritas no capítulo 8.
+Abra Cadastrar minha hospedagem e preencha os campos abaixo. O rascunho pode aceitar dados incompletos, mas o envio para análise exige as informações obrigatórias descritas em D.8.
 
 ![Cadastro da hospedagem em cinco etapas. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-cadastro.png)
 
@@ -85,13 +85,13 @@ O catálogo usa bairro/cidade/UF. O endereço completo é disponibilizado ao cli
 
 ### 4.3 Etapa de quartos e fotos
 
-Use Adicionar tipo de quarto e preencha o cadastro explicado no capítulo 5. Depois de Salvar novo quarto, abra Editar quarto e fotos para enviar pelo menos uma foto desse tipo. Repita para cada tipo que deseja oferecer e use Continuar para fotos da hospedagem.
+Use Adicionar tipo de quarto e preencha o cadastro explicado em D.5. Depois de Salvar novo quarto, abra Editar quarto e fotos para enviar pelo menos uma foto desse tipo. Repita para cada tipo que deseja oferecer e use Continuar para fotos da hospedagem.
 
 O cadastro representa um tipo com quantidade disponível, e não um apartamento físico com número de porta. Por exemplo, um tipo duplo pode possuir várias unidades equivalentes. O sistema calcula ocupação por datas; não reduza manualmente a quantidade total cada vez que surgir uma reserva.
 
 ### 4.4 Etapa de fotos da hospedagem
 
-Selecione, confira a prévia e envie as imagens do estabelecimento, conforme o capítulo 6. É obrigatória pelo menos uma foto da hospedagem para o envio. Foto de quarto e foto da hospedagem são coleções separadas: enviar uma não preenche automaticamente a outra.
+Selecione, confira a prévia e envie as imagens do estabelecimento, conforme D.6. É obrigatória pelo menos uma foto da hospedagem para o envio. Foto de quarto e foto da hospedagem são coleções separadas: enviar uma não preenche automaticamente a outra.
 
 Ao terminar, use Revisar cadastro. A foto selecionada só está gravada depois de Enviar foto e da mensagem de sucesso. Fechar a página com um arquivo apenas selecionado perde essa escolha.
 
