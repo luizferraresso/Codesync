@@ -1,0 +1,320 @@
+{
+  "sourceBuild": "frontend publicado em b921302",
+  "data": "fictitious",
+  "externalNetwork": "blocked",
+  "mutatingApi": "blocked",
+  "captures": [
+    {
+      "file": "web-login.png",
+      "route": "/login",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-login.png",
+      "route": "/login",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-cadastro.png",
+      "route": "/register",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-cadastro.png",
+      "route": "/register",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-cadastro-validacao.png",
+      "route": "/register",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-cadastro-validacao.png",
+      "route": "/register",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-recuperar-senha.png",
+      "route": "/forgot-password",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-recuperar-senha.png",
+      "route": "/forgot-password",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-inicio-cidades.png",
+      "route": "/app/home",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-inicio-cidades.png",
+      "route": "/app/home",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-hospedagem.png",
+      "route": "/app/hotel/7",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-hospedagem.png",
+      "route": "/app/hotel/7",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-reserva-formulario.png",
+      "route": "/app/booking?quarto=9",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-reserva-formulario.png",
+      "route": "/app/booking?quarto=9",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-minhas-reservas.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-minhas-reservas.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-detalhe-reserva.png",
+      "route": "/app/reservations/12",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-detalhe-reserva.png",
+      "route": "/app/reservations/12",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-estorno-cliente.png",
+      "route": "/app/refunds/12",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-estorno-cliente.png",
+      "route": "/app/refunds/12",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guias.png",
+      "route": "/app/guides",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guias.png",
+      "route": "/app/guides",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-perfil-cliente.png",
+      "route": "/app/profile",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-perfil-cliente.png",
+      "route": "/app/profile",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-ocorrencias.png",
+      "route": "/app/cases",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-ocorrencias.png",
+      "route": "/app/cases",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-editar-perfil.png",
+      "route": "/app/edit-profile",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-editar-perfil.png",
+      "route": "/app/edit-profile",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-cadastro.png",
+      "route": "/hotel/cadastrar",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-cadastro.png",
+      "route": "/hotel/cadastrar",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-quartos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-quartos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-reservas.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-reservas.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-perfil-hotel.png",
+      "route": "/app/profile",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-perfil-hotel.png",
+      "route": "/app/profile",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-cadastro-conta.png",
+      "route": "/register/guia",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-cadastro-conta.png",
+      "route": "/register/guia",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-ficha.png",
+      "route": "/guia/cadastro",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-ficha.png",
+      "route": "/guia/cadastro",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-agenda.png",
+      "route": "/guia/contratacoes",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-agenda.png",
+      "route": "/guia/contratacoes",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-perfil-guia.png",
+      "route": "/app/profile",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-perfil-guia.png",
+      "route": "/app/profile",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-admin-perfil.png",
+      "route": "/app/profile",
+      "role": "ADMIN",
+      "device": "web"
+    },
+    {
+      "file": "mobile-admin-perfil.png",
+      "route": "/app/profile",
+      "role": "ADMIN",
+      "device": "mobile"
+    },
+    {
+      "file": "web-admin-cadastros.png",
+      "route": "/app/admin/cadastros",
+      "role": "ADMIN",
+      "device": "web"
+    },
+    {
+      "file": "mobile-admin-cadastros.png",
+      "route": "/app/admin/cadastros",
+      "role": "ADMIN",
+      "device": "mobile"
+    },
+    {
+      "file": "web-admin-decisoes.png",
+      "route": "/app/admin/workflows",
+      "role": "ADMIN",
+      "device": "web"
+    },
+    {
+      "file": "mobile-admin-decisoes.png",
+      "route": "/app/admin/workflows",
+      "role": "ADMIN",
+      "device": "mobile"
+    },
+    {
+      "file": "web-admin-logs.png",
+      "route": "/app/admin/logs",
+      "role": "ADMIN",
+      "device": "web"
+    },
+    {
+      "file": "mobile-admin-logs.png",
+      "route": "/app/admin/logs",
+      "role": "ADMIN",
+      "device": "mobile"
+    }
+  ]
+}
