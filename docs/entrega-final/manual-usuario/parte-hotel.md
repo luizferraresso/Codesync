@@ -77,6 +77,8 @@ Use Salvar dados e continuar. O sistema cria a solicitação e libera a etapa se
 4. Corrija os campos que não vieram ou não correspondem ao estabelecimento.
 5. Use Salvar endereço e continuar.
 
+![Aba Endereço, com o CEP, que preenche rua, bairro e cidade. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-enderecos.png)
+
 CEP não verifica a propriedade do imóvel. A consulta não salva o formulário automaticamente. CEP geral de município pode deixar rua/bairro em branco; preencha-os manualmente quando necessário. País é Brasil no fluxo da entrega. Para envio são exigidos rua, número, cidade, UF e CEP válidos.
 
 Se o serviço não responder, use Tentar novamente ou preencha manualmente. Ao trocar o CEP, confira dados anteriores e número/complemento. Se você editou um campo enquanto a consulta estava chegando, a tela pede que decida quais dados manter; leia o aviso e não salve um endereço misturado por pressa.
@@ -140,6 +142,10 @@ A busca e a reserva repetem a verificação de disponibilidade. Reservas pagas o
 
 ## 6 Enviar, organizar e remover fotos
 
+![Aba Fotos da hospedagem. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-fotos.png)
+
+![Aba Fotos e aba Endereço. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-hotel-fotos.png)
+
 ### 6.1 Envio
 
 1. Abra Fotos do hotel ou Editar quarto e fotos no tipo desejado.
@@ -177,6 +183,8 @@ Salvar não é autopublicar. Alterações de apresentação/fotos entram no flux
 Se duas pessoas/sessões alterarem o mesmo cadastro, você pode receber aviso de versão desatualizada. Atualize a tela, confira a mudança feita pela outra sessão e reaplique somente o necessário. Não repita o envio indefinidamente ou sobrescreva sem leitura.
 
 ## 8 Acompanhar aprovação e entender ausência no catálogo
+
+![Aba Situação, com o botão Enviar para aprovação. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-situacao.png)
 
 ### 8.1 Situações do cadastro
 
@@ -266,6 +274,10 @@ O gestor com vínculo ativo pode abrir Perfil → Logs de auditoria. A consulta 
 3. Aplique os filtros e leia a lista.
 4. Abra o detalhe para ver evento, resultado, motivo e alterações permitidas.
 5. Use a paginação da própria tela e o seletor de fuso para apresentação São Paulo/UTC quando necessário.
+
+![Logs de auditoria do gestor, restritos às hospedagens vinculadas. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-logs.png)
+
+![Logs de auditoria do gestor, restritos às hospedagens vinculadas. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-hotel-logs.png)
 
 Os filtros não alteram os fatos gravados. Um resultado NEGADO pode indicar tentativa sem permissão, e FALHA indica operação que não concluiu conforme esperado. O gestor não apaga/corrige eventos pela tela. Arquivo legado é exclusivo ADMIN. Para dúvida sobre um evento, informe o identificador e o número da operação à equipe autorizada, sem compartilhar token ou senha.
 

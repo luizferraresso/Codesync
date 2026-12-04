@@ -39,6 +39,8 @@ Perfil → Sair da conta encerra a sessão. No navegador, ela pertence à aba; n
 
 Depois de entrar, abra Perfil → Área do guia. A página apresenta situação e motivo, quando houver, e as seções abaixo.
 
+![Área do guia, aba Resumo, com o botão Editar meu cadastro. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-resumo.png)
+
 | Seção | Utilização |
 | --- | --- |
 | Resumo | Identificação, apresentação e atalho Editar meu cadastro |
@@ -84,6 +86,10 @@ Se outra sessão mudou a ficha, a tela pode avisar que o cadastro foi alterado. 
 
 ## 5 Enviar e organizar fotos
 
+![Aba Fotos, com Selecionar foto, Legenda e Enviar foto. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-fotos.png)
+
+![Aba Fotos e aba Situação da aprovação. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-guia-fotos.png)
+
 ### 5.1 Enviar uma imagem
 
 1. Abra Fotos na Área do guia.
@@ -110,6 +116,8 @@ As fotos do cadastro ficam sujeitas à publicação da ficha. Uma imagem salva n
 3. Verifique a diária se pretende receber pedidos pelo sistema e revise os contatos autorizados.
 4. Abra Situação da aprovação.
 5. Use Enviar para aprovação e aguarde a confirmação.
+
+![Aba Situação da aprovação, com o botão Enviar para aprovação. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-situacao.png)
 
 | Situação | O que fazer |
 | --- | --- |
@@ -154,6 +162,10 @@ Não peça que o cliente envie documento, senha ou cartão pela mensagem de soli
 3. Use a ação de aceite.
 4. Leia o diálogo Aceitar este passeio?. Ele informa que a data ficará reservada e os demais pedidos pendentes do mesmo dia serão recusados automaticamente.
 5. Confirme em Aceitar passeio e aguarde Passeio aceito. O cliente já pode pagar.
+
+![Agenda com o pedido Aguardando sua resposta e os botões Aceitar e Recusar. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-aceite.png)
+
+![Agenda com o pedido Aguardando sua resposta e os botões Aceitar e Recusar. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-guia-aceite.png)
 
 O aceite reserva a data no sistema e libera o pagamento ao cliente. Ele ainda não é prova de pagamento. Se outro aceite concorrente ocupou o dia, a API pode informar conflito; atualize a agenda em vez de tentar prometer os dois serviços.
 
