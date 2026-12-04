@@ -1,13 +1,3 @@
-# Manual de uso da hospedagem no HospedJá
-
-CodeSync · Edição de 3 de dezembro de 2026 · Versão da entrega integrada na `main` em `929bf72`
-
-Este manual orienta o responsável que solicita uma hospedagem e o gestor que mantém um hotel já aprovado. Ele explica o cadastro, o endereço, os tipos de quarto, as fotos, a publicação, a agenda de reservas, os pedidos de estorno e a consulta de auditoria autorizada.
-
-**Acesso acadêmico:** [https://44.201.28.10/](https://44.201.28.10/). O checkout desta entrega utiliza ambiente de teste. O recebimento é feito pela conta configurada da plataforma; não há repasse automático nem configuração de conta bancária do hotel por esta interface.
-
-**Versão do catálogo:** o início por cards de cidades pertence a esta edição do projeto, mas a instalação pública ainda pode apresentar hospedagens diretamente até receber a publicação correspondente. O cadastro e a gestão seguem os passos abaixo conforme a versão habilitada na instalação.
-
 ## 1 Entender o acesso da hospedagem
 
 Uma hospedagem é administrada por uma conta pessoal autorizada, não por uma senha pública do estabelecimento. Você pode começar com conta CLIENTE para solicitar o cadastro. Depois da aprovação administrativa e da concessão do vínculo, a conta recebe o acesso de gestor aplicável ao hotel. ADMIN é o perfil da equipe de administração da plataforma e não deve ser compartilhado com o hotel.
@@ -48,17 +38,21 @@ Se esquecer, solicite recuperação por e-mail no login, abra o link em até vin
 4. Em uma solicitação, use Continuar cadastro para retomar o rascunho.
 5. Em um hotel vinculado, use Gerenciar hospedagem.
 
+![Perfil do gestor com o atalho Área da hospedagem. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-perfil-hotel.png)
+
 Uma solicitação salva ainda não é um hotel publicado. Os hotéis vinculados aparecem na seção de gestão após a aprovação/concessão de acesso. Se a aprovação ocorreu em outra sessão e o menu ainda não mudou, atualize a página e, se necessário, entre novamente; não presuma que a ausência momentânea do menu exige novo cadastro.
 
 Ao começar, separe descrição, endereço comercial, horários, informações dos tipos de quarto e fotos autorizadas. Não é necessário preencher tudo de uma vez: cada etapa salva pode ser retomada. Os dados digitados sem pressionar o botão de salvar ainda não estão confirmados no servidor.
 
 ## 4 Cadastrar a hospedagem em cinco etapas
 
-![Cadastro em etapas na interface da hospedagem. Captura local ilustrativa com dados fictícios.](imagens/hotel-cadastro.png)
-
 ### 4.1 Etapa de dados da hospedagem
 
 Abra Cadastrar minha hospedagem e preencha os campos abaixo. O rascunho pode aceitar dados incompletos, mas o envio para análise exige as informações obrigatórias descritas no capítulo 8.
+
+![Cadastro da hospedagem em cinco etapas. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-cadastro.png)
+
+![Cadastro da hospedagem e aba Quartos. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-hotel-cadastro.png)
 
 | Campo | Como utilizar |
 | --- | --- |
@@ -108,6 +102,8 @@ Confira nome, cidade/UF, quantidade de tipos de quarto, endereço, apresentaçã
 Enviar não significa publicar imediatamente. A equipe administrativa precisa analisar. Se o botão estiver desabilitado porque o cadastro já está enviado/aprovado, não é necessário reenviar repetidamente. Em caso de reprovação, leia o motivo, corrija e realize novo envio.
 
 ## 5 Cadastrar e manter tipos de quarto
+
+![Aba Quartos, com o tipo de quarto cadastrado e o botão Adicionar tipo de quarto. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-quartos.png)
 
 ### 5.1 Campos do quarto
 
@@ -202,11 +198,13 @@ Classificação de cadastro aprovado não garante vaga em qualquer período. Nã
 
 ## 9 Consultar reservas e a agenda do hotel
 
-![Aba de reservas do hotel, com resumo diário e contatos conforme o pagamento. Captura local com dados fictícios.](imagens/hotel-reservas.png)
-
 ### 9.1 Visão diária
 
 Abra a aba Reservas do hotel correto. O resumo reúne Chegadas hoje, Saídas hoje e Hospedados agora, além de Próximas chegadas em quatorze dias. A classificação usa datas e a situação da reserva; não significa que a recepção tenha registrado chegada física pelo sistema.
+
+![Aba Reservas, com resumo do dia e contatos do hóspede (reservas pagas). Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-hotel-reservas.png)
+
+![Aba Reservas e Perfil do gestor. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-hotel-agenda.png)
 
 Nos cards, confira nome autorizado, tipo/quantidade de quartos, entrada, saída, noites, hóspedes, valor e número da reserva. Os horários de check-in/checkout do hotel aparecem quando cadastrados. Use o número da reserva para conferência e contato, sem pedir CPF pelo chat.
 

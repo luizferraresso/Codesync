@@ -1,13 +1,3 @@
-# Manual de uso do guia HospedJá
-
-CodeSync · Edição de 3 de dezembro de 2026 · Versão da entrega integrada na `main` em `929bf72`
-
-Este manual explica como criar a conta de guia, completar a ficha profissional, enviar fotos, solicitar aprovação, receber pedidos, aceitar ou recusar passeios, acompanhar pagamento e agenda e solicitar análise de estorno ao cliente. Inclui os recursos de conta, atendimento e revisão de situação disciplinar.
-
-**Acesso acadêmico:** [https://44.201.28.10/](https://44.201.28.10/). O checkout desta entrega é de teste. O pagamento é recebido pela conta configurada da plataforma; o sistema não faz repasse automático ao guia nem cadastra sua conta bancária.
-
-O manual acompanha a versão integrada da entrega. O site e o APK precisam receber a publicação correspondente para exibir todos os recursos da mesma edição; o novo início com cidades ainda não teve publicação confirmada nesta revisão. Nenhuma função de guia deve ser acessada com senha de ADMIN ou de outro profissional.
-
 ## 1 Entender o perfil de guia
 
 O guia com conta própria mantém sua ficha e responde às solicitações do seu serviço. O perfil não concede administração de hospedagens, julgamento de ocorrências ou autorização de estorno. O vínculo entre conta e ficha é conferido pelo servidor; conhecer o identificador de outro guia não permite editá-lo.
@@ -26,6 +16,10 @@ Para receber contratação pelo sistema, o guia precisa ter conta ativa, ficha a
 4. Preencha Especialidade, Área de atuação, Descrição profissional e Serviços oferecidos quando disponíveis no formulário inicial.
 5. Use Enviar cadastro e confira a confirmação.
 6. Faça login para completar sua ficha profissional e as fotos.
+
+![Cadastro de guia. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-cadastro-conta.png)
+
+![Cadastro de guia e Ficha profissional. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-guia-conta.png)
 
 O cadastro de conta não publica automaticamente o serviço. As informações iniciais podem ser complementadas depois, mas a ficha precisa estar completa para envio à análise. Utilize e-mail acessível para receber o código de entrada. CPF não é publicado no catálogo. Evite colocar documentos no texto de apresentação.
 
@@ -57,7 +51,7 @@ Resumo não é relatório financeiro. A quantidade ou valor de pedidos exibidos 
 
 ## 4 Completar e editar a ficha profissional
 
-![Campos da ficha profissional do guia. Captura local ilustrativa com dados fictícios.](imagens/guia-cadastro.png)
+![Aba Meu cadastro, com os campos da ficha profissional. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-ficha.png)
 
 ### 4.1 Dados de apresentação
 
@@ -129,11 +123,13 @@ O botão pode ficar desabilitado quando o cadastro já estiver enviado ou aprova
 
 ## 7 Receber e ler solicitações
 
-![Agenda de contratações e situação dos passeios. Captura local ilustrativa com dados fictícios.](imagens/guia-agenda.png)
-
 ### 7.1 Consultar a agenda
 
 Abra Contratações e acompanhe os grupos Hoje, Aguardando sua resposta, Próximos passeios e Passados/encerrados. Atualize a lista pelos controles disponíveis quando precisar de conferência mais recente. O sistema não envia notificação de novo pedido por e-mail ou push como função garantida; verifique a área regularmente.
+
+![Agenda de contratações do guia. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-agenda.png)
+
+![Agenda de contratações e Perfil do guia. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-guia-agenda.png)
 
 Nos cards, confira número da contratação/reserva, nome permitido do cliente, data, horário quando informado, pessoas, valor, mensagem e situação. Uma mensagem pode sugerir roteiro/ponto de encontro, mas não substitui a combinação final. Não aceite somente porque o cliente escreveu que já pagou; use o estado confirmado pelo sistema.
 

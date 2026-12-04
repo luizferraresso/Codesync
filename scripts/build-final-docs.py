@@ -20,7 +20,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, PageBreak, LongTable, TableStyle, Image as PDFImage, Preformatted
+from reportlab.platypus import BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, PageBreak, KeepTogether, LongTable, TableStyle, Image as PDFImage, Preformatted
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -28,7 +28,10 @@ SOURCE=ROOT/'docs/entrega-final'
 OUTPUT=ROOT/'entrega-final'
 FONT=Path('C:/Windows/Fonts')
 PURPLE='#5525AF'; INK='#172033'; MUTED='#546174'; PALE='#F2EEFA'
-DOCS=[('DOCUMENTO_TECNICO','HospedJa_Documento_Tecnico_Final','Orientador e equipe tecnica'),('MANUAL_CLIENTE','HospedJa_Manual_Cliente','Cliente'),('MANUAL_HOTEL','HospedJa_Manual_Hotel','Responsavel e gestor de hospedagem'),('MANUAL_GUIA','HospedJa_Manual_Guia','Guia')]
+DOCS=[('DOCUMENTO_TECNICO','HospedJa_Documento_Tecnico_Final','Orientador e equipe tecnica'),('MANUAL_USUARIO','HospedJa_Manual_do_Usuario','Cliente, guia, hotel e administrador')]
+# Edicao impressa em capa e rodape; o manual do usuario descreve a versao publicada em producao.
+EDITION={'MANUAL_USUARIO':('04/12/2026','4 de dezembro de 2026','b921302')}
+CURRENT={'edition':('03/12/2026','3 de dezembro de 2026','929bf72')}
 md=MarkdownIt('commonmark',{'html':False}).enable('table')
 
 def slug(text):return re.sub(r'[^a-zA-Z0-9]+','_',text).strip('_')[:30]
@@ -86,6 +89,8 @@ def fonts():
 def pdf_styles():
     base=ParagraphStyle('body',fontName='DocBody',fontSize=9.4,leading=14,textColor=colors.HexColor(INK),spaceAfter=8,splitLongWords=True)
     return {'body':base,'h2':ParagraphStyle('h2',parent=base,fontName='DocBold',fontSize=16,leading=21,spaceBefore=19,spaceAfter=10,keepWithNext=True),
+        'h4':ParagraphStyle('h4',parent=base,fontName='DocBold',fontSize=10.2,leading=14,spaceBefore=9,spaceAfter=5,keepWithNext=True,textColor=colors.HexColor(INK)),
+        'toc2':ParagraphStyle('toc2',parent=base,fontSize=8.6,leading=12,leftIndent=30,firstLineIndent=-12,spaceBefore=0,textColor=colors.HexColor(MUTED)),
         'h3':ParagraphStyle('h3',parent=base,fontName='DocBold',fontSize=11.5,leading=16,spaceBefore=12,spaceAfter=7,keepWithNext=True,textColor=colors.HexColor(PURPLE)),
         'cell':ParagraphStyle('cell',parent=base,fontSize=7.7,leading=10.7,spaceAfter=0),
         'th':ParagraphStyle('th',parent=base,fontName='DocBold',fontSize=7.7,leading=10.7,textColor=colors.white,spaceAfter=0),
@@ -97,7 +102,7 @@ def pdf_styles():
 
 class Book(BaseDocTemplate):
     def __init__(self,target,title):
-        self.short_title=title;self.page_map={}
+        self.short_title=title;self.page_map={};self.toc_deep=CURRENT.get('deep',False)
         super().__init__(str(target),pagesize=A4,leftMargin=46,rightMargin=46,topMargin=54,bottomMargin=48,title=title,author='CodeSync - UNIUBE',pageCompression=1)
         self.addPageTemplates(PageTemplate(id='book',frames=Frame(self.leftMargin,self.bottomMargin,self.width,self.height,id='normal',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0),onPage=self.paint))
     def paint(self,canvas,doc):
@@ -106,22 +111,23 @@ class Book(BaseDocTemplate):
             canvas.setFont('DocBold',8);canvas.setFillColor(colors.HexColor(PURPLE));canvas.drawString(46,A4[1]-30,'HospedJá')
             canvas.setFont('DocBody',7.5);canvas.setFillColor(colors.HexColor(MUTED));canvas.drawRightString(A4[0]-46,A4[1]-30,self.short_title)
             canvas.setStrokeColor(colors.HexColor('#DCD5EA'));canvas.line(46,A4[1]-38,A4[0]-46,A4[1]-38)
-        canvas.setFont('DocBody',7);canvas.setFillColor(colors.HexColor(MUTED));canvas.drawString(46,27,'CodeSync · 03/12/2026 · base 929bf72');canvas.drawRightString(A4[0]-46,27,str(doc.page));canvas.restoreState()
+        canvas.setFont('DocBody',7);canvas.setFillColor(colors.HexColor(MUTED));canvas.drawString(46,27,'CodeSync · %s · base %s'%(CURRENT['edition'][0],CURRENT['edition'][2]));canvas.drawRightString(A4[0]-46,27,str(doc.page));canvas.restoreState()
     def afterFlowable(self,flowable):
         if hasattr(flowable,'outline'):
             level,title,key=flowable.outline;self.canv.bookmarkPage(key);self.canv.addOutlineEntry(title,key,level=level,closed=True)
-            if level==0:self.notify('TOCEntry',(0,title,self.page,key));self.page_map[key]=self.page
+            if level<=1 and (self.toc_deep or level==0):self.notify('TOCEntry',(level,title,self.page,key))
+            if level==0:self.page_map[key]=self.page
 
 def plain(tokens):return ''.join(t.content if t.type not in ['softbreak','hardbreak'] else ' ' for t in tokens if t.type in ['text','code_inline','softbreak','hardbreak'])
 
 def render_pdf(blocks,target,title,audience):
-    styles=pdf_styles();story=[Spacer(1,78),Paragraph('HospedJá',styles['brand']),Paragraph(escape(title),styles['title']),Paragraph(escape(audience),styles['h3']),Spacer(1,20),Paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3',styles['body']),Paragraph('Edição de 3 de dezembro de 2026',styles['body']),Paragraph('Código de referência: main 929bf72<br/>Documento de entrega com fontes e anexos versionados.',styles['small']),PageBreak(),Paragraph('Sumário',styles['h2'])]
-    toc=TableOfContents();toc.levelStyles=[styles['toc']];toc.dotsMinLevel=0;story.extend([toc,PageBreak()])
+    styles=pdf_styles();story=[Spacer(1,78),Paragraph('HospedJá',styles['brand']),Paragraph(escape(title),styles['title']),Paragraph(escape(audience),styles['h3']),Spacer(1,20),Paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3',styles['body']),Paragraph('Edição de '+CURRENT['edition'][1],styles['body']),Paragraph('Código de referência: main '+CURRENT['edition'][2]+'<br/>Documento de entrega com fontes e anexos versionados.',styles['small']),PageBreak(),Paragraph('Sumário',styles['h2'])]
+    toc=TableOfContents();toc.levelStyles=[styles['toc'],styles['toc2']];toc.dotsMinLevel=0;story.extend([toc,PageBreak()])
     for b in blocks:
         kind=b['kind']
         if kind=='heading':
             if b['level']==1:continue
-            p=Paragraph(escape(b['text']),styles['h2'] if b['level']==2 else styles['h3']);p.outline=(0 if b['level']==2 else 1,b['text'],b['anchor']);story.append(p)
+            p=Paragraph(escape(b['text']),styles[{2:'h2',3:'h3'}.get(b['level'],'h4')]);p.outline=({2:0,3:1}.get(b['level'],2),b['text'],b['anchor']);story.append(p)
         elif kind=='paragraph':
             prefix=escape(b['prefix']);style=styles['body']
             if b['prefix']:style=ParagraphStyle('list',parent=style,leftIndent=12*max(1,b['indent']),firstLineIndent=-10,spaceAfter=5)
@@ -135,7 +141,7 @@ def render_pdf(blocks,target,title,audience):
             table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor(PURPLE)),('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.white,colors.HexColor('#F7F5FB')]),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),('TOPPADDING',(0,0),(-1,-1),6),('BOTTOMPADDING',(0,0),(-1,-1),6),('LINEBELOW',(0,0),(-1,0),.5,colors.HexColor(PURPLE)),('LINEBELOW',(0,1),(-1,-1),.25,colors.HexColor('#E3DDEE'))]))
             story.extend([table,Spacer(1,11)])
         elif kind=='image':
-            file=image_path(b['src']);w,h=Image.open(file).size;scale=min((A4[0]-92)/w,440/h);story.extend([PDFImage(str(file),width=w*scale,height=h*scale),Spacer(1,5),Paragraph(escape(b['alt']),styles['small']),Spacer(1,9)])
+            file=image_path(b['src']);w,h=Image.open(file).size;scale=min((A4[0]-92)/w,540/h);CURRENT['fig']=CURRENT.get('fig',0)+1;caption=('Figura %d · '%CURRENT['fig'] if CURRENT.get('deep') else '')+b['alt'];story.extend([KeepTogether([PDFImage(str(file),width=w*scale,height=h*scale),Spacer(1,5),Paragraph(escape(caption),styles['small'])]),Spacer(1,9)])
         elif kind=='code':story.extend([Preformatted(b['text'],styles['code'],maxLineLength=95),Spacer(1,8)])
     doc=Book(target,title);doc.multiBuild(story);return doc.page_map
 
@@ -172,9 +178,9 @@ def render_word(blocks,target,title,audience):
     lang=OxmlElement('w:lang');lang.set(qn('w:val'),'pt-BR');normal.element.get_or_add_rPr().append(lang)
     doc.core_properties.title=title;doc.core_properties.author='CodeSync - UNIUBE';doc.core_properties.subject=audience;doc.core_properties.language='pt-BR'
     header=section.header.paragraphs[0];header.text='HospedJá · '+title;header.style='Caption'
-    footer=section.footer.paragraphs[0];footer.alignment=WD_ALIGN_PARAGRAPH.RIGHT;footer.add_run('CodeSync · 03/12/2026 · Página ');field(footer,'PAGE');footer.add_run(' de ');field(footer,'NUMPAGES')
+    footer=section.footer.paragraphs[0];footer.alignment=WD_ALIGN_PARAGRAPH.RIGHT;footer.add_run('CodeSync · '+CURRENT['edition'][0]+' · Página ');field(footer,'PAGE');footer.add_run(' de ');field(footer,'NUMPAGES')
     doc.add_paragraph('HospedJá','Title');doc.add_paragraph(title,'Subtitle');doc.add_paragraph(audience)
-    doc.add_paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3');doc.add_paragraph('Edição de 3 de dezembro de 2026');doc.add_paragraph('Código de referência: main 929bf72')
+    doc.add_paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3');doc.add_paragraph('Edição de '+CURRENT['edition'][1]);doc.add_paragraph('Código de referência: main '+CURRENT['edition'][2])
     doc.add_page_break();doc.add_heading('Sumário',level=1)
     for b in blocks:
         if b['kind']=='heading' and b['level']==2:word_link(doc.add_paragraph(),b['text'],b['anchor'],anchor=True)
@@ -205,7 +211,7 @@ def render_word(blocks,target,title,audience):
                         for run in p.runs:run.bold=True;run.font.color.rgb=RGBColor(255,255,255)
             doc.add_paragraph().paragraph_format.space_after=Pt(3)
         elif kind=='image':
-            file=image_path(b['src']);w,h=Image.open(file).size;scale=min(6.6/w,5.7/h);p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER;shape=p.add_run().add_picture(str(file),width=Cm(w*scale*2.54));shape._inline.docPr.set('descr',b['alt']);doc.add_paragraph(b['alt'],'Caption')
+            file=image_path(b['src']);w,h=Image.open(file).size;scale=min(6.6/w,7.4/h);p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER;shape=p.add_run().add_picture(str(file),width=Cm(w*scale*2.54));shape._inline.docPr.set('descr',b['alt']);CURRENT['figw']=CURRENT.get('figw',0)+1;doc.add_paragraph(('Figura %d · '%CURRENT['figw'] if CURRENT.get('deep') else '')+b['alt'],'Caption')
         elif kind=='code':
             p=doc.add_paragraph();r=p.add_run(b['text']);r.font.name='Consolas';r.font.size=Pt(8)
     doc.save(target)
@@ -225,6 +231,18 @@ def diagram(name,title,labels):
     im.save(folder/(name+'.png'));doc=ET.Element('mxfile',host='app.diagrams.net');dia=ET.SubElement(doc,'diagram',name=title,id=name);dia.append(graph);ET.ElementTree(doc).write(folder/(name+'.drawio'),encoding='utf-8',xml_declaration=True)
     (folder/(name+'.json')).write_text(json.dumps({'title':title,'nodes':labels},ensure_ascii=False,indent=2),encoding='utf8')
 
+def expand(text):
+    """Resolve [[INCLUIR arquivo.md LETRA Titulo]]: a Parte vira capitulo nivel 2 e seus capitulos recebem a letra."""
+    def one(m):
+        file,letter,title=m.group(1),m.group(2),(m.group(3) or '').strip()
+        body=(SOURCE/'manual-usuario'/file).read_text(encoding='utf8').strip(chr(10))
+        if letter:
+            body=re.sub(r'^## (\d+) (.*)$',lambda x:'### %s.%s %s'%(letter,x.group(1),x.group(2)),body,flags=re.M)
+            body=re.sub(r'^### (\d+)\.(\d+) (.*)$',lambda x:'#### %s.%s.%s %s'%(letter,x.group(1),x.group(2),x.group(3)),body,flags=re.M)
+            body='## '+title+chr(10)*2+body
+        return body
+    return re.sub(r'^\[\[INCLUIR (\S+)(?: (\w))?(?: (.*))?\]\]$',one,text,flags=re.M)
+
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--only',choices=[d[0] for d in DOCS]);args=parser.parse_args();OUTPUT.mkdir(exist_ok=True);fonts()
     diagram('arquitetura','Arquitetura do HospedJá',['Navegador React SPA | Android Capacitor com o mesmo frontend','HTTPS | Nginx na EC2 | origem autorizada e API REST','Express: contexto, segurança, autenticação, validação e rotas','Serviços: catálogo, reserva, guia, pagamento, SAC e decisões humanas','Transações e auditoria | SQL parametrizado | pool mysql2','RDS MySQL privado com TLS | mídia em volume persistente','Integrações por HTTPS: Mercado Pago, SES, DeepSeek | ViaCEP no cliente'])
@@ -235,6 +253,7 @@ def main():
         if args.only and key!=args.only:continue
         text=(SOURCE/(key+'.md')).read_text(encoding='utf8')
         if '[[ANEXOS_TECNICOS]]' in text:text=text.replace('[[ANEXOS_TECNICOS]]',(SOURCE/'ANEXOS_TECNICOS.md').read_text(encoding='utf8'))
+        text=expand(text);CURRENT.update(edition=EDITION.get(key,('03/12/2026','3 de dezembro de 2026','929bf72')),deep=key=='MANUAL_USUARIO',fig=0,figw=0)
         blocks=parse(text);title=next(b['text'] for b in blocks if b['kind']=='heading' and b['level']==1)
         pages=render_pdf(blocks,OUTPUT/(file+'.pdf'),title,audience);render_word(blocks,OUTPUT/(file+'.docx'),title,audience)
         record={'source':key+'.md','title':title,'pdf':file+'.pdf','docx':file+'.docx','chapters':len(pages),'blocks':len(blocks),'pdfPageMap':pages};manifest.append(record);print(json.dumps({k:v for k,v in record.items() if k!='pdfPageMap'},ensure_ascii=True),flush=True)
