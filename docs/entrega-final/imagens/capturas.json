@@ -1,0 +1,101 @@
+{
+  "sourceBuild": "929bf72-compatible frontend from 50b818c",
+  "captures": [
+    {
+      "file": "inicio-cidades.png",
+      "route": "/app/home",
+      "role": null,
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "reserva-cliente.png",
+      "route": "/app/booking?quarto=9",
+      "role": "CLIENTE",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "detalhe-reserva.png",
+      "route": "/app/reservations/12",
+      "role": "CLIENTE",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "hotel-cadastro.png",
+      "route": "/hotel/cadastrar",
+      "role": "CLIENTE",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "hotel-quartos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "hotel-reservas.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "guia-cadastro.png",
+      "route": "/guia/cadastro",
+      "role": "GUIA",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    },
+    {
+      "file": "guia-agenda.png",
+      "route": "/guia/contratacoes",
+      "role": "GUIA",
+      "viewport": [
+        1280,
+        1050
+      ],
+      "data": "fictitious",
+      "externalNetwork": "blocked",
+      "mutatingApi": "blocked"
+    }
+  ]
+}

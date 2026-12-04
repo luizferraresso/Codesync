@@ -1,0 +1,12 @@
+{
+  "title": "Arquitetura do HospedJá",
+  "nodes": [
+    "Navegador React SPA | Android Capacitor com o mesmo frontend",
+    "HTTPS | Nginx na EC2 | origem autorizada e API REST",
+    "Express: contexto, segurança, autenticação, validação e rotas",
+    "Serviços: catálogo, reserva, guia, pagamento, SAC e decisões humanas",
+    "Transações e auditoria | SQL parametrizado | pool mysql2",
+    "RDS MySQL privado com TLS | mídia em volume persistente",
+    "Integrações por HTTPS: Mercado Pago, SES, DeepSeek | ViaCEP no cliente"
+  ]
+}

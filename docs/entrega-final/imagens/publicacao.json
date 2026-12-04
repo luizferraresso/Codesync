@@ -1,0 +1,11 @@
+{
+  "title": "Publicação profissional",
+  "nodes": [
+    "Responsável salva dados, endereço, quartos e fotos em rascunho",
+    "Servidor valida completude, vínculo, restrições e versão",
+    "Envio para análise com idempotência | estado ENVIADA",
+    "ADMIN confere conteúdo, fotos e informações necessárias",
+    "Aprovação publica; reprovação informa motivo para correção",
+    "Mudanças de apresentação/fotos voltam à revisão; histórico preservado"
+  ]
+}
