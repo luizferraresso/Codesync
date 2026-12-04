@@ -1,6 +1,6 @@
 # HospedJá — estado atual do projeto
 
-**Na `main` desde 03/12/2026 (PR #31), ainda sem publicação:** [cidades em cards e correção da busca](planos/cidades/README.md). O início passa a oferecer destinos com fotos licenciadas e a busca compartilha a elegibilidade de quartos, ofertas e cidades. Os registros de produção abaixo continuam descrevendo suas próprias publicações.
+**Na `main` desde 03/12/2026 (PR #31), ainda sem publicação:** [cidades em cards e correção da busca](planos/cidades/README.md). O início passa a oferecer destinos com fotos licenciadas e a busca compartilha a elegibilidade de quartos, ofertas e cidades. Os registros de produção abaixo continuam descrevendo suas próprias publicações. Em 04/12/2026 foi corrigido o carregamento das fotos desses cards (a API não servia `/images/cities`); [detalhes](planos/cidades/README.md#correção-fotos-dos-cards-não-apareciam-04122026).
 
 **Publicado em produção em 03/12/2026, às 17h02:** `main` `4f64f99`, com **SAC respondendo com IA (DeepSeek)** (PR #30) e limites de login separados por conta e por IP (PR #29), sobre a publicação das 16h15 (`a03f59c`): modo escuro (PR #24), depois da reserva (#25), busca (#26), estornos e penalidades com decisão humana (#27) e **login com código por e-mail** (#28, entrega do Victor). Migrações 007 e 008 aplicadas depois do snapshot `hospedja-pre-p1-20261203-1910`. Detalhes na tabela de publicação abaixo. Revisão dos estornos: [revisão da entrega](revisao-estornos-2026-12-03/REVISAO.md).
 

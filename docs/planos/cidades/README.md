@@ -60,6 +60,10 @@ O banco foi criado para esta tarefa, exposto somente em `127.0.0.1:3322`, com sc
 
 Os testes de navegador cobrem cidade → hospedagens → quarto/reserva, URL direta, histórico, categoria, login/favoritos, filtros, erro, nova tentativa, vazio, imagem quebrada e paginação. O axe e as capturas conferem 360/1280 px e os dois temas; as regressões existentes cobrem autenticação, MFA, perfil, guias, SAC, estornos e decisões humanas.
 
+## Correção: fotos dos cards não apareciam (04/12/2026)
+
+As fotos das cidades não eram exibidas na página inicial e os cards mostravam só o ícone de localização. O middleware do frontend (`src/middlewares/frontend.js`) servia apenas `/`, `/index.html` e `/assets`; `/images/cities/*.webp` caía no 404 JSON, o `onError` do card ativava a alternativa e os créditos continuavam visíveis, porque dependem só do manifesto. A API agora serve `/images/cities` (somente essa pasta, sem listagem, cache de 1 dia), com teste em `tests/http/frontend.test.js`. Não há migração. A correção só chega aos usuários com a publicação do backend; o frontend não muda.
+
 ## Revisão e publicação futura
 
 Publicar esta entrega exige backend e frontend compatíveis: o novo início depende de `/hoteis/cidades`. Seguir o fluxo de revisão e publicação do projeto, em etapa separada. Não há migração nova a aplicar. O rollback deve restaurar as versões anteriores do backend e frontend em conjunto.
