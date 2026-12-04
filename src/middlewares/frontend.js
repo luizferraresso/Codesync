@@ -24,6 +24,10 @@ module.exports = function frontend(directory) {
   router.use('/assets', policy, express.static(path.join(directory, 'assets'), {
     immutable: true, maxAge: '1y', fallthrough: true, index: false, dotfiles: 'deny',
   }));
+  // Fotos das cidades (frontend/public/images/cities): sem isto o card cai no placeholder.
+  router.use('/images/cities', express.static(path.join(directory, 'images', 'cities'), {
+    maxAge: '1d', fallthrough: true, index: false, dotfiles: 'deny', extensions: false,
+  }));
   router.get(['/', '/index.html'], policy, (_req, res) => {
     res.set('Cache-Control', 'no-store').sendFile(index);
   });

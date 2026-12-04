@@ -9,6 +9,8 @@ let directory;
 beforeAll(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'hospedja-frontend-'));
   fs.mkdirSync(path.join(directory,'assets'));
+  fs.mkdirSync(path.join(directory,'images','cities'),{recursive:true});
+  fs.writeFileSync(path.join(directory,'images','cities','teste.webp'), 'webp');
   fs.writeFileSync(path.join(directory,'index.html'), '<!doctype html><title>HospedJá</title>');
   fs.writeFileSync(path.join(directory,'assets','app-test.js'), 'export const ok = true;');
 });
@@ -41,4 +43,11 @@ test('assets possuem cache e URLs inexistentes de API e assets continuam 404 JSO
 test('API pode executar sem build do frontend e POST nunca devolve a página', async () => {
   await request(app(path.join(directory,'ausente'))).get('/').expect(404);
   await request(app()).post('/').expect(404);
+});
+test('serve as fotos das cidades e não expõe outras pastas', async () => {
+  const server = app();
+  const image = await request(server).get('/images/cities/teste.webp').expect(200);
+  expect(image.headers['cache-control']).toContain('max-age');
+  await request(server).get('/images/cities/inexistente.webp').expect(404);
+  await request(server).get('/images/outra/teste.webp').expect(404);
 });
