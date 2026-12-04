@@ -29,3 +29,16 @@ for nome, telas in PARES.items():
         d.text((x, 30), RELACAO[t], font=fonte, fill='#5525AF')
         folha.paste(im, (x, 90)); d.rectangle((x - 1, 89, x + im.width, 90 + im.height), outline='#C9BFE3', width=2); x += im.width + 40
     folha.save(PASTA / f'fig-mobile-{nome}.png', optimize=True); print(nome, folha.size)
+
+# Capturas reais do celular (aplicativo Android instalado no aparelho): pares lado a lado.
+REAIS = {'inicio-pesquisa': [('inicio', 'Início'), ('pesquisa', 'Para onde?')],
+         'hospedagem': [('hospedagens', 'Hospedagens da cidade'), ('hotel', 'Página da hospedagem')],
+         'quartos-guias': [('quartos', 'Quartos'), ('guias', 'Guias locais')]}
+for nome, telas in REAIS.items():
+    imagens = [Image.open(PASTA / f'celular-{t}.png').convert('RGB') for t, _ in telas]
+    folha = Image.new('RGB', (sum(i.width for i in imagens) + 40 * (len(imagens) + 1), max(i.height for i in imagens) + 120), 'white')
+    d = ImageDraw.Draw(folha); x = 40
+    for (t, rotulo), im in zip(telas, imagens):
+        d.text((x, 28), rotulo, font=fonte, fill='#5525AF'); folha.paste(im, (x, 85))
+        d.rectangle((x - 1, 84, x + im.width, 85 + im.height), outline='#C9BFE3', width=2); x += im.width + 40
+    folha.save(PASTA / f'fig-celular-{nome}.png', optimize=True); print('celular', nome, folha.size)

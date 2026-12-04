@@ -121,3 +121,11 @@ O site se adapta ao tamanho da tela e o aplicativo Android usa as mesmas telas. 
 | Tema | Botão de sol ou lua no topo | Opção Aparência no Perfil |
 | Voltar | Botão de seta na tela e voltar do navegador | Botão de seta na tela e voltar do aparelho |
 | Pagamento | Abre o Mercado Pago em outra aba | Abre o navegador do aparelho; volte ao app e use Verificar pagamento |
+
+**Capturas reais do aplicativo Android.** As três figuras abaixo foram tiradas do aplicativo instalado em um celular Motorola moto g60s, com Android, ligado ao sistema publicado, na versão do manual (`b921302`). Mostram apenas telas públicas do catálogo, sem dados de conta, e estão no tema escuro, uma das três opções de aparência (B.14). A barra de status do aparelho foi removida da imagem.
+
+![Aplicativo Android real: Início, com os cards de cidades, e a etapa Para onde? da pesquisa. Captura do aparelho.](imagens/manual/fig-celular-inicio-pesquisa.png)
+
+![Aplicativo Android real: hospedagens de uma cidade e página da hospedagem, com galeria, comodidades e o botão Ver quartos. Captura do aparelho.](imagens/manual/fig-celular-hospedagem.png)
+
+![Aplicativo Android real: seção Quartos de uma hospedagem e catálogo de Guias locais. Captura do aparelho.](imagens/manual/fig-celular-quartos-guias.png)
