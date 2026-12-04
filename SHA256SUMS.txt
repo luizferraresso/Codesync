@@ -1,4 +1,7 @@
 # Texto UTF-8 normalizado para LF; binarios em bytes originais.
+2be8e3b77cc39a325d1ee53190c71ea0ec58a6af70f18d712f767fd4531ec1b0  .claude/skills/deploy-aws/SKILL.md
+308dba1fb0c05130fbf21b6225a8edfb19882aff69248a43d4d5e40f186501f2  .claude/skills/deploy-aws/p7-runner.py
+c3833441fef19d3f8859cac81599053b1a9a807924930894bbd04fd2441d1269  .claude/skills/pr-main/SKILL.md
 1d7926bfc85635b38ff4340dd7a453df2646f3924731a86dddcc256c32b0c4c5  .dockerignore
 292befa852cdc796d6798ea3a956a33bebd8cfaa0c8c84cb708e1e8644e72b2c  .editorconfig
 e73da6c81f7c8dc608a7bf8e6ddcc841904aacb263c4d5487f40a35c987e5e3b  .env.compose.example
