@@ -127,6 +127,10 @@ Sem período, A partir de indica diária de referência. Com pesquisa por datas,
 3. Abra Favoritos para consultar Hospedagens salvas.
 4. Use o coração novamente para remover quando desejar.
 
+![Favoritos, com a hospedagem salva e o coração preenchido. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-favoritos.png)
+
+![Favoritos, com a hospedagem salva e o coração preenchido. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-favoritos.png)
+
 Favorito não é reserva e não segura vaga ou diária. A lista fica na sua conta e pode ser vista após recarregar ou entrar em outro aparelho. Se a gravação falhar, a tela informa e pode desfazer a marcação. Hospedagem que deixou de estar pública pode não aparecer para contratação mesmo que tenha sido salva antes.
 
 ## 7 Reservar um quarto
@@ -168,6 +172,10 @@ Em Reservas, Criar rascunho de reserva permite guardar datas, hóspedes e observ
 4. Conclua ou abandone o checkout conforme o cenário de teste.
 5. Volte ao HospedJá e abra a situação do pagamento; no Android, retorne ao app e use Verificar pagamento.
 
+![Reservas: a reserva aguardando pagamento, com o botão Pagar com Mercado Pago. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-reserva-pagar.png)
+
+![Reservas com o botão de pagamento e detalhe da reserva aguardando pagamento. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-pagamento.png)
+
 O HospedJá não recebe os dados do cartão. Os meios apresentados e o tempo de aprovação dependem do provedor e do cenário de teste. O link do checkout tem validade; se vencer, retorne à reserva para consultar a situação e, quando permitido, iniciar outra tentativa.
 
 ### 8.2 O que cada situação significa
@@ -205,6 +213,10 @@ A linha do tempo e expressões como Em dez dias ajudam no planejamento. Elas nã
 3. Leia a confirmação. Manter reserva volta sem cancelar; Confirmar cancelamento solicita a operação.
 4. Confira se a situação mudou para Cancelada.
 
+![Confirmação Cancelar reserva, com Manter reserva e Confirmar cancelamento. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-reserva-cancelar.png)
+
+![Confirmação de cancelamento e formulário de pedido de estorno. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-cancelar.png)
+
 Se há checkout em andamento ou possível pagamento, o sistema confere o provedor antes de permitir cancelar. Uma aprovação pode impedir o cancelamento normal. Falha de consulta mantém a reserva para nova conferência, sem assumir que não houve cobrança.
 
 ### 10.2 Estorno de reserva paga
@@ -213,6 +225,8 @@ Se há checkout em andamento ou possível pagamento, o sistema confere o provedo
 2. Preencha Motivo do pedido, de dez a mil caracteres, explicando o serviço e o que aconteceu.
 3. Use Solicitar análise de estorno total.
 4. Acompanhe a situação usando Atualizar situação na mesma tela.
+
+![Formulário Solicitar análise de estorno total, com o campo Motivo do pedido. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-estorno-formulario.png)
 
 ![Pedido de estorno e acompanhamento da situação. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-estorno-cliente.png)
 
@@ -243,6 +257,10 @@ A confirmação do provedor não garante crédito já lançado no banco/fatura. 
 5. Confira o resumo e use Solicitar passeio.
 6. Acompanhe a solicitação em Reservas. O pagamento fica disponível depois do aceite do guia.
 
+![Ficha do guia e formulário Solicitar passeio. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-guia-solicitar.png)
+
+![Ficha do guia e formulário Solicitar passeio. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-guia-solicitar.png)
+
 O passeio pode ser solicitado de amanhã até 180 dias e atende até cinquenta pessoas por pedido. O fim do horário deve ser posterior ao início quando ambos forem preenchidos. A cobrança corresponde à diária cadastrada do serviço, não a uma multiplicação automática por pessoa/hora. O servidor define o valor final.
 
 Você pode contratar sem hotel. O atalho Contratar guia para esta estadia aproveita informações do contexto, mas não compartilha automaticamente seus dados de hospedagem com o guia e não inclui o passeio no pagamento do hotel.
@@ -262,6 +280,10 @@ Pedido pendente segue o cancelamento permitido em Reservas. Se o guia aceitou e 
 ## 12 Usar o SAC automático
 
 Com a conta aberta, use o botão flutuante do SAC ou Perfil → Atendimento online (SAC). Escreva a dúvida e envie, ou escolha uma sugestão inicial. Aguarde a resposta antes de repetir a mensagem. Fechar o painel não cancela reserva nem apaga a conversa do banco; ao retornar à mesma conversa autorizada, o histórico pode ser recuperado.
+
+![Painel do SAC automático, com sugestões de perguntas e o campo de mensagem. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-sac.png)
+
+![Painel do SAC automático, com sugestões de perguntas e o campo de mensagem. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-sac.png)
 
 O assistente explica o uso e pode usar informações do catálogo. Quando a IA está indisponível ou não foi habilitada, o FAQ responde os assuntos atendidos. Preço e disponibilidade devem ser conferidos no catálogo/reserva; uma resposta explicativa do bot não contrata o serviço.
 

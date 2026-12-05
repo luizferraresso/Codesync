@@ -269,6 +269,186 @@
       "device": "mobile"
     },
     {
+      "file": "web-favoritos.png",
+      "route": "/app/favorites",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-favoritos.png",
+      "route": "/app/favorites",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-reserva-pagamento.png",
+      "route": "/app/reservations/13",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-reserva-pagamento.png",
+      "route": "/app/reservations/13",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-reserva-cancelar.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-reserva-cancelar.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-reserva-pagar.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-reserva-pagar.png",
+      "route": "/app/reservations",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-estorno-formulario.png",
+      "route": "/app/refunds/12",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-estorno-formulario.png",
+      "route": "/app/refunds/12",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-solicitar.png",
+      "route": "/app/guide/21",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-solicitar.png",
+      "route": "/app/guide/21",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-sac.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-sac.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-fotos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-fotos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-situacao.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-situacao.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-enderecos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-enderecos.png",
+      "route": "/hotel/gerenciar/7",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-hotel-logs.png",
+      "route": "/app/admin/logs",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "web"
+    },
+    {
+      "file": "mobile-hotel-logs.png",
+      "route": "/app/admin/logs",
+      "role": "GESTOR_HOSPEDAGEM",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-fotos.png",
+      "route": "/guia/fotos",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-fotos.png",
+      "route": "/guia/fotos",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-situacao.png",
+      "route": "/guia/situacao",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-situacao.png",
+      "route": "/guia/situacao",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-resumo.png",
+      "route": "/guia/resumo",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-resumo.png",
+      "route": "/guia/resumo",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
+      "file": "web-guia-aceite.png",
+      "route": "/guia/contratacoes",
+      "role": "GUIA",
+      "device": "web"
+    },
+    {
+      "file": "mobile-guia-aceite.png",
+      "route": "/guia/contratacoes",
+      "role": "GUIA",
+      "device": "mobile"
+    },
+    {
       "file": "web-admin-perfil.png",
       "route": "/app/profile",
       "role": "ADMIN",

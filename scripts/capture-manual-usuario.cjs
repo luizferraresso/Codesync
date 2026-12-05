@@ -18,7 +18,7 @@ const hotel = {id_hotel: '7', nome: 'Pousada Exemplo', categoria: 'POUSADA', des
 const room = {id_tipo_quarto: '9', id_hotel: '7', nome: 'Duplo Exemplo', tipo: 'STANDARD', descricao: 'Quarto fictício para demonstração do formulário.', capacidade: 2, quantidade_camas: 1, tamanho_m2: '25.00', valor_diaria: '150.00', quantidade_disponivel: 3, status: 'DISPONIVEL'};
 const managedHotel = {id_hotel: '7', dados: {...hotel, contatos: contacts}, endereco: {cep: '11680000', rua: 'Rua Exemplo', numero: '100', bairro: 'Centro', cidade: 'Ubatuba', estado: 'SP', pais: 'BR'}, fotos: [], versao: 2, estado: 'ENVIADA', publicado: false};
 const managedRoom = {id_tipo_quarto: '9', id_hotel: '7', dados: room, fotos: [], versao: 1, estado: 'RASCUNHO'};
-const guide = {id_guia: '21', nome: 'Guia Exemplo', descricao: 'Apresentação ilustrativa do serviço de guia.', especialidade: 'Cultura e roteiros locais', area_atuacao: 'Ubatuba e região', servicos_oferecidos: 'Passeios culturais de um dia.', valor_diaria: '180.00', status: 'ATIVO', status_aprovacao: 'APROVADO'};
+const guide = {id_guia: '21', nome: 'Guia Exemplo', descricao: 'Apresentação ilustrativa do serviço de guia.', especialidade: 'Cultura e roteiros locais', area_atuacao: 'Ubatuba e região', servicos_oferecidos: 'Passeios culturais de um dia.', valor_diaria: '180.00', status: 'ATIVO', status_aprovacao: 'APROVADO', contratavel: true};
 const managedGuide = {id_guia: '21', dados: {...guide, contatos: contacts}, fotos: [], versao: 1, estado: 'RASCUNHO', status_aprovacao: 'PENDENTE'};
 const reservation = {id_reserva: '12', codigo_confirmacao: 'HJ-EXEMPLO', status_codigo: 'CONFIRMADA', checkin: day(10), checkout: day(12), quantidade_hospedes: 2, valor_total: '300.00', taxas: '0.00', observacoes: null, data_reserva: stamp(-2), pago_em: stamp(-1), hospedagem: {nome: 'Pousada Exemplo', cidade: 'Ubatuba', uf: 'SP', bairro: 'Centro', checkin_inicio: '14:00', checkout_fim: '12:00'}};
 const pending = {...reservation, id_reserva: '13', codigo_confirmacao: 'HJ-EXEMPLO13', status_codigo: 'PENDENTE', pago_em: null};
@@ -62,6 +62,21 @@ const captures = [
   {name: 'guia-ficha', route: '/guia/cadastro', role: 'GUIA'},
   {name: 'guia-agenda', route: '/guia/contratacoes', role: 'GUIA'},
   {name: 'perfil-guia', route: '/app/profile', role: 'GUIA'},
+  {name: 'favoritos', route: '/app/favorites', role: 'CLIENTE'},
+  {name: 'reserva-pagamento', route: '/app/reservations/13', role: 'CLIENTE'},
+  {name: 'reserva-cancelar', route: '/app/reservations', role: 'CLIENTE', setup: async page => { await page.getByRole('button', {name: 'Cancelar reserva'}).first().click(); }},
+  {name: 'reserva-pagar', route: '/app/reservations', role: 'CLIENTE', keepScroll: true, setup: async page => { await page.getByRole('button', {name: 'Pagar com Mercado Pago'}).first().scrollIntoViewIfNeeded(); }},
+  {name: 'estorno-formulario', route: '/app/refunds/12', role: 'CLIENTE'},
+  {name: 'guia-solicitar', route: '/app/guide/21', role: 'CLIENTE', setup: async page => { await page.getByRole('button', {name: 'Solicitar passeio'}).first().click(); }},
+  {name: 'sac', route: '/app/home', role: 'CLIENTE', setup: async page => { await page.getByRole('button', {name: 'Abrir chatbot'}).click(); }},
+  {name: 'hotel-fotos', route: '/hotel/gerenciar/7', role: 'GESTOR_HOSPEDAGEM', title: 'Gerenciar hospedagem', setup: async page => { await page.getByRole('navigation', {name: 'Seções do cadastro'}).getByRole('button', {name: 'Fotos', exact: true}).click(); }},
+  {name: 'hotel-situacao', route: '/hotel/gerenciar/7', role: 'GESTOR_HOSPEDAGEM', title: 'Gerenciar hospedagem', setup: async page => { await page.getByRole('navigation', {name: 'Seções do cadastro'}).getByRole('button', {name: 'Situação', exact: true}).click(); }},
+  {name: 'hotel-enderecos', route: '/hotel/gerenciar/7', role: 'GESTOR_HOSPEDAGEM', title: 'Gerenciar hospedagem', setup: async page => { await page.getByRole('navigation', {name: 'Seções do cadastro'}).getByRole('button', {name: 'Endereço', exact: true}).click(); }},
+  {name: 'hotel-logs', route: '/app/admin/logs', role: 'GESTOR_HOSPEDAGEM'},
+  {name: 'guia-fotos', route: '/guia/fotos', role: 'GUIA'},
+  {name: 'guia-situacao', route: '/guia/situacao', role: 'GUIA'},
+  {name: 'guia-resumo', route: '/guia/resumo', role: 'GUIA'},
+  {name: 'guia-aceite', route: '/guia/contratacoes', role: 'GUIA', keepScroll: true, setup: async page => { await page.getByText('Aguardando sua resposta').first().scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -80)); }},
   {name: 'admin-perfil', route: '/app/profile', role: 'ADMIN'},
   {name: 'admin-cadastros', route: '/app/admin/cadastros', role: 'ADMIN'},
   {name: 'admin-decisoes', route: '/app/admin/workflows', role: 'ADMIN'},
@@ -91,7 +106,7 @@ const devices = {
           if (route.request().method() !== 'GET') throw Error('Captura tentou operacao mutante: ' + url.pathname);
           const p = url.pathname.replace('/api/v1', ''), send = data => route.fulfill({json: {data}}), page20 = items => send({items, limit: 20, offset: 0, hasMore: false});
           if (p.endsWith('/fotos')) return send({items: [], versao_recurso: 1});
-          if (p === '/reservas/12/historico') return send(history);
+          if (/^\/reservas\/\d+\/historico$/.test(p)) return send({...history, reservationId: p.split('/')[2]});
           if (p === '/usuarios/me') return send({id_usuario: '5', nome: 'Pessoa Exemplo', email: 'pessoa@example.test', telefone: '(11) 90000-0000', data_nascimento: '1990-01-01', tipo_usuario: item.role, status: 'ATIVO'});
           if (p === '/hoteis/cidades') return send({items: cities, total: cities.length, limit: 24, offset: 0, hasMore: false});
           if (p === '/hoteis') return send([hotel]); if (p === '/hoteis/7') return send(hotel);
@@ -101,6 +116,7 @@ const devices = {
           if (p === '/guias/me/contratacoes') return send([tour('1', 0, 'PAGA'), tour('2', 4, 'AGUARDANDO_ACEITE'), tour('3', 7, 'AGUARDANDO_PAGAMENTO')]);
           if (p === '/reservas') return send([reservation, pending]); if (p === '/reservas/12') return send(reservation); if (p === '/reservas/13') return send(pending);
           if (p === '/reservas/12/estorno') return send(item.name === 'estorno-cliente' ? refund : null);
+          if (p === '/favoritos') return send(item.name === 'favoritos' ? [{id_hotel: '7', data_adicao: stamp(-1)}] : []);
           if (p === '/minhas-hospedagens') return page20([managedHotel]);
           if (p === '/minhas-hospedagens/7') return send(managedHotel);
           if (p === '/minhas-hospedagens/7/quartos') return page20([managedRoom]);
@@ -117,7 +133,7 @@ const devices = {
         if (item.title) await page.getByRole('heading', {name: item.title, level: 1, exact: true}).waitFor();
         await page.waitForLoadState('networkidle');
         if (item.setup) { await item.setup(page); await page.waitForLoadState('networkidle'); await page.waitForTimeout(300); }
-        await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo({top: 0, behavior: 'instant'}); });
+        await page.evaluate(keep => { document.activeElement?.blur(); if (!keep) window.scrollTo({top: 0, behavior: 'instant'}); }, !!item.keepScroll);
         if (errors.length) failures.push(item.name + '/' + kind + ': ' + errors.join('; '));
         const total = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
         const height = kind === 'web' ? Math.min(Math.max(total, device.viewport.height), 1100) : device.viewport.height;
