@@ -65,13 +65,15 @@ O pagamento do sistema é de teste, portanto a devolução ocorre no ambiente de
 
 Advertência não bloqueia ninguém; suspensão e bloqueio impedem novas contratações ou publicações do alvo enquanto estiverem vigentes. Reservas existentes e consultas continuam disponíveis.
 
+![Fila de ocorrências com uma ocorrência aberta para análise e os campos de penalidade. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-admin-ocorrencia.png)
+
 ### E.5 Consultar os logs de auditoria
 
 1. Abra Perfil e toque em Logs de auditoria.
 2. Informe o período em De (UTC) e Até (UTC). O intervalo máximo é de 31 dias; Até agora usa o horário atual.
 3. Escolha Domínio, Resultado e, se quiser, Entidade (ID), Autor (ID), Requisição (request_id) ou Evento.
 4. Use Aplicar filtros. Para voltar ao padrão, use Limpar filtros.
-5. Na lista, abra Ver detalhes para ler evento, resultado, motivo, alterações permitidas e eventos relacionados da mesma requisição.
+5. Na lista, abra Ver detalhes para ler evento, resultado, motivo, alterações permitidas e eventos relacionados da mesma requisição. Em eventos de reserva, o detalhe pode trazer o quadro Contexto da reserva e o link Abrir reserva.
 6. Alterne entre São Paulo e UTC para ver os horários. Use Arquivo legado para consultar o histórico importado (somente leitura, exclusivo do ADMIN) e Atualizar para recarregar.
 
 ![Logs de auditoria, com filtros e lista de eventos. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-admin-logs.png)

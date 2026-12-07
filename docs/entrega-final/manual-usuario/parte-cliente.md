@@ -13,7 +13,7 @@ O botão Voltar da página retorna ao contexto indicado. O navegador também per
 ### 2.1 Cadastro de cliente
 
 1. Abra Entrar e siga o link de criação de conta.
-2. No seletor, mantenha Sou Cliente. Sou Guia abre o cadastro profissional explicado no Parte C (Guia).
+2. No seletor, mantenha Sou Cliente. Sou Guia abre o cadastro profissional explicado na Parte C (Guia).
 3. Preencha Nome completo, CPF, Data de nascimento, Telefone com DDD e E-mail.
 4. Crie a senha e repita-a em Confirmar senha. Use Mostrar se precisar conferir a digitação em local reservado.
 5. Confira os dados e pressione Criar Conta.
@@ -41,6 +41,10 @@ Mensagem de cadastro indisponível pode indicar dado já associado a uma conta. 
 4. Na tela Verificação em duas etapas, digite os seis números em Código de segurança.
 5. Use Verificar e entrar. A conta só estará aberta após a confirmação dessa etapa.
 
+![Verificação em duas etapas, com o campo Código de segurança e o botão Verificar e entrar. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-verificacao-codigo.png)
+
+![Verificação em duas etapas e criação da nova senha. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-codigo-senha.png)
+
 O código vale cinco minutos e só pode ser usado uma vez. Se não receber, aguarde pelo menos um minuto e use Voltar ao login para iniciar novamente. Um novo login gera um novo desafio; utilize o código mais recente. Recarregar ou abandonar essa etapa pode exigir novo login.
 
 Após cinco códigos incorretos, o acesso fica temporariamente limitado por cinco minutos. Não envie código ou senha ao SAC. Se aparecer falha de envio/serviço indisponível, o sistema não libera uma sessão sem o código. Na instalação acadêmica, o serviço de e-mail pode exigir destinatário previamente autorizado pela equipe.
@@ -51,7 +55,9 @@ Após cinco códigos incorretos, o acesso fica temporariamente limitado por cinc
 2. Informe o e-mail da conta e envie a solicitação.
 3. A resposta é genérica para proteger o cadastro; ela não confirma se aquele e-mail existe.
 4. Se o e-mail chegar, abra o link dentro de vinte minutos e defina a nova senha, repetindo-a na confirmação.
-5. Salve e entre novamente com a nova senha e o código de e-mail.
+5. Use Salvar nova senha e entre novamente com a nova senha e o código de e-mail.
+
+![Crie sua nova senha, aberta pelo link do e-mail: Nova senha, Confirmar nova senha e Salvar nova senha. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-nova-senha.png)
 
 ![Tela Esqueci minha senha. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-recuperar-senha.png)
 
@@ -172,6 +178,8 @@ Em Reservas, Criar rascunho de reserva permite guardar datas, hóspedes e observ
 4. Conclua ou abandone o checkout conforme o cenário de teste.
 5. Volte ao HospedJá e abra a situação do pagamento; no Android, retorne ao app e use Verificar pagamento.
 
+A tela do passo 3 pertence ao Mercado Pago, um serviço externo que pode mudar de aparência, e por isso não é reproduzida neste manual.
+
 ![Reservas: a reserva aguardando pagamento, com o botão Pagar com Mercado Pago. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-reserva-pagar.png)
 
 ![Reservas com o botão de pagamento e detalhe da reserva aguardando pagamento. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-pagamento.png)
@@ -203,6 +211,20 @@ Abra Reservas e use Ver detalhes na contratação. Confira número, situação, 
 A confirmação apresenta próximos passos e pode oferecer Abrir no mapa, Adicionar ao calendário, Ver minha reserva e Contratar guia para esta estadia. Mapa abre um serviço externo de mapas; confira se corresponde ao estabelecimento. Calendário baixa um arquivo `.ics`; abra/importe na agenda que preferir. No Android, o aplicativo usado para abrir o arquivo depende do aparelho.
 
 A linha do tempo e expressões como Em dez dias ajudam no planejamento. Elas não substituem o contato com a hospedagem nem registram que você chegou. O hotel ainda não possui função para marcar sua presença/conclusão no sistema. Não há envio automático de e-mail de confirmação da viagem como função garantida nesta entrega.
+
+### 9.1 Histórico registrado
+
+1. Abra Reservas e use Ver detalhes na contratação desejada.
+2. Role até a seção Histórico registrado.
+3. Leia o quadro Contexto da reserva, quando ele aparecer.
+4. Leia os eventos, cada um com data e hora de São Paulo, quem agiu e, quando houver, o valor.
+5. Se aparecer Carregar mais eventos, use o botão para ver o restante.
+
+O quadro Contexto da reserva guarda o que foi contratado: período previsto, hóspedes, valor, taxas, hospedagem, quarto, local, quantidade, diária e horários previstos de entrada e saída. Quando ele diz Contexto histórico, mostra a versão gravada na época; quando diz Informações atuais do cadastro, não há registro da época. O histórico mostra apenas eventos efetivamente registrados: datas previstas não comprovam que o serviço aconteceu. Reservas antigas podem exibir o aviso de histórico incompleto.
+
+![Seção Histórico registrado, no detalhe da reserva. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-historico-reserva.png)
+
+![Seção Histórico registrado. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-historico.png)
 
 ## 10 Cancelar ou solicitar estorno
 
@@ -285,7 +307,32 @@ Com a conta aberta, use o botão flutuante do SAC ou Perfil → Atendimento onli
 
 ![Painel do SAC automático, com sugestões de perguntas e o campo de mensagem. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-sac.png)
 
-O assistente explica o uso e pode usar informações do catálogo. Quando a IA está indisponível ou não foi habilitada, o FAQ responde os assuntos atendidos. Preço e disponibilidade devem ser conferidos no catálogo/reserva; uma resposta explicativa do bot não contrata o serviço.
+O assistente atende três tipos de pedido: consultar as suas reservas, buscar hospedagens por datas e tirar dúvidas de uso.
+
+### 12.1 Consultar as suas reservas
+
+1. Abra o SAC e escolha a sugestão Como está minha reserva?, ou escreva a pergunta. Para uma reserva específica, informe o número, por exemplo: Como está a reserva 12?
+2. Leia a resposta Situação registrada agora, com a situação da reserva e do pagamento. Aparecem até cinco reservas, das mais novas para as mais antigas.
+3. Use o botão Ver reserva, com o número, para abrir o detalhe.
+
+Essa consulta mostra apenas reservas da própria conta e é respondida pelo HospedJá, sem enviar os seus dados ao serviço de inteligência artificial. Perguntas sobre como cancelar ou como pedir reembolso recebem uma explicação, não a lista de reservas.
+
+### 12.2 Buscar hospedagens por datas
+
+1. No painel do SAC, toque em Buscar hospedagem por datas.
+2. Preencha Cidade, Hóspedes, Entrada e Saída.
+3. Use Consultar disponibilidade.
+4. Leia até cinco opções com o total do período e use Ver, com o nome da hospedagem, ou Ver busca completa.
+
+A disponibilidade é a do momento da consulta e pode mudar até a confirmação. A busca não faz a reserva.
+
+![SAC com a consulta Como está minha reserva? e com os campos de Buscar hospedagem por datas. Versão mobile (celular e aplicativo Android). Captura da interface com dados fictícios.](imagens/manual/fig-mobile-sac-consultas.png)
+
+![Resposta do SAC à consulta de reservas, com os botões Ver reserva. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-sac-consulta.png)
+
+### 12.3 Dúvidas de uso
+
+O assistente explica o uso e pode usar informações do catálogo. Quando a inteligência artificial está indisponível ou não foi habilitada, respostas prontas atendem os assuntos principais. Se o envio falhar, use Tentar novamente; para começar outra conversa, use Novo. Uma resposta explicativa do assistente não contrata o serviço.
 
 O SAC não faz reserva, pagamento, cancelamento, estorno, punição ou encaminhamento humano. A aplicação ainda não tem fila de atendente nem um canal humano oficial de suporte integrado. Para uma ocorrência, use o recurso específico do Perfil. Nunca compartilhe senha, código de acesso, cartão ou documento no chat.
 
@@ -336,4 +383,4 @@ Em Aparência, escolha Claro, Escuro ou Sistema. Sistema acompanha o aparelho. N
 
 Antes de viajar, confira se a reserva está confirmada, datas, quantidade de hóspedes/quartos, endereço liberado, contatos e horários. Antes do passeio, confira aceite, pagamento e combinação do encontro. Use os números da própria contratação para acompanhamento, sem publicar seus dados de acesso.
 
-As capturas desta edição usam dados fictícios de testes da interface e ilustram o funcionamento. Valores, nomes e disponibilidade efetivos devem ser lidos na sua própria instalação. Para oferecer uma hospedagem, o Perfil também dá acesso à área específica; siga o Parte D (Hotel) para esse procedimento.
+As capturas desta edição usam dados fictícios de testes da interface e ilustram o funcionamento. Valores, nomes e disponibilidade efetivos devem ser lidos na sua própria instalação. Para oferecer uma hospedagem, o Perfil também dá acesso à área específica; siga a Parte D (Hotel) para esse procedimento.

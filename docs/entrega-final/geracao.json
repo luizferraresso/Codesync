@@ -41,15 +41,15 @@
     "pdf": "HospedJa_Manual_do_Usuario.pdf",
     "docx": "HospedJa_Manual_do_Usuario.docx",
     "chapters": 7,
-    "blocks": 575,
+    "blocks": 629,
     "pdfPageMap": {
       "s_1_Parte_A_Vis_o_geral_acesso_e_p": 4,
-      "s_54_Parte_B_Perfil_Cliente": 11,
-      "s_225_Parte_C_Perfil_Guia_de_turismo": 34,
-      "s_355_Parte_D_Perfil_Hotel_gestor_da": 46,
-      "s_498_Parte_E_Perfil_Administrador": 59,
-      "s_550_Parte_F_Mensagens_e_valida_es": 67,
-      "s_565_Parte_G_Problemas_frequentes": 72
+      "s_55_Parte_B_Perfil_Cliente": 11,
+      "s_265_Parte_C_Perfil_Guia_de_turismo": 50,
+      "s_401_Parte_D_Perfil_Hotel_gestor_da": 66,
+      "s_550_Parte_E_Perfil_Administrador": 84,
+      "s_603_Parte_F_Mensagens_e_valida_es": 93,
+      "s_619_Parte_G_Problemas_frequentes": 98
     }
   }
 ]

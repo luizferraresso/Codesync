@@ -2,7 +2,7 @@
   "sourceBuild": "frontend publicado em b921302",
   "data": "fictitious",
   "externalNetwork": "blocked",
-  "mutatingApi": "blocked",
+  "mutatingApi": "blocked, exceto respostas simuladas localmente",
   "captures": [
     {
       "file": "web-login.png",
@@ -493,6 +493,90 @@
     {
       "file": "mobile-admin-logs.png",
       "route": "/app/admin/logs",
+      "role": "ADMIN",
+      "device": "mobile"
+    },
+    {
+      "file": "web-verificacao-codigo.png",
+      "route": "/login",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-verificacao-codigo.png",
+      "route": "/login",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-nova-senha.png",
+      "route": "/reset-password",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-nova-senha.png",
+      "route": "/reset-password",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-senha-redefinida.png",
+      "route": "/reset-password",
+      "role": null,
+      "device": "web"
+    },
+    {
+      "file": "mobile-senha-redefinida.png",
+      "route": "/reset-password",
+      "role": null,
+      "device": "mobile"
+    },
+    {
+      "file": "web-historico-reserva.png",
+      "route": "/app/reservations/12",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-historico-reserva.png",
+      "route": "/app/reservations/12",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-sac-consulta.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-sac-consulta.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-sac-busca.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "web"
+    },
+    {
+      "file": "mobile-sac-busca.png",
+      "route": "/app/home",
+      "role": "CLIENTE",
+      "device": "mobile"
+    },
+    {
+      "file": "web-admin-ocorrencia.png",
+      "route": "/app/admin/workflows",
+      "role": "ADMIN",
+      "device": "web"
+    },
+    {
+      "file": "mobile-admin-ocorrencia.png",
+      "route": "/app/admin/workflows",
       "role": "ADMIN",
       "device": "mobile"
     }

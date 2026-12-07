@@ -81,6 +81,14 @@ const captures = [
   {name: 'admin-cadastros', route: '/app/admin/cadastros', role: 'ADMIN'},
   {name: 'admin-decisoes', route: '/app/admin/workflows', role: 'ADMIN'},
   {name: 'admin-logs', route: '/app/admin/logs', role: 'ADMIN'},
+  // Capturas com `post` respondem localmente a uma ação da tela; nada sai do computador.
+  {name: 'verificacao-codigo', route: '/login', role: null, post: {'/auth/login': {mfaRequired: true, challenge: 'desafio-ficticio', expiresIn: 300}}, setup: async page => { await page.locator('#login-email').fill('pessoa@example.test'); await page.locator('#login-password').fill('exemplo-local-123'); await click(page, 'button', 'Entrar'); await page.getByRole('heading', {name: 'Verificação em duas etapas'}).waitFor(); }},
+  {name: 'nova-senha', route: '/reset-password?token=token-ficticio-de-captura', role: null},
+  {name: 'senha-redefinida', route: '/reset-password?token=token-ficticio-de-captura', role: null, post: {'/auth/reset-password': {message: 'ok'}}, setup: async page => { const fields = page.locator('input[type="password"]'); await fields.nth(0).fill('exemplo-local-123'); await fields.nth(1).fill('exemplo-local-123'); await click(page, 'button', 'Salvar nova senha'); await page.getByText('Senha redefinida com sucesso').waitFor(); }},
+  {name: 'historico-reserva', route: '/app/reservations/12', role: 'CLIENTE', element: page => page.getByRole('region', {name: 'Histórico registrado', exact: true})},
+  {name: 'sac-consulta', route: '/app/home', role: 'CLIENTE', element: page => page.locator('#sac-panel'), post: {'/chatbot/mensagem': {id_atendimento: 1, modo: 'consulta', resposta: 'Situação registrada agora:\nReserva #13: **pendente**. Pagamento: **não registrado**.\nReserva #12: **confirmada**. Pagamento: **aprovado**.', actions: [{label: 'Ver reserva #13', href: '/app/reservations/13'}, {label: 'Ver reserva #12', href: '/app/reservations/12'}]}}, setup: async page => { await click(page, 'button', 'Abrir chatbot'); await click(page, 'button', 'Como está minha reserva?'); await page.getByText('Situação registrada agora').waitFor(); }},
+  {name: 'sac-busca', route: '/app/home', role: 'CLIENTE', element: page => page.locator('#sac-panel'), setup: async page => { await click(page, 'button', 'Abrir chatbot'); await click(page, 'button', 'Buscar hospedagem por datas'); const form = page.getByRole('form', {name: 'Buscar hospedagem'}); await form.getByLabel('Cidade').fill('Ubatuba'); await form.getByLabel('Entrada').fill(day(10)); await form.getByLabel('Saída').fill(day(12)); }},
+  {name: 'admin-ocorrencia', route: '/app/admin/workflows', role: 'ADMIN', element: page => page.locator('section.card').filter({has: page.getByRole('heading', {name: 'Fila de ocorrências'})}), setup: async page => { await page.getByRole('button', {name: /#4 · HOTEL #7/}).click(); await page.getByLabel('Resultado da análise').waitFor(); }},
 ];
 const devices = {
   web: {viewport: {width: 1280, height: 800}, deviceScaleFactor: 1},
@@ -103,7 +111,11 @@ const devices = {
           const url = new URL(route.request().url());
           if (url.origin !== origin) return route.abort();
           if (!url.pathname.startsWith('/api/v1/')) return route.continue();
-          if (route.request().method() !== 'GET') throw Error('Captura tentou operacao mutante: ' + url.pathname);
+          if (route.request().method() !== 'GET') {
+            const reply = item.post?.[url.pathname.replace('/api/v1', '')];
+            if (!reply) throw Error('Captura tentou operacao mutante: ' + url.pathname);
+            return route.fulfill({json: url.pathname.includes('/chatbot/') ? reply : {data: reply}});
+          }
           const p = url.pathname.replace('/api/v1', ''), send = data => route.fulfill({json: {data}}), page20 = items => send({items, limit: 20, offset: 0, hasMore: false});
           if (p.endsWith('/fotos')) return send({items: [], versao_recurso: 1});
           if (/^\/reservas\/\d+\/historico$/.test(p)) return send({...history, reservationId: p.split('/')[2]});
@@ -124,7 +136,9 @@ const devices = {
           if (p === '/solicitacoes-hospedagem') return page20([]);
           if (p === '/admin/cadastros') return page20([{id: '7', dominio: 'HOTEL', nome: 'Pousada Exemplo', estado: 'ENVIADA', versao: 2}, {id: '21', dominio: 'GUIA', nome: 'Guia Exemplo', estado: 'ENVIADA', versao: 1}]);
           if (p === '/admin/estornos') return send([refund]);
-          if (p === '/ocorrencias') return send(item.role === 'ADMIN' ? [occurrence] : []);
+          const reviewed = item.name === 'admin-ocorrencia' ? {...occurrence, status: 'PROCEDENTE', versao: 2} : occurrence;
+          if (p === '/ocorrencias') return send(item.role === 'ADMIN' ? [reviewed] : []);
+          if (p === '/ocorrencias/4') return send(reviewed);
           if (p === '/admin/logs') return send({items: auditItems, nextCursor: null, filters: {}, limit: 30});
           if (p === '/pagamentos/configuracao') return send({habilitado: true, modo_teste: true, provedor: 'MERCADO_PAGO'});
           return send([]);
@@ -138,12 +152,17 @@ const devices = {
         const total = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
         const height = kind === 'web' ? Math.min(Math.max(total, device.viewport.height), 1100) : device.viewport.height;
         await page.setViewportSize({width: device.viewport.width, height}); await page.waitForTimeout(250);
-        await page.screenshot({path: path.join(output, `${kind}-${item.name}.png`), fullPage: false});
+        const target = path.join(output, `${kind}-${item.name}.png`);
+        if (item.element) {
+          // Recorte do trecho da tela: fica legível no PDF; barras e botões flutuantes não cobrem o recorte.
+          await page.addStyleTag({content: 'nav[aria-label="Navegação principal"], [aria-controls="sac-panel"] { visibility: hidden !important; }'});
+          await item.element(page).screenshot({path: target});
+        } else await page.screenshot({path: target, fullPage: false});
         records.push({file: `${kind}-${item.name}.png`, route: item.route, role: item.role, device: kind});
         await context.close(); console.log('Captura:', kind, item.name);
       }
     }
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
-  if (!only.length) fs.writeFileSync(path.join(output, 'capturas.json'), JSON.stringify({sourceBuild: 'frontend publicado em b921302', data: 'fictitious', externalNetwork: 'blocked', mutatingApi: 'blocked', captures: records}, null, 2) + '\n');
+  if (!only.length) fs.writeFileSync(path.join(output, 'capturas.json'), JSON.stringify({sourceBuild: 'frontend publicado em b921302', data: 'fictitious', externalNetwork: 'blocked', mutatingApi: 'blocked, exceto respostas simuladas localmente', captures: records}, null, 2) + '\n');
   if (failures.length) console.warn('Avisos:\n' + failures.join('\n'));
 })().catch(error => { console.error(error.message); server.close(); process.exitCode = 1; });
