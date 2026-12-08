@@ -2,7 +2,7 @@
 
 ### A.1 Identificação do sistema
 
-**Nome:** HospedJá, desenvolvido pela equipe CodeSync (Grupo 3) na disciplina Projeto de Software 2, UNIUBE. Esta é a edição do **Checkpoint 4**, a entrega final do projeto, de 4 de dezembro de 2026. Ela descreve a versão publicada na AWS (código `b921302`), a mesma que roda no site e no aplicativo Android.
+**Nome:** HospedJá, desenvolvido pela equipe CodeSync (Grupo 3) na disciplina Projeto de Software 2, UNIUBE. Esta é a edição do **Checkpoint 4**, a entrega final do projeto, revisada em 7 de dezembro de 2026. Ela descreve a versão publicada na AWS (código `b921302`), a mesma que roda no site e no aplicativo Android.
 
 **Finalidade:** reunir em um só lugar a busca e a reserva de hospedagens, a contratação de guias de turismo para passeios, o pagamento de teste pelo Mercado Pago, o cadastro profissional de hotéis e guias e a administração da plataforma.
 
@@ -21,11 +21,11 @@
 | --- | --- |
 | Conta e segurança | Cadastro, login com senha e código enviado por e-mail, recuperação de senha, alteração de senha, tema claro, escuro ou do sistema |
 | Catálogo | Cards de cidades com fotos, pesquisa por destino, datas e hóspedes, categorias, favoritos e histórico de buscas |
-| Reservas | Reserva de quartos, rascunho, cancelamento, detalhe com próximos passos, mapa e calendário |
+| Reservas | Reserva de quartos, rascunho, cancelamento, detalhe com próximos passos, histórico registrado, mapa e calendário |
 | Pagamento | Checkout Mercado Pago em ambiente de teste, conferência da situação e pedido de estorno total |
 | Guias | Catálogo de guias, solicitação de passeio, aceite do guia, pagamento próprio e agenda do guia |
 | Cadastro profissional | Hospedagem em cinco etapas, tipos de quarto, fotos, ficha do guia e aprovação pela administração |
-| Atendimento | SAC automático (chatbot) e registro de ocorrências com análise humana |
+| Atendimento | SAC automático (chatbot), com consulta das próprias reservas e busca por datas, e registro de ocorrências com análise humana |
 | Administração | Aprovação de cadastros, decisão de estornos, penalidades e logs de auditoria |
 
 **Onde acessar:** no navegador, pelo endereço acadêmico [https://44.201.28.10/](https://44.201.28.10/), ou no aplicativo Android (APK) do mesmo projeto. As duas versões têm as mesmas funções; muda o layout. No computador, o menu fica no topo; no celular, na barra inferior. O pagamento é de **teste**: não use cartão real nem dados pessoais verdadeiros.
@@ -36,7 +36,7 @@ O manual segue a ordem do uso: primeiro esta parte, que explica o sistema, o ace
 
 - Os nomes de **botões, menus, campos e opções** aparecem como estão na tela, por exemplo Entrar, Perfil e Criar Conta.
 - Cada figura traz o número, o nome da tela e a versão: **web** (computador) ou **mobile** (celular e aplicativo Android).
-- As capturas usam **dados fictícios** e foram feitas na versão publicada do sistema. Nomes, valores e datas da sua conta serão diferentes.
+- As figuras identificadas como **dados fictícios** foram geradas em um computador, com o mesmo código de tela da versão publicada e com as respostas do servidor simuladas: elas mostram a interface, mas não registram operações reais. As três figuras do **aplicativo Android real** (A.6) foram tiradas de um celular ligado ao sistema publicado. Nomes, valores e datas da sua conta serão diferentes.
 - Cada procedimento é numerado. Execute os passos na ordem e leia o aviso que aparece depois de cada ação.
 - Procure o capítulo do seu perfil na tabela de A.4. Se nunca usou o sistema, leia antes A.3.
 
@@ -65,6 +65,8 @@ Esta seção vale para todos os perfis. O detalhe de cada tela de erro está na 
 1. Informe E-mail e Senha e pressione Entrar uma vez.
 2. Abra o e-mail cadastrado, copie o código de seis números e digite em Código de segurança.
 3. Pressione Verificar e entrar. O código vale cinco minutos e só pode ser usado uma vez.
+
+A tela dessa etapa aparece em B.3.1.
 
 **Recuperar a senha**
 
@@ -111,7 +113,7 @@ A tabela resume as operações de **cadastrar, consultar, alterar e excluir** em
 
 ### A.6 Web e mobile
 
-O site se adapta ao tamanho da tela e o aplicativo Android usa as mesmas telas. Em cada procedimento do manual há uma figura **web** e, quando a tela muda de aspecto, uma figura **mobile**.
+O site se adapta ao tamanho da tela e o aplicativo Android usa as mesmas telas. As telas são apresentadas em figuras **web** e, para as principais, também em figuras **mobile**.
 
 | Elemento | Web (computador) | Mobile (celular e aplicativo) |
 | --- | --- | --- |

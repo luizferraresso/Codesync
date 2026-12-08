@@ -30,7 +30,9 @@ FONT=Path('C:/Windows/Fonts')
 PURPLE='#5525AF'; INK='#172033'; MUTED='#546174'; PALE='#F2EEFA'
 DOCS=[('DOCUMENTO_TECNICO','HospedJa_Documento_Tecnico_Final','Orientador e equipe tecnica'),('MANUAL_USUARIO','HospedJa_Manual_do_Usuario','Cliente, guia, hotel e administrador')]
 # Edicao impressa em capa e rodape; o manual do usuario descreve a versao publicada em producao.
-EDITION={'MANUAL_USUARIO':('04/12/2026','4 de dezembro de 2026','b921302')}
+EDITION={'MANUAL_USUARIO':('07/12/2026','7 de dezembro de 2026','b921302')}
+# Linhas de autoria da capa; documentos sem entrada nao imprimem nada a mais.
+CREDITS={'MANUAL_USUARIO':['Professor orientador: Marcus Artiaga Colantoni','Equipe: Luiz Felipe Ferraresso, João Lucas, Vitor, Enzo e Igor']}
 CURRENT={'edition':('03/12/2026','3 de dezembro de 2026','929bf72')}
 md=MarkdownIt('commonmark',{'html':False}).enable('table')
 
@@ -121,7 +123,7 @@ class Book(BaseDocTemplate):
 def plain(tokens):return ''.join(t.content if t.type not in ['softbreak','hardbreak'] else ' ' for t in tokens if t.type in ['text','code_inline','softbreak','hardbreak'])
 
 def render_pdf(blocks,target,title,audience):
-    styles=pdf_styles();story=[Spacer(1,78),Paragraph('HospedJá',styles['brand']),Paragraph(escape(title),styles['title']),Paragraph(escape(audience),styles['h3']),Spacer(1,20),Paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3',styles['body']),Paragraph('Edição de '+CURRENT['edition'][1],styles['body']),Paragraph('Código de referência: main '+CURRENT['edition'][2]+'<br/>Documento de entrega com fontes e anexos versionados.',styles['small']),PageBreak(),Paragraph('Sumário',styles['h2'])]
+    styles=pdf_styles();story=[Spacer(1,78),Paragraph('HospedJá',styles['brand']),Paragraph(escape(title),styles['title']),Paragraph(escape(audience),styles['h3']),Spacer(1,20),Paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3',styles['body']),*[Paragraph(escape(line),styles['body']) for line in CURRENT['credits']],Paragraph('Edição de '+CURRENT['edition'][1],styles['body']),Paragraph('Código de referência: main '+CURRENT['edition'][2]+'<br/>Documento de entrega com fontes e anexos versionados.',styles['small']),PageBreak(),Paragraph('Sumário',styles['h2'])]
     toc=TableOfContents();toc.levelStyles=[styles['toc'],styles['toc2']];toc.dotsMinLevel=0;story.extend([toc,PageBreak()])
     for b in blocks:
         kind=b['kind']
@@ -141,7 +143,10 @@ def render_pdf(blocks,target,title,audience):
             table.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor(PURPLE)),('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.white,colors.HexColor('#F7F5FB')]),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),('TOPPADDING',(0,0),(-1,-1),6),('BOTTOMPADDING',(0,0),(-1,-1),6),('LINEBELOW',(0,0),(-1,0),.5,colors.HexColor(PURPLE)),('LINEBELOW',(0,1),(-1,-1),.25,colors.HexColor('#E3DDEE'))]))
             story.extend([table,Spacer(1,11)])
         elif kind=='image':
-            file=image_path(b['src']);w,h=Image.open(file).size;scale=min((A4[0]-92)/w,540/h);CURRENT['fig']=CURRENT.get('fig',0)+1;caption=('Figura %d · '%CURRENT['fig'] if CURRENT.get('deep') else '')+b['alt'];story.extend([KeepTogether([PDFImage(str(file),width=w*scale,height=h*scale),Spacer(1,5),Paragraph(escape(caption),styles['small'])]),Spacer(1,9)])
+            file=image_path(b['src']);w,h=Image.open(file).size;scale=min((A4[0]-92)/w,540/h);CURRENT['fig']=CURRENT.get('fig',0)+1;caption=('Figura %d · '%CURRENT['fig'] if CURRENT.get('deep') else '')+b['alt'];heads=[]
+            # Titulos imediatamente antes da figura acompanham a figura, para nao ficarem soltos no pe da pagina.
+            while story and hasattr(story[-1],'outline'):heads.insert(0,story.pop())
+            story.extend([KeepTogether(heads+[PDFImage(str(file),width=w*scale,height=h*scale),Spacer(1,5),Paragraph(escape(caption),styles['small'])]),Spacer(1,9)])
         elif kind=='code':story.extend([Preformatted(b['text'],styles['code'],maxLineLength=95),Spacer(1,8)])
     doc=Book(target,title);doc.multiBuild(story);return doc.page_map
 
@@ -180,7 +185,7 @@ def render_word(blocks,target,title,audience):
     header=section.header.paragraphs[0];header.text='HospedJá · '+title;header.style='Caption'
     footer=section.footer.paragraphs[0];footer.alignment=WD_ALIGN_PARAGRAPH.RIGHT;footer.add_run('CodeSync · '+CURRENT['edition'][0]+' · Página ');field(footer,'PAGE');footer.add_run(' de ');field(footer,'NUMPAGES')
     doc.add_paragraph('HospedJá','Title');doc.add_paragraph(title,'Subtitle');doc.add_paragraph(audience)
-    doc.add_paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3');doc.add_paragraph('Edição de '+CURRENT['edition'][1]);doc.add_paragraph('Código de referência: main '+CURRENT['edition'][2])
+    doc.add_paragraph('Projeto de Software 2 · UNIUBE · CodeSync · Grupo 3');[doc.add_paragraph(line) for line in CURRENT['credits']];doc.add_paragraph('Edição de '+CURRENT['edition'][1]);doc.add_paragraph('Código de referência: main '+CURRENT['edition'][2])
     doc.add_page_break();doc.add_heading('Sumário',level=1)
     for b in blocks:
         if b['kind']=='heading' and b['level']==2:word_link(doc.add_paragraph(),b['text'],b['anchor'],anchor=True)
@@ -253,7 +258,7 @@ def main():
         if args.only and key!=args.only:continue
         text=(SOURCE/(key+'.md')).read_text(encoding='utf8')
         if '[[ANEXOS_TECNICOS]]' in text:text=text.replace('[[ANEXOS_TECNICOS]]',(SOURCE/'ANEXOS_TECNICOS.md').read_text(encoding='utf8'))
-        text=expand(text);CURRENT.update(edition=EDITION.get(key,('03/12/2026','3 de dezembro de 2026','929bf72')),deep=key=='MANUAL_USUARIO',fig=0,figw=0)
+        text=expand(text);CURRENT.update(edition=EDITION.get(key,('03/12/2026','3 de dezembro de 2026','929bf72')),deep=key=='MANUAL_USUARIO',credits=CREDITS.get(key,[]),fig=0,figw=0)
         blocks=parse(text);title=next(b['text'] for b in blocks if b['kind']=='heading' and b['level']==1)
         pages=render_pdf(blocks,OUTPUT/(file+'.pdf'),title,audience);render_word(blocks,OUTPUT/(file+'.docx'),title,audience)
         record={'source':key+'.md','title':title,'pdf':file+'.pdf','docx':file+'.docx','chapters':len(pages),'blocks':len(blocks),'pdfPageMap':pages};manifest.append(record);print(json.dumps({k:v for k,v in record.items() if k!='pdfPageMap'},ensure_ascii=True),flush=True)

@@ -26,12 +26,14 @@ O sistema responde a cada ação com um aviso na própria tela. Avisos de **suce
 
 | Mensagem | Quando aparece | O que fazer em seguida |
 | --- | --- | --- |
-| Senha redefinida. Entre com sua nova senha. | Depois de Salvar nova senha | Volte ao login e entre com o código de e-mail |
+| Senha redefinida com sucesso. As sessões anteriores foram encerradas. | Depois de Salvar nova senha | Volte ao login e entre com o código de e-mail |
 | Reserva cancelada com sucesso. | Depois de Confirmar cancelamento | Confira se a situação mudou para Cancelada |
 | Cadastro enviado para aprovação. / Cadastro enviado. Aguarde a análise da equipe. | Depois de enviar hospedagem ou guia | Acompanhe a Situação do cadastro |
 | Cadastro aprovado e publicado. | Quando o administrador aprova | O cadastro já aparece no catálogo |
 | Operação registrada. Confira a situação atual abaixo. | Depois de uma ação administrativa | Leia o novo estado na própria tela |
 | Reserva confirmada / Pagamento aprovado | Depois da conferência do Mercado Pago | Consulte os Próximos passos no detalhe |
+
+![Mensagem de sucesso depois de Salvar nova senha, com o botão Entrar com a nova senha. Versão web (computador). Captura da interface com dados fictícios.](imagens/manual/web-senha-redefinida.png)
 
 ### F.3 Avisos e erros do sistema
 
